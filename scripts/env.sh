@@ -1,0 +1,175 @@
+#!/usr/bin/env bash
+# Shared environment for every script. Source this file, don't execute it.
+# Tool paths are auto-discovered; override any of them with env vars, e.g.
+#   NODE_BIN=/path/to/node26 PNPM_BIN=/path/to/pnpm scripts/setup.sh
+
+set -euo pipefail
+
+FORK_ROOT="${FORK_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+# shellcheck disable=SC1091
+source "$FORK_ROOT/scripts/lib/common.sh"
+# shellcheck disable=SC1091
+source "$FORK_ROOT/scripts/logging.sh"
+
+UP_DIR="${UP_DIR:-$FORK_ROOT/up}"
+PATCH_DIR="${PATCH_DIR:-$FORK_ROOT/patches/switcher}"
+CATALOG_DIR="${CATALOG_DIR:-$(dirname "$PATCH_DIR")/catalog}"
+VERSIONS_DIR="${VERSIONS_DIR:-$FORK_ROOT/versions}"
+CLONE_URL="${CLONE_URL:-https://github.com/ProtonMail/WebClients.git}"
+CONF_FILE="${FORK_CONF:-$FORK_ROOT/config/fork.conf}"
+
+if [[ -f "$CONF_FILE" ]]; then
+    # shellcheck disable=SC1090
+    source "$CONF_FILE"
+fi
+PROTON_MAX_REF="${PROTON_MAX_REF:-proton-pass@1.45.0}"
+
+# --- Tool discovery -------------------------------------------------------
+
+GIT_BIN="${GIT_BIN:-$(command -v git || true)}"
+[[ -n "$GIT_BIN" && -x "$GIT_BIN" ]] || die \
+    "git not found. Install git or set GIT_BIN=/path/to/git"
+
+node_version_of() { "$1" -v 2>/dev/null || true; }
+is_node26() { [[ "$(node_version_of "$1")" =~ ^v26\. ]]; }
+
+# 1. explicit override, 2. anything on PATH, 3. common version managers.
+NODE_BIN="${NODE_BIN:-}"
+if [[ -z "$NODE_BIN" ]]; then
+    while IFS= read -r candidate; do
+        [[ -n "$candidate" && -x "$candidate" ]] || continue
+        if is_node26 "$candidate"; then NODE_BIN="$candidate"; break; fi
+    done < <(command -v node 2>/dev/null || true)
+fi
+if [[ -z "$NODE_BIN" ]]; then
+    MISE_DATA_DIR="${MISE_DATA_DIR:-$HOME/.local/share/mise}"
+    NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
+    FNM_DIR="${FNM_DIR:-$HOME/.fnm}"
+    VOLTA_HOME="${VOLTA_HOME:-$HOME/.volta}"
+    ASDF_DATA_DIR="${ASDF_DATA_DIR:-$HOME/.asdf}"
+    shopt -s nullglob
+    for candidate in \
+        "$MISE_DATA_DIR"/installs/node/26*/bin/node \
+        "$NVM_DIR"/versions/node/v26*/bin/node \
+        "$FNM_DIR"/node_versions/v26*/bin/node \
+        "$VOLTA_HOME"/tools/node/26*/bin/node \
+        "$ASDF_DATA_DIR"/installs/nodejs/26*/bin/node \
+        /usr/local/node26/bin/node \
+        /usr/local/bin/node /usr/bin/node; do
+        [[ -x "$candidate" ]] || continue
+        if is_node26 "$candidate"; then NODE_BIN="$candidate"; break; fi
+    done
+    shopt -u nullglob
+fi
+if [[ -z "$NODE_BIN" ]]; then
+    die "node 26 not found. Install Node.js 26, or set NODE_BIN=/path/to/node26"
+fi
+[[ -x "$NODE_BIN" ]] || die "NODE_BIN is not executable: $NODE_BIN"
+is_node26 "$NODE_BIN" || die \
+    "node 26 required, got '$(node_version_of "$NODE_BIN")' at $NODE_BIN"
+
+# pnpm: PATH first, then corepack (bundled with node 26).
+PNPM_BIN="${PNPM_BIN:-$(command -v pnpm || true)}"
+PNPM_PREFIX=''
+if [[ -z "$PNPM_BIN" ]]; then
+    COREPACK="$(command -v corepack || true)"
+    [[ -n "$COREPACK" ]] || die "pnpm not found. Install pnpm 12, or set PNPM_BIN=/path/to/pnpm"
+    PNPM_BIN="$COREPACK"
+    PNPM_PREFIX='pnpm'
+fi
+
+NODE_BIN_DIR="$(dirname "$NODE_BIN")"
+node_run() { "$NODE_BIN" "$@"; }
+
+# The sparse checkout leaves 8 upstream patches unused (pnpm 12 treats that as
+# a hard error). NODE_BIN_DIR is prepended so pnpm's shebang also uses node 26.
+pnpm_run() {
+    ( cd "$UP_DIR" && PATH="$NODE_BIN_DIR:$PATH" \
+        PNPM_CONFIG_ALLOW_UNUSED_PATCHES=true \
+        "$PNPM_BIN" $PNPM_PREFIX "$@" 2>&1 | dim_pipe )
+}
+
+# --- Refs and catalog -----------------------------------------------------
+
+version_of() { printf '%s' "${1#proton-pass@}"; }
+
+version_gt() {
+    local a b first
+    a="$(version_of "$1")"
+    b="$(version_of "$2")"
+    first="$(printf '%s\n%s\n' "$a" "$b" | sort -V | head -1)"
+    [[ "$first" != "$a" ]]
+}
+
+catalog_file() { printf '%s/%s.json' "$CATALOG_DIR" "$1"; }
+
+is_supported_ref() {
+    local ref="${1:-}"
+    [[ "$ref" == proton-pass@* ]] && [[ -f "$(catalog_file "$ref")" ]]
+}
+
+list_catalog_tags() {
+    shopt -s nullglob
+    local files=("$CATALOG_DIR"/*.json)
+    for file in "${files[@]}"; do basename "$file" .json; done | sort -V -r
+    shopt -u nullglob
+}
+
+# Verify the catalog exists, every patch hash matches, and up/ is at the pinned commit.
+verify_catalog() {
+    local tag="${1:-}"
+    [[ -n "$tag" ]] || die "no catalog tag given"
+    local file
+    file="$(catalog_file "$tag")"
+    [[ -f "$file" ]] || die "no catalog entry for '$tag' at $file — unsupported tag"
+
+    node_run - "$file" "$PATCH_DIR" <<'NODE'
+const fs = require('fs');
+const crypto = require('crypto');
+const path = require('path');
+const [file, patchDir] = process.argv.slice(2);
+const catalog = JSON.parse(fs.readFileSync(file, 'utf8'));
+const bad = [];
+if (catalog.tag !== path.basename(file, '.json')) bad.push(`tag mismatch: ${catalog.tag}`);
+for (const entry of catalog.patches || []) {
+    const target = path.join(patchDir, entry.file);
+    if (!fs.existsSync(target)) { bad.push(`missing patch: ${entry.file}`); continue; }
+    const hash = crypto.createHash('sha256').update(fs.readFileSync(target)).digest('hex');
+    if (hash !== entry.sha256) bad.push(`hash drift: ${entry.file}`);
+}
+if (bad.length) { console.error('Catalog verification failed:', bad.join('; ')); process.exitCode = 1; }
+NODE
+
+    if [[ -f "$UP_DIR/.fork-ref" ]]; then
+        local current_sha pinned_sha
+        current_sha="$(sed -n '2p' "$UP_DIR/.fork-ref")"
+        pinned_sha="$(node_run - "$file" <<'NODE'
+const fs = require('fs');
+console.log(JSON.parse(fs.readFileSync(process.argv[2], 'utf8')).upstreamSha);
+NODE
+)"
+        [[ "$current_sha" == "$pinned_sha" ]] || die \
+            "up/ is at $current_sha but catalog pins $pinned_sha — re-run setup for $tag"
+    fi
+    local patch_count
+    patch_count="$(node_run - "$file" <<'NODE'
+const fs = require('fs');
+console.log(JSON.parse(fs.readFileSync(process.argv[2], 'utf8')).patches.length);
+NODE
+)"
+    log "catalog verified for $tag ($patch_count patches)"
+}
+
+assert_supported_ref() {
+    local ref="${1:-}"
+    [[ -n "$ref" ]] || die "no ref given"
+    if [[ "$ref" == "HEAD" ]]; then
+        warn "HEAD is unpinned; patches are validated against $PROTON_MAX_REF"
+        return 0
+    fi
+    is_supported_ref "$ref" || die \
+        "no catalog for '$ref' — only tags with patches/catalog/<tag>.json are supported (see 'scripts/patcher.sh list')"
+    if version_gt "$ref" "$PROTON_MAX_REF" && [[ "${PROTON_ALLOW_UNTESTED:-0}" != 1 ]]; then
+        die "ref $ref is newer than the validated $PROTON_MAX_REF. Verify patches first (or set PROTON_ALLOW_UNTESTED=1)."
+    fi
+}

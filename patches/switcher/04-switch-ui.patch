@@ -1,0 +1,488 @@
+diff --git a/applications/pass-extension/src/app/pages/settings/SettingsTabs.tsx b/applications/pass-extension/src/app/pages/settings/SettingsTabs.tsx
+index 25e5d61b..704992f7 100644
+--- a/applications/pass-extension/src/app/pages/settings/SettingsTabs.tsx
++++ b/applications/pass-extension/src/app/pages/settings/SettingsTabs.tsx
+@@ -17,7 +17,7 @@ import { Import } from '@proton/pass/components/Settings/Import';
+ import { UpsellingProvider } from '@proton/pass/components/Upsell/UpsellingProvider';
+ import { AccountPath } from '@proton/pass/constants';
+ import { useFeatureFlag } from '@proton/pass/hooks/useFeatureFlag';
+-import { useNavigateToAccount, useNavigateToAccountHome } from '@proton/pass/hooks/useNavigateToAccount';
++import { useNavigateToAccount } from '@proton/pass/hooks/useNavigateToAccount';
+ import { clientSessionLocked } from '@proton/pass/lib/client';
+ import { selectOrgAliasCreationDisabled } from '@proton/pass/store/selectors/organization';
+ import { PassFeature } from '@proton/pass/types/api/features';
+@@ -28,6 +28,7 @@ import { ExtensionHead } from '../../../lib/components/Extension/ExtensionHead';
+ import { useExtensionReauth } from '../../../lib/hooks/useExtensionReauth';
+ import { SettingsFooter } from './SettingsFooter';
+ import { SettingsHeader } from './SettingsHeader';
++import { Accounts } from './Views/Accounts';
+ import { Aliases } from './Views/Aliases';
+ import { Developer } from './Views/Developer';
+ import { Export } from './Views/Export';
+@@ -54,7 +55,7 @@ const getSettingsTabs = (
+         : []),
+     { path: '/import', title: c('Label').t`Import`, content: <Import /> },
+     { path: '/export', title: c('Label').t`Export`, content: <Export /> },
+-    { path: '/account', title: c('Label').t`Account`, icon: <IcArrowWithinSquare />, content: <></> },
++    { path: '/accounts', title: c('Label').t`Accounts`, content: <Accounts /> },
+     ...(orgEnabled
+         ? [
+               {
+@@ -86,12 +87,10 @@ const SettingsTabsContent: FC<Props> = ({ pathname }) => {
+     );
+     const [activeTab, setActiveTab] = useState<number>(pathnameToIndex(pathname, tabs));
+ 
+-    const navigateToAccount = useNavigateToAccountHome();
+     const navigateToOrganization = useNavigateToAccount(AccountPath.POLICIES);
+ 
+     const handleOnChange = (nextTab: number) => {
+-        if (tabs[nextTab].path === '/account') navigateToAccount();
+-        else if (tabs[nextTab].path === '/organization') navigateToOrganization();
++        if (tabs[nextTab].path === '/organization') navigateToOrganization();
+         else history.push(tabs[nextTab].path);
+     };
+ 
+diff --git a/applications/pass-extension/src/app/pages/settings/Views/Accounts.tsx b/applications/pass-extension/src/app/pages/settings/Views/Accounts.tsx
+new file mode 100644
+index 00000000..b92e33c9
+--- /dev/null
++++ b/applications/pass-extension/src/app/pages/settings/Views/Accounts.tsx
+@@ -0,0 +1,74 @@
++import { type FC, useState } from 'react';
++
++import { c } from 'ttag';
++
++import { Button } from '@proton/atoms/Button/Button';
++import { IcArrowOutFromRectangle } from '@proton/icons/icons/IcArrowOutFromRectangle';
++import { useAuthStore } from '@proton/pass/components/Core/AuthStoreProvider';
++import { usePassCore } from '@proton/pass/components/Core/PassCoreProvider';
++import { useAllSessions } from '@proton/pass/components/Core/SessionsProvider';
++import { SettingsPanel } from '@proton/pass/components/Settings/SettingsPanel';
++import { useNavigateToAccountHome } from '@proton/pass/hooks/useNavigateToAccount';
++
++export const Accounts: FC = () => {
++    const authStore = useAuthStore();
++    const sessions = useAllSessions();
++    const { addAccount, switchAccount, signOutAccount } = usePassCore();
++    const navigateToAccount = useNavigateToAccountHome();
++    const [confirmAll, setConfirmAll] = useState(false);
++
++    if (BUILD_TARGET !== 'chrome') return null;
++
++    const currentUserID = authStore?.getUserID();
++
++    return (
++        <SettingsPanel
++            title={c('Title').t`Accounts`}
++            subTitle={c('Info').t`Switch between saved accounts without signing out.`}
++        >
++            {sessions.map(({ UserID, DisplayName, PrimaryEmail }) => {
++                const active = UserID === currentUserID;
++                return (
++                    <div key={UserID} className="flex items-center justify-space-between gap-2 py-2">
++                        <span className="text-ellipsis">
++                            <strong>{DisplayName}</strong>
++                            {PrimaryEmail && PrimaryEmail !== DisplayName ? ` — ${PrimaryEmail}` : ''}
++                            {active ? ` (${c('Label').t`current`})` : ''}
++                        </span>
++                        <div className="flex gap-2 shrink-0">
++                            <Button
++                                color="weak"
++                                shape="outline"
++                                onClick={active ? navigateToAccount : () => void switchAccount?.(UserID)}
++                            >
++                                {active ? c('Action').t`Account settings` : c('Action').t`Switch`}
++                            </Button>
++                            <Button
++                                icon
++                                color="danger"
++                                shape="ghost"
++                                title={c('Action').t`Sign out ${PrimaryEmail || DisplayName}`}
++                                onClick={() => void signOutAccount?.({ userID: UserID })}
++                            >
++                                <IcArrowOutFromRectangle />
++                            </Button>
++                        </div>
++                    </div>
++                );
++            })}
++
++            <div className="flex gap-2 flex-wrap mt-4">
++                <Button color="norm" shape="solid" onClick={() => addAccount?.()}>
++                    {c('Action').t`Add account`}
++                </Button>
++                <Button
++                    color="danger"
++                    shape={confirmAll ? 'solid' : 'outline'}
++                    onClick={() => (confirmAll ? void signOutAccount?.({ all: true }) : setConfirmAll(true))}
++                >
++                    {confirmAll ? c('Action').t`Confirm sign out of all accounts` : c('Action').t`Sign out all`}
++                </Button>
++            </div>
++        </SettingsPanel>
++    );
++};
+diff --git a/applications/pass-extension/src/lib/components/Extension/ExtensionClient.tsx b/applications/pass-extension/src/lib/components/Extension/ExtensionClient.tsx
+index 67b11acc..c29990b1 100644
+--- a/applications/pass-extension/src/lib/components/Extension/ExtensionClient.tsx
++++ b/applications/pass-extension/src/lib/components/Extension/ExtensionClient.tsx
+@@ -117,7 +117,10 @@ export const ExtensionClient: FC<Props> = ({ children, onWorkerMessage }) => {
+             },
+             logout: ({ soft }) => {
+                 AppStateManager.reset();
+-                dispatch(signoutIntent({ soft }));
++                /** A full sign-out goes through the account registry so the
++                 * next saved account takes over instead of an empty state. */
++                if (soft || !core.signOutAccount) dispatch(signoutIntent({ soft }));
++                else void core.signOutAccount();
+             },
+             sync: () => dispatch(syncIntent()),
+         }),
+diff --git a/applications/pass-extension/src/lib/components/Extension/ExtensionCore.tsx b/applications/pass-extension/src/lib/components/Extension/ExtensionCore.tsx
+index c489b2aa..0e69007e 100644
+--- a/applications/pass-extension/src/lib/components/Extension/ExtensionCore.tsx
++++ b/applications/pass-extension/src/lib/components/Extension/ExtensionCore.tsx
+@@ -1,11 +1,12 @@
+ import type { PropsWithChildren } from 'react';
+-import { type FC, useCallback, useRef } from 'react';
++import { type FC, useCallback, useEffect, useRef, useState } from 'react';
+ 
+ import useInstance from '@proton/hooks/useInstance';
+ import { AuthStoreProvider } from '@proton/pass/components/Core/AuthStoreProvider';
+ import { ConnectivityProvider } from '@proton/pass/components/Core/ConnectivityProvider';
+ import type { ExtensionClientState, PassCoreProviderProps } from '@proton/pass/components/Core/PassCoreProvider';
+ import { PassCoreProvider } from '@proton/pass/components/Core/PassCoreProvider';
++import { SessionsProvider } from '@proton/pass/components/Core/SessionsProvider';
+ import { createPassThemeManager } from '@proton/pass/components/Layout/Theme/ThemeService';
+ import type { PassThemeOption } from '@proton/pass/components/Layout/Theme/types';
+ import { UnlockProvider } from '@proton/pass/components/Lock/UnlockProvider';
+@@ -13,7 +14,9 @@ import type { PassConfig } from '@proton/pass/hooks/usePassConfig';
+ import { getRequestIDHeaders } from '@proton/pass/lib/api/fetch-controller';
+ import { imageResponsetoDataURL } from '@proton/pass/lib/api/images';
+ import type { UnlockDTO } from '@proton/pass/lib/auth/lock/types';
++import { MULTI_SESSIONS_KEY } from '@proton/pass/lib/auth/multiSessions';
+ import { createAuthStore, exposeAuthStore } from '@proton/pass/lib/auth/store';
++import type { SwitchableSession } from '@proton/pass/lib/auth/switch';
+ import { textareaCopy } from '@proton/pass/lib/clipboard/utils';
+ import { createPassCoreProxy } from '@proton/pass/lib/core/core.proxy';
+ import { getExtensionLocalStorage } from '@proton/pass/lib/extension/storage';
+@@ -77,8 +80,19 @@ const getPassCoreProviderProps = (
+         getTheme: async () => theme ?? (await settings.resolve().catch(noop))?.theme,
+     });
+ 
++    const addAccount = () => void sendMessage(messageFactory({ type: WorkerMessageType.AUTH_ACCOUNT_ADD })).catch(noop);
++
+     return {
+         config,
++        addAccount,
++        switchAccount: (userID) =>
++            sendMessage(messageFactory({ type: WorkerMessageType.AUTH_ACCOUNT_SWITCH, payload: { userID } })).then(
++                (res) => res.type === 'success' && res.ok
++            ),
++        signOutAccount: (options) =>
++            sendMessage(messageFactory({ type: WorkerMessageType.AUTH_ACCOUNT_LOGOUT, payload: options ?? {} })).then(
++                (res) => res.type === 'success' && res.ok
++            ),
+         connectivity: createConnectivityProxy(endpoint),
+         core: createPassCoreProxy(createCoreServiceBridge(messageFactory)),
+         endpoint,
+@@ -260,6 +274,31 @@ export const ExtensionCore: FC<PropsWithChildren<ExtensionCoreProps>> = ({ child
+     const coreProps = useInstance(() => getPassCoreProviderProps(endpoint, config, theme));
+     const authStore = useInstance(() => exposeAuthStore(createAuthStore(createMemoryStore())));
+     const message = resolveMessageFactory(endpoint);
++    const [sessions, setSessions] = useState<SwitchableSession[]>([]);
++
++    /** Re-read the saved accounts whenever the registry or the active account changes,
++     * so every open popup/settings page reflects switches and sign-outs immediately. */
++    useEffect(() => {
++        let active = true;
++        const load = () =>
++            sendMessage(message({ type: WorkerMessageType.AUTH_SESSIONS })).then((res) => {
++                if (active && res.type === 'success') setSessions(res.sessions);
++            });
++
++        const onStorage = (changes: Record<string, unknown>, area: string) => {
++            if (area === 'local' && MULTI_SESSIONS_KEY in changes) void load();
++        };
++
++        void load();
++        browser.storage.onChanged.addListener(onStorage);
++        const unsubscribe = authStore.subscribe?.(() => void load());
++
++        return () => {
++            active = false;
++            browser.storage.onChanged.removeListener(onStorage);
++            unsubscribe?.();
++        };
++    }, []);
+ 
+     const unlock = useCallback(
+         async (payload: UnlockDTO): Promise<void> =>
+@@ -286,7 +325,9 @@ export const ExtensionCore: FC<PropsWithChildren<ExtensionCoreProps>> = ({ child
+         >
+             <ConnectivityProvider service={coreProps.connectivity}>
+                 <AuthStoreProvider store={authStore}>
+-                    <UnlockProvider unlock={unlock}>{children}</UnlockProvider>
++                    <SessionsProvider value={sessions}>
++                        <UnlockProvider unlock={unlock}>{children}</UnlockProvider>
++                    </SessionsProvider>
+                 </AuthStoreProvider>
+             </ConnectivityProvider>
+         </PassCoreProvider>
+diff --git a/applications/pass-extension/src/lib/hooks/useExtensionClientInit.ts b/applications/pass-extension/src/lib/hooks/useExtensionClientInit.ts
+index 9334cd93..c91a5f69 100644
+--- a/applications/pass-extension/src/lib/hooks/useExtensionClientInit.ts
++++ b/applications/pass-extension/src/lib/hooks/useExtensionClientInit.ts
+@@ -29,6 +29,7 @@ export const useExtensionClientInit = (options: {
+     const message = useEndpointMessage();
+ 
+     const ready = useRef<Awaiter<void>>(awaiter());
++    const currentUID = useRef<string | undefined>(undefined);
+     const [connected, setConnected] = useState(false);
+ 
+     const onChange = useCallback((state: AppState) => {
+@@ -65,8 +66,18 @@ export const useExtensionClientInit = (options: {
+             }
+ 
+             if (matchExtensionMessage(message, { type: WorkerMessageType.AUTH_CHANGED })) {
++                const previousUID = currentUID.current;
+                 authStore?.clear();
+-                return authStore?.setSession(message.payload);
++                authStore?.setSession(message.payload);
++
++                /** The active account changed (switch, add or sign-out fallback): run the same
++                 * init handshake a fresh popup/page would, so the worker re-hydrates this client
++                 * with the new account's state instead of leaving it on the lock screen. */
++                if (previousUID && message.payload.UID && message.payload.UID !== previousUID) {
++                    void wakeup().catch(noop);
++                }
++                currentUID.current = message.payload.UID;
++                return;
+             }
+         };
+ 
+@@ -89,6 +100,7 @@ export const useExtensionClientInit = (options: {
+ 
+         wakeup()
+             .then(({ state, connectivity, session }) => {
++                currentUID.current = session.UID;
+                 onChange(state);
+                 authStore?.setSession(session);
+                 options.onConnectivity(connectivity);
+diff --git a/packages/pass/components/Core/PassCoreContext.ts b/packages/pass/components/Core/PassCoreContext.ts
+index a45ee4fc..0c38042b 100644
+--- a/packages/pass/components/Core/PassCoreContext.ts
++++ b/packages/pass/components/Core/PassCoreContext.ts
+@@ -113,6 +113,12 @@ export type PassCoreContextValue = {
+     isFirstLaunch?: () => boolean;
+     /** Only relevant for extension */
+     popup?: PopupController;
++    /** Multi-account fork: opens the auth flow that adds another account. Extension only. */
++    addAccount?: () => void;
++    /** Multi-account fork: activates a saved account. Extension only. */
++    switchAccount?: (userID: string) => Promise<boolean>;
++    /** Multi-account fork: signs out one account (default: the active one) or all of them. Extension only. */
++    signOutAccount?: (options?: { all?: boolean; userID?: string }) => Promise<boolean>;
+     /** SSH agent service, only relevant for desktop */
+     sshAgent?: MaybeNull<SshAgentService>;
+ };
+diff --git a/packages/pass/components/Core/SessionsProvider.tsx b/packages/pass/components/Core/SessionsProvider.tsx
+index 5160c5f3..b4fd8d13 100644
+--- a/packages/pass/components/Core/SessionsProvider.tsx
++++ b/packages/pass/components/Core/SessionsProvider.tsx
+@@ -1,3 +1,4 @@
++import type { FC, PropsWithChildren } from 'react';
+ import { createContext, useContext, useMemo } from 'react';
+ 
+ import type { SwitchableSession } from '../../lib/auth/switch';
+@@ -5,7 +6,13 @@ import { useAuthStore } from './AuthStoreProvider';
+ 
+ export const SessionsContext = createContext<SwitchableSession[]>([]);
+ 
+-const useSessions = () => useContext(SessionsContext);
++export const SessionsProvider: FC<PropsWithChildren<{ value?: SwitchableSession[] }>> = ({ value = [], children }) => (
++    <SessionsContext.Provider value={value}>{children}</SessionsContext.Provider>
++);
++
++export const useAllSessions = () => useContext(SessionsContext);
++
++const useSessions = useAllSessions;
+ 
+ export const useSwitchableSessionCount = () => useSessions().length;
+ 
+@@ -14,9 +21,9 @@ export const useAvailableSessions = () => {
+     const authStore = useAuthStore();
+ 
+     return useMemo(() => {
+-        const currentLocalID = authStore?.getLocalID();
+-        return sessions.filter(({ LocalID, PrimaryEmail, DisplayName }) =>
+-            Boolean(LocalID !== currentLocalID && (PrimaryEmail || DisplayName))
++        const currentUserID = authStore?.getUserID();
++        return sessions.filter(({ UserID, PrimaryEmail, DisplayName }) =>
++            Boolean(UserID !== currentUserID && (PrimaryEmail || DisplayName))
+         );
+-    }, [sessions]);
++    }, [sessions, authStore]);
+ };
+diff --git a/packages/pass/components/Menu/Dropdown/MenuDropdown.tsx b/packages/pass/components/Menu/Dropdown/MenuDropdown.tsx
+index 0a2715a9..a1425f43 100644
+--- a/packages/pass/components/Menu/Dropdown/MenuDropdown.tsx
++++ b/packages/pass/components/Menu/Dropdown/MenuDropdown.tsx
+@@ -11,11 +11,13 @@ import DropdownMenu from '@proton/components/components/dropdown/DropdownMenu';
+ import { DropdownSizeUnit } from '@proton/components/components/dropdown/utils';
+ import { IcArrowOutFromRectangle } from '@proton/icons/icons/IcArrowOutFromRectangle';
+ import { IcArrowWithinSquare } from '@proton/icons/icons/IcArrowWithinSquare';
++import { IcArrowsSwitch } from '@proton/icons/icons/IcArrowsSwitch';
+ import { IcCogWheel } from '@proton/icons/icons/IcCogWheel';
+ import { IcLock } from '@proton/icons/icons/IcLock';
+ import { IcNotepadChecklist } from '@proton/icons/icons/IcNotepadChecklist';
+ import { IcPassShieldWarning } from '@proton/icons/icons/IcPassShieldWarning';
+ import { IcUser } from '@proton/icons/icons/IcUser';
++import { IcUserArrowRight } from '@proton/icons/icons/IcUserArrowRight';
+ import { IcUsers } from '@proton/icons/icons/IcUsers';
+ import { PASS_APP_NAME, PASS_SHORT_APP_NAME } from '@proton/shared/lib/constants';
+ 
+@@ -29,6 +31,7 @@ import { selectRequestInFlight } from '../../../store/request/selectors';
+ import { selectLockEnabled } from '../../../store/selectors/settings';
+ import { withTap } from '../../../utils/fp/pipe';
+ import { usePassCore } from '../../Core/PassCoreProvider';
++import { useAvailableSessions } from '../../Core/SessionsProvider';
+ import { DropdownMenuButton } from '../../Layout/Dropdown/DropdownMenuButton';
+ import { useNavigate } from '../../Navigation/NavigationActions';
+ import { getLocalPath } from '../../Navigation/routing';
+@@ -55,7 +58,9 @@ type Props = {
+ };
+ 
+ export const MenuDropdown: FC<Props> = ({ onLock, onLogout, interactive }) => {
+-    const { popup, openSettings } = usePassCore();
++    const { popup, openSettings, addAccount, switchAccount } = usePassCore();
++    const availableSessions = useAvailableSessions();
++    const multiAccount = EXTENSION_BUILD && BUILD_TARGET === 'chrome' && !!addAccount;
+     const navigate = useNavigate();
+ 
+     const navigateToAccount = useNavigateToAccountHome();
+@@ -88,7 +93,17 @@ export const MenuDropdown: FC<Props> = ({ onLock, onLogout, interactive }) => {
+                 icon: IcArrowOutFromRectangle,
+             },
+         ],
+-        [navigateToAccount]
++        [navigateToAccount, onLogout]
++    );
++
++    const switchItems: MenuItem[] = useMemo(
++        () =>
++            availableSessions.map(({ UserID, DisplayName, PrimaryEmail }) => ({
++                onClick: withAppMenuClose(() => void switchAccount?.(UserID)),
++                label: PrimaryEmail && PrimaryEmail !== DisplayName ? `${DisplayName} — ${PrimaryEmail}` : DisplayName,
++                icon: IcArrowsSwitch,
++            })),
++        [availableSessions, switchAccount, withAppMenuClose]
+     );
+ 
+     const handleLock = useUserInitiatedLock(onLock);
+@@ -171,6 +186,24 @@ export const MenuDropdown: FC<Props> = ({ onLock, onLogout, interactive }) => {
+                         parentClassName=""
+                         className="pt-1.5 pb-1.5"
+                     />
++                    {multiAccount && (
++                        <>
++                            <DropdownMenuButton
++                                onClick={withAppMenuClose(() => addAccount?.())}
++                                label={c('Action').t`Add account`}
++                                icon={IcUserArrowRight}
++                                className="pt-1.5 pb-1.5"
++                            />
++                            {switchItems.length > 0 && (
++                                <Submenu
++                                    icon={IcArrowsSwitch}
++                                    label={c('Action').t`Switch account`}
++                                    items={switchItems}
++                                />
++                            )}
++                        </>
++                    )}
++
+                     <Submenu icon={IcUser} label={c('Action').t`Account`} items={accountMenuItems} />
+                 </DropdownMenu>
+             </Dropdown>
+diff --git a/packages/pass/components/Menu/Sidebar/MenuUserPanel.tsx b/packages/pass/components/Menu/Sidebar/MenuUserPanel.tsx
+index dcf3fed2..62ff3579 100644
+--- a/packages/pass/components/Menu/Sidebar/MenuUserPanel.tsx
++++ b/packages/pass/components/Menu/Sidebar/MenuUserPanel.tsx
+@@ -1,8 +1,68 @@
+ import React, { memo } from 'react';
+ import { useSelector } from 'react-redux';
+ 
++import { c } from 'ttag';
++
++import { Button } from '@proton/atoms/Button/Button';
++import { usePopperAnchor } from '@proton/atoms/Popper/usePopperAnchor';
++import Dropdown from '@proton/components/components/dropdown/Dropdown';
++import DropdownMenu from '@proton/components/components/dropdown/DropdownMenu';
++import { IcArrowsSwitch } from '@proton/icons/icons/IcArrowsSwitch';
++import { IcUserArrowRight } from '@proton/icons/icons/IcUserArrowRight';
++
+ import { selectPassPlan, selectPlanDisplayName, selectUser } from '../../../store/selectors/user';
+ import { UserPanel } from '../../Account/UserPanel';
++import { usePassCore } from '../../Core/PassCoreProvider';
++import { useAvailableSessions } from '../../Core/SessionsProvider';
++import { DropdownMenuButton } from '../../Layout/Dropdown/DropdownMenuButton';
++
++const AccountSwitcher = () => {
++    const { addAccount, switchAccount } = usePassCore();
++    const sessions = useAvailableSessions();
++    const anchor = usePopperAnchor<HTMLButtonElement>();
++
++    if (!addAccount || BUILD_TARGET !== 'chrome') return null;
++
++    return (
++        <>
++            <Button
++                icon
++                pill
++                size="small"
++                shape="ghost"
++                color="weak"
++                ref={anchor.anchorRef}
++                onClick={anchor.toggle}
++                title={c('Action').t`Switch account`}
++            >
++                <IcArrowsSwitch size={4} />
++            </Button>
++            <Dropdown anchorRef={anchor.anchorRef} isOpen={anchor.isOpen} onClose={anchor.close}>
++                <DropdownMenu>
++                    {sessions.map(({ UserID, DisplayName, PrimaryEmail }) => (
++                        <DropdownMenuButton
++                            key={UserID}
++                            icon={IcArrowsSwitch}
++                            label={PrimaryEmail || DisplayName}
++                            onClick={() => {
++                                anchor.close();
++                                void switchAccount?.(UserID);
++                            }}
++                        />
++                    ))}
++                    <DropdownMenuButton
++                        icon={IcUserArrowRight}
++                        label={c('Action').t`Add account`}
++                        onClick={() => {
++                            anchor.close();
++                            addAccount();
++                        }}
++                    />
++                </DropdownMenu>
++            </Dropdown>
++        </>
++    );
++};
+ 
+ export const MenuUserPanel = memo(() => {
+     const user = useSelector(selectUser);
+@@ -11,6 +71,7 @@ export const MenuUserPanel = memo(() => {
+ 
+     return (
+         <UserPanel
++            actions={<AccountSwitcher />}
+             email={user?.Email ?? ''}
+             name={user?.DisplayName ?? user?.Name ?? ''}
+             plan={passPlan}

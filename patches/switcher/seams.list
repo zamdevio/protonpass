@@ -1,0 +1,24 @@
+# Semantic anchors only (grep -E); line numbers are never used as truth.
+packages/pass/lib/auth/multiSessions.ts	MULTI_SESSIONS_KEY
+packages/pass/lib/auth/multiSessions.ts	metadata\.UserID === session\.UserID
+packages/pass/lib/auth/multiSessions.spec.ts	new UID and LocalID
+packages/pass/types/worker/state.ts	switch:sessions
+packages/pass/package.json	./lib/auth/multiSessions
+applications/pass-extension/src/lib/auth/multi-sessions.ts	createMultiSessionsStore
+applications/pass-extension/src/app/worker/services/auth/auth.service.ts	const parkActiveAccount
+applications/pass-extension/src/app/worker/services/auth/auth.service.ts	const resumeAccount
+applications/pass-extension/src/app/worker/services/auth/auth.service.ts	const serialize
+applications/pass-extension/src/app/worker/services/auth/auth.service.ts	const handleAccountAdd
+applications/pass-extension/src/app/worker/services/auth/auth.service.ts	AUTH_ACCOUNT_ADD, handleAccountAdd
+applications/pass-extension/src/app/worker/services/auth/auth.service.ts	AUTH_ACCOUNT_LOGOUT, handleAccountLogout
+applications/pass-extension/src/types/messages.ts	AUTH_ACCOUNT_ADD
+applications/pass-extension/src/types/messages.ts	AUTH_ACCOUNT_SWITCH = 
+packages/pass/components/Core/PassCoreContext.ts	signOutAccount\?
+packages/pass/components/Core/SessionsProvider.tsx	export const useAllSessions
+applications/pass-extension/src/lib/components/Extension/ExtensionCore.tsx	storage\.onChanged
+applications/pass-extension/src/lib/hooks/useExtensionClientInit.ts	wakeup\(\)\.catch
+applications/pass-extension/src/lib/components/Extension/ExtensionClient.tsx	core\.signOutAccount
+applications/pass-extension/src/app/pages/settings/Views/Accounts.tsx	Sign out all
+applications/pass-extension/src/app/pages/settings/SettingsTabs.tsx	path: '/accounts'
+packages/pass/components/Menu/Dropdown/MenuDropdown.tsx	Add account
+packages/pass/components/Menu/Sidebar/MenuUserPanel.tsx	AccountSwitcher

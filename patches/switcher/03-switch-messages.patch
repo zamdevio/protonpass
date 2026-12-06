@@ -1,0 +1,73 @@
+diff --git a/applications/pass-extension/src/types/messages.ts b/applications/pass-extension/src/types/messages.ts
+index 4de04edd..f235e1a4 100644
+--- a/applications/pass-extension/src/types/messages.ts
++++ b/applications/pass-extension/src/types/messages.ts
+@@ -1,6 +1,7 @@
+ import type { UnlockDTO } from '@proton/pass/lib/auth/lock/types';
+ import type { AuthOptions } from '@proton/pass/lib/auth/service';
+ import type { AuthSession } from '@proton/pass/lib/auth/session';
++import type { SwitchableSession } from '@proton/pass/lib/auth/switch';
+ import type { ClipboardAutoClearDTO, ClipboardWriteDTO } from '@proton/pass/lib/clipboard/types';
+ import type { PassCoreMethod, PassCoreRPC, PassCoreResult } from '@proton/pass/lib/core/core.types';
+ import type { ModelArtifact } from '@proton/pass/lib/extension/model-artifact/model-artifact';
+@@ -100,10 +101,14 @@ export enum WorkerMessageType {
+     ALIAS_CREATE = 'ALIAS_CREATE',
+     ALIAS_OPTIONS = 'ALIAS_OPTIONS',
+ 
++    AUTH_ACCOUNT_ADD = 'AUTH_ACCOUNT_ADD',
++    AUTH_ACCOUNT_LOGOUT = 'AUTH_ACCOUNT_LOGOUT',
++    AUTH_ACCOUNT_SWITCH = 'AUTH_ACCOUNT_SWITCH',
+     AUTH_CHANGED = 'AUTH_CHANGED',
+     AUTH_CHECK = 'AUTH_CHECK',
+     AUTH_CONFIRM_PASSWORD = 'AUTH_CONFIRM_PASSWORD',
+     AUTH_INIT = 'AUTH_INIT',
++    AUTH_SESSIONS = 'AUTH_SESSIONS',
+     AUTH_OFFLINE_SWITCH = 'AUTH_OFFLINE_SWITCH',
+     AUTH_PULL_FORK = 'AUTH_PULL_FORK',
+     AUTH_UNLOCK = 'AUTH_UNLOCK',
+@@ -215,10 +220,14 @@ type AccountProbe2Message = { type: WorkerMessageType.ACCOUNT_PROBE_2 };
+ type AliasCreateMessage = WithPayload<WorkerMessageType.ALIAS_CREATE, AliasCreateRequest>;
+ type AliasOptionsMessage = { type: WorkerMessageType.ALIAS_OPTIONS };
+ 
++type AuthAccountAddMessage = { type: WorkerMessageType.AUTH_ACCOUNT_ADD };
++type AuthAccountLogoutMessage = WithPayload<WorkerMessageType.AUTH_ACCOUNT_LOGOUT, { all?: boolean; userID?: string }>;
++type AuthAccountSwitchMessage = WithPayload<WorkerMessageType.AUTH_ACCOUNT_SWITCH, { userID: string }>;
+ type AuthChangedMessage = WithPayload<WorkerMessageType.AUTH_CHANGED, AuthSession>;
+ type AuthCheckMessage = WithPayload<WorkerMessageType.AUTH_CHECK, { immediate?: boolean }>;
+ type AuthConfirmPasswordMessage = WithPayload<WorkerMessageType.AUTH_CONFIRM_PASSWORD, { password: string }>;
+ type AuthInitMessage = { type: WorkerMessageType.AUTH_INIT; options: AuthOptions };
++type AuthSessionsMessage = { type: WorkerMessageType.AUTH_SESSIONS };
+ type AuthOfflineSwitchMessage = { type: WorkerMessageType.AUTH_OFFLINE_SWITCH };
+ type OfflineSetupOpenMessage = WithPayload<WorkerMessageType.OFFLINE_SETUP_OPEN, PromptDescriptor>;
+ type PromptDismissMessage = WithPayload<WorkerMessageType.PROMPT_DISMISS, { id: PromptId }>;
+@@ -331,12 +340,16 @@ export type WorkerMessage =
+     | AccountProbe2Message
+     | AliasCreateMessage
+     | AliasOptionsMessage
++    | AuthAccountAddMessage
++    | AuthAccountLogoutMessage
++    | AuthAccountSwitchMessage
+     | AuthChangedMessage
+     | AuthCheckMessage
+     | AuthConfirmPasswordMessage
+     | AuthInitMessage
+     | AuthOfflineSwitchMessage
+     | AuthPullForkMessage
++    | AuthSessionsMessage
+     | AuthUnlockMessage
+     | AutofillActionMessage
+     | AutofillCCQueryMessage
+@@ -440,9 +453,13 @@ type WorkerMessageResponseMap = {
+     [WorkerMessageType.ACCOUNT_FORK]: { payload: ExtensionForkResultPayload };
+     [WorkerMessageType.ALIAS_CREATE]: Result;
+     [WorkerMessageType.ALIAS_OPTIONS]: Result<AliasOptionsResult>;
++    [WorkerMessageType.AUTH_ACCOUNT_ADD]: Result;
++    [WorkerMessageType.AUTH_ACCOUNT_LOGOUT]: Result;
++    [WorkerMessageType.AUTH_ACCOUNT_SWITCH]: Result;
+     [WorkerMessageType.AUTH_CHECK]: Result<{ locked: boolean }, {}>;
+     [WorkerMessageType.AUTH_CONFIRM_PASSWORD]: Result;
+     [WorkerMessageType.AUTH_INIT]: AppState;
++    [WorkerMessageType.AUTH_SESSIONS]: { sessions: SwitchableSession[] };
+     [WorkerMessageType.AUTH_PULL_FORK]: Result<PullForkResponse>;
+     [WorkerMessageType.AUTH_UNLOCK]: Result<{}, { errorType?: NativeMessageErrorType }>;
+     [WorkerMessageType.AUTOFILL_CC_QUERY]: AutofillCCResult;

@@ -1,0 +1,250 @@
+diff --git a/packages/pass/lib/auth/multiSessions.spec.ts b/packages/pass/lib/auth/multiSessions.spec.ts
+new file mode 100644
+index 00000000..191d5928
+--- /dev/null
++++ b/packages/pass/lib/auth/multiSessions.spec.ts
+@@ -0,0 +1,102 @@
++import { LockMode } from './lock/types';
++import { MULTI_SESSIONS_KEY, createMultiSessionsStore } from './multiSessions';
++import type { EncryptedAuthSession } from './session';
++import { encodeUserData } from './store.utils';
++
++const makeSession = (
++    userID: string,
++    email: string,
++    overrides: Partial<EncryptedAuthSession> = {}
++): EncryptedAuthSession => ({
++    AccessToken: `access-${userID}`,
++    RefreshToken: `refresh-${userID}`,
++    UID: `uid-${userID}`,
++    UserID: userID,
++    LocalID: 1,
++    cookies: false,
++    persistent: true,
++    lockMode: LockMode.NONE,
++    sso: false,
++    blob: `blob-${userID}`,
++    payloadVersion: 1,
++    userData: encodeUserData(email, email.split('@')[0]),
++    lastUsedAt: 1000,
++    ...overrides,
++});
++
++const createStorage = () => {
++    const data = new Map<string, any>();
++    return {
++        getItem: async (key: string) => data.get(key) ?? null,
++        setItem: async (key: string, value: any) => void data.set(key, value),
++        data,
++    };
++};
++
++describe('createMultiSessionsStore', () => {
++    it('stores, lists and retrieves accounts by UserID', async () => {
++        const storage = createStorage();
++        const store = createMultiSessionsStore(storage);
++
++        await store.put(makeSession('user-a', 'a@example.com'));
++        await store.put(makeSession('user-b', 'b@example.com'));
++
++        expect(store.list().map(({ UserID }) => UserID)).toEqual(['user-a', 'user-b']);
++        expect(store.list().map(({ PrimaryEmail }) => PrimaryEmail)).toEqual(['a@example.com', 'b@example.com']);
++        expect(await store.get('user-b')).toMatchObject({ UID: 'uid-user-b' });
++        expect(await store.get('missing')).toBeNull();
++        expect(storage.data.has(MULTI_SESSIONS_KEY)).toBe(true);
++    });
++
++    it('keeps one row per account when it signs in again with a new UID and LocalID', async () => {
++        const store = createMultiSessionsStore(createStorage());
++
++        await store.put(makeSession('user-a', 'a@example.com', { UID: 'old-uid', LocalID: 1 }));
++        await store.put(makeSession('user-a', 'a@example.com', { UID: 'new-uid', LocalID: 7 }));
++
++        expect(store.list()).toHaveLength(1);
++        expect(await store.get('user-a')).toMatchObject({ UID: 'new-uid', LocalID: 7 });
++    });
++
++    it('does not let accounts sharing a LocalID overwrite each other', async () => {
++        const store = createMultiSessionsStore(createStorage());
++
++        await store.put(makeSession('user-a', 'a@example.com', { LocalID: 3 }));
++        await store.put(makeSession('user-b', 'b@example.com', { LocalID: 3 }));
++
++        expect(store.list().map(({ UserID }) => UserID)).toEqual(['user-a', 'user-b']);
++    });
++
++    it('survives a restart and collapses duplicates written by older builds', async () => {
++        const storage = createStorage();
++        const stale = makeSession('user-a', 'a@example.com', { UID: 'stale', lastUsedAt: 1 });
++        const fresh = makeSession('user-a', 'a@example.com', { UID: 'fresh', lastUsedAt: 2 });
++        const other = makeSession('user-b', 'b@example.com');
++        const entry = (session: EncryptedAuthSession) => ({
++            session: JSON.stringify(session),
++            metadata: { UserID: session.UserID, UID: session.UID, LocalID: 1, lastUsedAt: session.lastUsedAt },
++        });
++        storage.data.set(MULTI_SESSIONS_KEY, JSON.stringify({ version: 1, entries: [stale, other, fresh].map(entry) }));
++
++        const store = createMultiSessionsStore(storage);
++        await store.hydrate();
++
++        expect(store.list().map(({ UserID }) => UserID)).toEqual(['user-a', 'user-b']);
++        expect(await store.get('user-a')).toMatchObject({ UID: 'fresh' });
++    });
++
++    it('removes a single account or clears all of them', async () => {
++        const storage = createStorage();
++        const store = createMultiSessionsStore(storage);
++        await store.put(makeSession('user-a', 'a@example.com'));
++        await store.put(makeSession('user-b', 'b@example.com'));
++
++        await store.remove('user-a');
++        expect(store.list().map(({ UserID }) => UserID)).toEqual(['user-b']);
++
++        await store.clear();
++        const reloaded = createMultiSessionsStore(storage);
++        await reloaded.hydrate();
++        expect(reloaded.list()).toEqual([]);
++    });
++});
+diff --git a/packages/pass/lib/auth/multiSessions.ts b/packages/pass/lib/auth/multiSessions.ts
+new file mode 100644
+index 00000000..65225d60
+--- /dev/null
++++ b/packages/pass/lib/auth/multiSessions.ts
+@@ -0,0 +1,111 @@
++import type { MaybeNull } from '../../types/utils';
++import type { StorageInterface } from '../../types/worker/storage';
++import { isObject } from '../../utils/object/is-object';
++import type { EncryptedAuthSession } from './session';
++import { decodeUserData } from './store.utils';
++import type { SwitchableSession } from './switch';
++
++/** Registry of saved accounts in `browser.storage.local`. The active account
++ * still lives in `ps`; entries here are keyed by `UserID` because both `UID`
++ * and `LocalID` change every time the same account signs in again. */
++export const MULTI_SESSIONS_KEY = 'switch:sessions';
++
++type MultiSessionEntry = {
++    /** JSON.stringify(EncryptedAuthSession) — same encryption envelope as `ps` */
++    session: string;
++    metadata: SwitchableSession;
++};
++
++type MultiSessionsPayload = { version: 1; entries: MultiSessionEntry[] };
++
++/** Keeps the most recently used entry per `UserID`, preserving first-seen order. */
++const uniqueEntries = (entries: MultiSessionEntry[]): MultiSessionEntry[] => {
++    const byUser = new Map<string, MultiSessionEntry>();
++    for (const entry of entries) {
++        const previous = byUser.get(entry.metadata.UserID);
++        if (!previous || (entry.metadata.lastUsedAt ?? 0) >= (previous.metadata.lastUsedAt ?? 0)) {
++            byUser.set(entry.metadata.UserID, entry);
++        }
++    }
++    return [...byUser.values()];
++};
++
++const toMetadata = (session: EncryptedAuthSession): SwitchableSession => {
++    const { PrimaryEmail = '', DisplayName } = decodeUserData(session.userData ?? '');
++    return {
++        LocalID: session.LocalID ?? 0,
++        UID: session.UID,
++        UserID: session.UserID,
++        PrimaryEmail,
++        DisplayName: DisplayName || PrimaryEmail || session.UserID,
++        lastUsedAt: session.lastUsedAt,
++    };
++};
++
++export type MultiSessionsStore = ReturnType<typeof createMultiSessionsStore>;
++
++/** Dependency-injected so it can be unit-tested without a browser storage global. */
++export const createMultiSessionsStore = (storage: Pick<StorageInterface, 'getItem' | 'setItem'>) => {
++    let entries: MultiSessionEntry[] = [];
++    let hydrated = false;
++
++    const persist = () =>
++        storage.setItem(MULTI_SESSIONS_KEY, JSON.stringify({ version: 1, entries } satisfies MultiSessionsPayload));
++
++    const hydrate = async () => {
++        if (hydrated) return;
++        try {
++            const raw = await storage.getItem(MULTI_SESSIONS_KEY);
++            const parsed: unknown = typeof raw === 'string' ? JSON.parse(raw) : null;
++            const candidate = parsed as MultiSessionsPayload;
++            if (isObject(parsed) && candidate.version === 1 && Array.isArray(candidate.entries)) {
++                entries = uniqueEntries(candidate.entries.filter((entry) => entry?.metadata?.UserID));
++            }
++        } catch {
++            entries = [];
++        }
++        hydrated = true;
++    };
++
++    return {
++        hydrate,
++
++        /** Synchronous view; call `hydrate()` first. */
++        list: (): SwitchableSession[] => entries.map(({ metadata }) => metadata),
++
++        /** Insert or replace the account's entry (one row per `UserID`). */
++        put: async (session: EncryptedAuthSession): Promise<void> => {
++            if (!session.UserID) return;
++            await hydrate();
++            const entry = { session: JSON.stringify(session), metadata: toMetadata(session) };
++            const index = entries.findIndex(({ metadata }) => metadata.UserID === session.UserID);
++            if (index >= 0) entries[index] = entry;
++            else entries.push(entry);
++            await persist();
++        },
++
++        get: async (userID: string): Promise<MaybeNull<EncryptedAuthSession>> => {
++            await hydrate();
++            const entry = entries.find(({ metadata }) => metadata.UserID === userID);
++            if (!entry) return null;
++            try {
++                const parsed: unknown = JSON.parse(entry.session);
++                return isObject(parsed) ? (parsed as EncryptedAuthSession) : null;
++            } catch {
++                return null;
++            }
++        },
++
++        remove: async (userID: string): Promise<void> => {
++            await hydrate();
++            entries = entries.filter(({ metadata }) => metadata.UserID !== userID);
++            await persist();
++        },
++
++        clear: async (): Promise<void> => {
++            entries = [];
++            hydrated = true;
++            await persist();
++        },
++    };
++};
+diff --git a/packages/pass/package.json b/packages/pass/package.json
+index 045dba42..af0f47e7 100644
+--- a/packages/pass/package.json
++++ b/packages/pass/package.json
+@@ -193,6 +193,7 @@
+         "./lib/auth/lock/password/adapter": "./lib/auth/lock/password/adapter.ts",
+         "./lib/auth/lock/session/adapter": "./lib/auth/lock/session/adapter.ts",
+         "./lib/auth/lock/types": "./lib/auth/lock/types.ts",
++        "./lib/auth/multiSessions": "./lib/auth/multiSessions.ts",
+         "./lib/auth/password": "./lib/auth/password.ts",
+         "./lib/auth/reauth": "./lib/auth/reauth.ts",
+         "./lib/auth/scheduler": "./lib/auth/scheduler.ts",
+diff --git a/packages/pass/types/worker/state.ts b/packages/pass/types/worker/state.ts
+index fa6f1703..14ffbbbd 100644
+--- a/packages/pass/types/worker/state.ts
++++ b/packages/pass/types/worker/state.ts
+@@ -72,6 +72,8 @@ export type LocalStoreData = {
+     settings: string;
+     snapshot: string;
+     state: string;
++    /** Multi-account registry (see `packages/pass/lib/auth/multiSessions.ts`) */
++    'switch:sessions': string;
+     telemetry: string;
+     version: string;
+     websiteRules: string;

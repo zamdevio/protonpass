@@ -1,0 +1,28 @@
+{
+  "tag": "proton-pass@1.45.0",
+  "upstreamSha": "dff435a6bfd387b7b70b5303427751a4dc291b74",
+  "manifestVersion": "1.45.0",
+  "verifiedAt": "2026-12-07",
+  "patches": [
+    {
+      "file": "00-install-registry.patch",
+      "sha256": "a3e388ff2d7a1621769c1c70b4b33e663c337f47f0c8334a7bb9d653893cb705"
+    },
+    {
+      "file": "01-multi-sessions-store.patch",
+      "sha256": "6a4494adeb7a1c03b7d2ce79d8d9c120864546e247f35f2f9747b3cf8593f76c"
+    },
+    {
+      "file": "02-switch-service.patch",
+      "sha256": "a028e588f0bca3a0bf7973737ba0815c411656a43bcb690d21dc0133bafa83c0"
+    },
+    {
+      "file": "03-switch-messages.patch",
+      "sha256": "f126363d1ef8dfecff2c77b112de9145ff86a356d14007261b11a25f211b3fc0"
+    },
+    {
+      "file": "04-switch-ui.patch",
+      "sha256": "bd5405526a6c14e260abc8e502759371e42df8afc50c60db380bad27d5af8a1e"
+    }
+  ]
+}

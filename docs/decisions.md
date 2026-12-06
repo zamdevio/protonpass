@@ -1,0 +1,37 @@
+# Decisions
+
+| Decision | Reason |
+| --- | --- |
+| Pin a published `proton-pass@x.y.z` tag, never main HEAD | HEAD was a mid-restructure commit with missing `utilities/`, `ci/` and `tests/`; a tag is a reproducible, released base. |
+| Shallow, blobless, sparse clone (`--depth=1`) | No full git history needed; one app cone is enough to build. |
+| Patches and scripts outside `up/` | A re-clone must never destroy our work. |
+| Small unified diffs, not full patched files | Reviewable, minimal footprint, and `git apply --3way` survives upstream refactors. Full-file replacement would break on a single reformat. |
+| Per-tag JSON catalog with patch sha256s and upstream SHA | "Supported" becomes cryptographic, not a guess from version numbers. Unknown tags fail immediately. |
+| Flat `versions/<tag>/` with `build-info.json` | One directory per tag is directly loadable; no nested `dist/`. |
+| `--ignore-scripts` | Upstream `utilities/` is absent from the tree, so `preinstall` cannot run. |
+| `--frozen-lockfile` | Plain `pnpm i` rewrites the lockfile to the sparse cone. |
+| `PNPM_CONFIG_ALLOW_UNUSED_PATCHES=true` | The sparse checkout leaves 8 upstream patches unused, which pnpm 12 treats as a hard error. |
+| `--trust-lockfile` | Four lockfile entries belong to unreachable private registries and are unrelated to pass. |
+| `@protontech` registry → public npm | Every pinned package is on npmjs with identical sha512 integrity. |
+| One global lock config, not per account | Upstream lock adapters depend on flat auth-store keys; changing that is a much larger blast radius. |
+| Chrome-only, persistent-only for v1 | `browser.storage.session` semantics differ across browsers; non-persistent sessions cannot survive a restart. |
+| Keep sign-out-all for v1 | Minimal footprint; add `Remove account` later. |
+| Put `Add account` and saved accounts inside the popup's **Account** submenu | That is the existing account surface (`MenuDropdown.tsx`); no new top-level UI. |
+| Label saved accounts `DisplayName — PrimaryEmail` | Both fields are already in `LocalSessionResponse`; no new payload needed. |
+| Gate the new menu entries on chrome builds | `browser.storage.session` semantics differ on Firefox/Safari. |
+| Use `ForkType.LOGIN` for `Add account` | Upstream's own account dropdown does the same; `ForkType.SWITCH` expects an existing session and produces `Invalid refresh token` on a fresh login. |
+| Clear auth store / session storage / API state on a switch fork | `setSession` only overwrites truthy fields, so stale tokens would leak from the previous account. |
+| Preserve `switch:sessions` on soft logout | A failed fork triggers a soft logout; saved accounts must survive it. |
+| Clear the auth store before switching accounts | `setSession` only writes truthy fields; stale tokens/cookies otherwise break the resumed session. |
+| Sign out removes the active account and auto-activates the next one in order | No prompt; if none remain, the extension falls back to its no-account state. |
+| `Sign out all` lives in the settings Accounts tab with a two-step confirmation | It clears the registry and performs a full logout. |
+| Settings `Accounts` tab replaces the external-link `Account` tab | Active row opens `account.proton.me`; other rows switch locally. Header controls removed. |
+| Popup keeps `Add account` next to `Switch account`, outside the Account submenu | Both actions are visible without opening the Account submenu. |
+| Key saved accounts by `UserID` | `UID` and `LocalID` both change on every sign-in; keying by either created duplicate rows. |
+| Park the active account before a switch or "Add account" | Copies `ps` (fresh refresh token) to the registry, then reuses upstream's logout teardown so the worker reboots the vault for the next account. |
+| No client-side state resets | Clients re-hydrate from the worker on boot (upstream `stateHydrate`); the account list refreshes from `storage.onChanged`. |
+| Worker-owned add intent with a 10-minute window | The earlier storage-marker design lost the add flag, so Proton's page received a fork without it and showed "already logged in". Ownership stays in the worker, next to the guard it relaxes. |
+| Re-run the client init handshake when the active account changes | Reuses upstream's hydration path; avoids client-side state resets that fought with it. |
+| Serialize account operations and roll back on failure | Rapid clicks and a failed resume must never leave a half-switched extension. |
+| Per-account sign out with a red icon | Removes that account only; active accounts revoke and auto-activate the next one. |
+| Implement switch/sessions via worker messages, not local UI state | The worker owns the encrypted registry; the popup only renders it. |

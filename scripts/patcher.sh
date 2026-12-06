@@ -1,0 +1,160 @@
+#!/usr/bin/env bash
+# Canonical CLI: one supported tag in, one reproducible patched build out.
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/env.sh"
+
+show_help() {
+    cat <<'EOF'
+Usage: scripts/patcher.sh <command> [arguments]
+
+Commands:
+  list                   List tags that have a catalog entry.
+  verify [tag]           Verify catalog hashes (default: current up/ tag).
+  run <tag> [--force]    Clone, install, patch, smoke-test and snapshot.
+  help                   Show this help.
+
+Options for run:
+  --force                Replace an existing up/ checkout.
+  -s, --silent           Print only stage lines, a summary and errors; keep
+                         full output in the run log. (--quiet is an alias.)
+
+Every run is logged to logs/run-<timestamp>.log. A tag is supported only
+when patches/catalog/<tag>.json exists; the catalog pins the upstream commit
+and the sha256 of every patch. Any drift aborts before a build.
+
+Environment:
+  PROTON_FORCE, PROTON_ALLOW_UNTESTED, UP_DIR, PATCH_DIR, CATALOG_DIR,
+  VERSIONS_DIR, LOG_DIR, LOG_FILE, RUN_ID, CLONE_URL, GIT_BIN, NODE_BIN, PNPM_BIN
+
+Examples:
+  scripts/patcher.sh list
+  scripts/patcher.sh verify proton-pass@1.45.0
+  scripts/patcher.sh run proton-pass@1.45.0
+  scripts/patcher.sh run proton-pass@1.45.0 --silent
+EOF
+}
+
+report() { printf '%s\n' "$*" >&"$STAGE_FD"; }
+
+CMD="${1:-help}"
+case "$CMD" in
+    -h|--help|help) show_help; exit 0 ;;
+esac
+shift
+
+case "$CMD" in
+    list)
+        for arg in "$@"; do
+            [[ "$arg" == "-h" || "$arg" == "--help" ]] && { show_help; exit 0; }
+            die "list takes no arguments (try --help)"
+        done
+        note "catalog entries in $CATALOG_DIR"
+        while IFS= read -r tag; do
+            [[ -n "$tag" ]] || continue
+            if version_gt "$tag" "$PROTON_MAX_REF"; then
+                printf '%s  [catalog - above validated max]\n' "$tag"
+            else
+                printf '%s  [supported]\n' "$tag"
+            fi
+        done < <(list_catalog_tags)
+        note "tags without a catalog entry are unsupported"
+        ;;
+
+    verify)
+        TAG="${1:-}"
+        [[ -z "$TAG" && -f "$UP_DIR/.fork-ref" ]] && TAG="$(head -1 "$UP_DIR/.fork-ref")"
+        shift || true
+        for arg in "$@"; do
+            [[ "$arg" == "-h" || "$arg" == "--help" ]] && { show_help; exit 0; }
+            die "verify takes at most one tag (try --help)"
+        done
+        verify_catalog "$TAG"
+        ;;
+
+    run)
+        TAG="${1:-}"
+        shift || true
+        PROTON_FORCE="${PROTON_FORCE:-0}"
+        SILENT=0
+        for arg in "$@"; do
+            case "$arg" in
+                --force) PROTON_FORCE=1 ;;
+                -s|--silent|--quiet) SILENT=1 ;;
+                -h|--help) show_help; exit 0 ;;
+                *) die "unknown argument: $arg (try --help)" ;;
+            esac
+        done
+        [[ -n "$TAG" ]] || die "run needs a tag — see 'scripts/patcher.sh list'"
+
+        run_pipeline() {
+            local tag="$1"
+            assert_supported_ref "$tag"
+            stage "1/6" "catalog verification: $tag"
+            verify_catalog "$tag"
+            stage "2/6" "clone into $UP_DIR"
+            PROTON_REF="$tag" PROTON_FORCE="$PROTON_FORCE" "$FORK_ROOT/scripts/setup.sh"
+            stage "3/6" "install dependencies"
+            PROTON_REF="$tag" "$FORK_ROOT/scripts/install.sh"
+            stage "4/6" "apply patches"
+            PROTON_REF="$tag" "$FORK_ROOT/scripts/apply.sh"
+            stage "5/6" "verify seams, tests and production build"
+            PROTON_REF="$tag" "$FORK_ROOT/scripts/smoke.sh"
+            stage "6/6" "snapshot"
+
+            local snapshot="$VERSIONS_DIR/$tag"
+            rm -rf "$snapshot"
+            mkdir -p "$snapshot"
+            cp -a "$UP_DIR/applications/pass-extension/dist/." "$snapshot/"
+
+            local catalog_file_path
+            catalog_file_path="$(catalog_file "$tag")"
+            node_run - "$snapshot" "$catalog_file_path" "$UP_DIR/.fork-applied" <<'NODE'
+const fs = require('fs');
+const path = require('path');
+const [out, catalogFile, appliedFile] = process.argv.slice(2);
+const catalog = JSON.parse(fs.readFileSync(catalogFile, 'utf8'));
+const manifest = JSON.parse(fs.readFileSync(path.join(out, 'manifest.json'), 'utf8'));
+const applied = fs.existsSync(appliedFile)
+    ? fs.readFileSync(appliedFile, 'utf8').trim().split('\n').filter(Boolean)
+    : [];
+const info = {
+    tag: catalog.tag,
+    upstreamSha: catalog.upstreamSha,
+    manifestName: manifest.name,
+    manifestVersion: manifest.version,
+    patches: applied,
+    builtAt: new Date().toISOString(),
+};
+fs.writeFileSync(path.join(out, 'build-info.json'), JSON.stringify(info, null, 2));
+NODE
+            note "snapshot saved flat to $snapshot"
+        }
+
+        mkdir -p "$(dirname "$LOG_FILE")"
+        : > "$LOG_FILE"
+        if [[ $SILENT -eq 1 ]]; then
+            exec 3>&1
+            set +e
+            ( set -e; STAGE_FD=3 run_pipeline "$TAG" ) > "$LOG_FILE" 2>&1
+            rc=$?
+            set -e
+        else
+            set +e
+            run_pipeline "$TAG" 2>&1 | tee "$LOG_FILE"
+            rc=${PIPESTATUS[0]}
+            set -e
+        fi
+
+        if (( rc != 0 )); then
+            report "[patcher] run FAILED (exit $rc) — errors from $LOG_FILE:"
+            report_errors
+            exit "$rc"
+        fi
+        summarize_log || exit $?
+        report "full run log: $LOG_FILE"
+        ;;
+
+    *)
+        die "unknown command '$CMD' — try 'scripts/patcher.sh help'"
+        ;;
+esac

@@ -1,0 +1,11 @@
+# Disposable upstream checkout and build output. Never commit upstream source or built bundles.
+up/
+versions/
+logs/
+
+# Per-checkout bookkeeping written by the scripts
+.fork-ref
+.fork-applied
+
+# Local read-only snapshots of upstream source used during research. Not redistributed.
+ref/
