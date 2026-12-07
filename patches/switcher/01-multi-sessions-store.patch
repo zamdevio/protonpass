@@ -1,6 +1,6 @@
 diff --git a/packages/pass/lib/auth/multiSessions.spec.ts b/packages/pass/lib/auth/multiSessions.spec.ts
 new file mode 100644
-index 00000000..fa51288c
+index 00000000..f1541b7c
 --- /dev/null
 +++ b/packages/pass/lib/auth/multiSessions.spec.ts
 @@ -0,0 +1,114 @@
@@ -73,16 +73,16 @@ index 00000000..fa51288c
 +        expect(store.list().map(({ UserID }) => UserID)).toEqual(['user-a', 'user-b']);
 +    });
 +
-+    it('survives a restart and collapses duplicates written by older builds', async () => {
++    it('collapses duplicate entries for the same account on load', async () => {
 +        const storage = createStorage();
-+        const stale = makeSession('user-a', 'a@example.com', { UID: 'stale', lastUsedAt: 1 });
++        const earlier = makeSession('user-a', 'a@example.com', { UID: 'earlier', lastUsedAt: 1 });
 +        const fresh = makeSession('user-a', 'a@example.com', { UID: 'fresh', lastUsedAt: 2 });
 +        const other = makeSession('user-b', 'b@example.com');
 +        const entry = (session: EncryptedAuthSession) => ({
 +            session: JSON.stringify(session),
 +            metadata: { UserID: session.UserID, UID: session.UID, LocalID: 1, lastUsedAt: session.lastUsedAt },
 +        });
-+        storage.data.set(MULTI_SESSIONS_KEY, JSON.stringify({ version: 1, entries: [stale, other, fresh].map(entry) }));
++        storage.data.set(MULTI_SESSIONS_KEY, JSON.stringify({ version: 1, entries: [earlier, other, fresh].map(entry) }));
 +
 +        const store = createMultiSessionsStore(storage);
 +        await store.hydrate();

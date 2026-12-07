@@ -57,6 +57,15 @@ Three independent read-only audits were run against authentication, lifecycle/co
 - Concurrent forks outside the queue, hydrate races, partial `AUTH_CHANGED` re-init, and background sign-out leaving `ps` behind — all fixed.
 - The upstream commit was previously not enforced after cloning — fixed after the supply-chain audit.
 
+Follow-up fixes for the second audit:
+
+- Cancelled login tabs now invalidate the pending authorization immediately.
+- Account removal no longer leaves `ps` pointing at the removed account.
+- `clear()` waits for an in-flight `hydrate()` before emptying the registry, so a stale snapshot cannot resurrect removed accounts.
+- Token refresh and persist writes are guarded by the active user ID, so a refresh or save that finishes after a switch cannot overwrite the new account's session or resurrect a signed-out one.
+- Invalid-session removal is attributed to a specific user ID instead of global API state.
+- The add intent is still one-shot and bound to fork state and tab ID.
+
 The exact adversarial-case list is in the release notes for `fork-1.45.0-r3`.
 
 ## Residual risk
