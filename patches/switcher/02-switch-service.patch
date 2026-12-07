@@ -23,7 +23,7 @@ index 04b4e335..b0740646 100644
                  expect(ctx.setBooted).toHaveBeenCalledWith(false);
              });
 diff --git a/applications/pass-extension/src/app/worker/services/auth/auth.service.ts b/applications/pass-extension/src/app/worker/services/auth/auth.service.ts
-index ec440110..e3674b3e 100644
+index ec440110..9ecef21b 100644
 --- a/applications/pass-extension/src/app/worker/services/auth/auth.service.ts
 +++ b/applications/pass-extension/src/app/worker/services/auth/auth.service.ts
 @@ -1,11 +1,15 @@
@@ -224,7 +224,7 @@ index ec440110..e3674b3e 100644
              await ctx.service.storage.session.setItems(authStore.getSession());
          }),
  
-@@ -369,28 +463,328 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -369,28 +463,330 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
  
          onMissingScope: withContext((ctx) => ctx.setStatus(AppStatus.MISSING_SCOPE)),
  
@@ -498,7 +498,9 @@ index ec440110..e3674b3e 100644
 +                    locked: authStore.getLocked(),
 +                    retries: authStore.getUnlockRetryCount(),
 +                };
-+                switching = true;
++                /** Clear `ps` during logout instead of preserving it: a crash
++                 * after sign-out must not leave the signed-out session usable. */
++                switching = false;
 +                await multiSessions.remove(target);
 +                try {
 +                    await authService.logout({ soft: false, broadcast: false });
@@ -568,7 +570,7 @@ index ec440110..e3674b3e 100644
      const handleInit = withContext<MessageHandlerCallback<WorkerMessageType.AUTH_INIT>>(async (ctx, { options }) => {
          options.forceLock = await shouldForceLock();
          await ctx.service.auth.init(options);
-@@ -398,20 +792,82 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -398,20 +794,82 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
      });
  
      const handleAccountFork = withContext<MessageHandlerCallback<WorkerMessageType.ACCOUNT_FORK>>(
@@ -655,7 +657,7 @@ index ec440110..e3674b3e 100644
                  if (result.reauth) {
                      /** On fork reauth remove the account tab to  avoid `/auth-ext`
                       * onboarding redirection. At this point, the extension may be
-@@ -423,6 +879,8 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -423,6 +881,8 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
                  if (clientSessionLocked(status)) await service.storage.session.setItems(authStore.getSession());
                  return getAccountForkResponsePayload(AccountForkResponse.SUCCESS);
              } catch (error: unknown) {
@@ -664,7 +666,7 @@ index ec440110..e3674b3e 100644
                  if (!(error instanceof Error)) throw error;
                  throw getAccountForkResponsePayload(AccountForkResponse.ERROR, error);
              }
-@@ -525,13 +983,20 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -525,13 +985,20 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
          WorkerMessageBroker.registerMessage(WorkerMessageType.ACCOUNT_PROBE, () => true);
          WorkerMessageBroker.registerMessage(WorkerMessageType.ACCOUNT_PROBE_2, handleAccountProbe);
          WorkerMessageBroker.registerMessage(WorkerMessageType.ACCOUNT_FORK, handleAccountFork);
