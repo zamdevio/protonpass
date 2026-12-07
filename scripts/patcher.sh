@@ -93,10 +93,14 @@ case "$CMD" in
             verify_catalog "$tag"
             stage "2/6" "clone into $UP_DIR"
             PROTON_REF="$tag" PROTON_FORCE="$PROTON_FORCE" "$FORK_ROOT/scripts/setup.sh"
+            # Enforce the catalog's upstream commit now that up/.fork-ref exists.
+            verify_catalog "$tag"
             stage "3/6" "install dependencies"
             PROTON_REF="$tag" "$FORK_ROOT/scripts/install.sh"
             stage "4/6" "apply patches"
             PROTON_REF="$tag" "$FORK_ROOT/scripts/apply.sh"
+            # Prove the resulting tree is exactly the reviewed source tree.
+            verify_source "$tag"
             stage "5/6" "verify seams, tests and production build"
             PROTON_REF="$tag" "$FORK_ROOT/scripts/smoke.sh"
             stage "6/6" "snapshot"
@@ -108,18 +112,19 @@ case "$CMD" in
 
             local catalog_file_path
             catalog_file_path="$(catalog_file "$tag")"
-            node_run - "$snapshot" "$catalog_file_path" "$UP_DIR/.fork-applied" <<'NODE'
+            node_run - "$snapshot" "$catalog_file_path" "$UP_DIR/.fork-applied" "$UP_DIR/.fork-ref" <<'NODE'
 const fs = require('fs');
 const path = require('path');
-const [out, catalogFile, appliedFile] = process.argv.slice(2);
+const [out, catalogFile, appliedFile, refFile] = process.argv.slice(2);
 const catalog = JSON.parse(fs.readFileSync(catalogFile, 'utf8'));
 const manifest = JSON.parse(fs.readFileSync(path.join(out, 'manifest.json'), 'utf8'));
+const measuredSha = fs.readFileSync(refFile, 'utf8').trim().split('\n')[1];
 const applied = fs.existsSync(appliedFile)
     ? fs.readFileSync(appliedFile, 'utf8').trim().split('\n').filter(Boolean)
     : [];
 const info = {
     tag: catalog.tag,
-    upstreamSha: catalog.upstreamSha,
+    upstreamSha: measuredSha,
     manifestName: manifest.name,
     manifestVersion: manifest.version,
     patches: applied,

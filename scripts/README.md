@@ -10,7 +10,7 @@ scripts/patcher.sh verify proton-pass@1.45.0
 scripts/patcher.sh run proton-pass@1.45.0 [--force] [-s|--silent]
 ```
 
-A tag is supported only when `patches/catalog/<tag>.json` exists. The catalog pins the upstream SHA and the sha256 of every patch, so any drift aborts before a build. `run` performs clone → install → patch → verify → test → build → flat snapshot in `versions/<tag>/`.
+A tag is supported only when `patches/catalog/<tag>.json` exists. The catalog pins the upstream SHA and patch hashes; `run` re-checks the SHA after clone and hash-checks the patched source tree before building. `run` performs clone → install → patch → verify → test → build → flat snapshot in `versions/<tag>/`.
 
 Full reference: [`docs/scripts.md`](../docs/scripts.md).
 

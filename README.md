@@ -109,13 +109,10 @@ Applied in order by `scripts/apply.sh`:
 | # | File | Purpose | Status |
 | --- | --- | --- | --- |
 | 00 | `.npmrc` | `@protontech` → public npm (install-time only) | done |
-| 01 | `packages/pass/lib/auth/multiSessions.ts` | Saved-account registry keyed by `UserID` | done |
-| 02 | `packages/pass/lib/auth/switch.ts` | Instantiate the existing switch service | done |
-| 03 | `types/messages.ts`, `lib/auth/fork.ts` | Switch / sign-out / sessions messages, `switch` fork marker | done |
-| 04–05 | `.../worker/services/auth/auth.service.ts` | Park → resume switching, add account, sign-out with auto-switch | done |
-| 06 | `PassCoreContext.ts` + `ExtensionCore.tsx` | `addAccount` / `switchAccount` callbacks | done |
-| 07 | `SessionsProvider.tsx` | Sessions context mounted and fed from the worker | done |
-| 08 | `MenuDropdown.tsx`, `Views/Accounts.tsx`, `SettingsTabs.tsx` | Popup buttons + settings `Accounts` tab, sign-out flows | done |
+| 01 | `multiSessions.ts`, spec, package export, storage type | Registry keyed by `UserID` | done |
+| 02 | `auth.service.ts` + extension storage singleton | Add/switch/sign-out, token refresh, persistence guards | done |
+| 03 | `types/messages.ts` | Four worker message types | done |
+| 04 | UI providers, popup switcher, settings `Accounts` tab | Add/switch/sign-out controls and live account list | done |
 
 Full evidence, exact anchors and design notes are in [`docs/seams.md`](./docs/seams.md).
 

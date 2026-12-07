@@ -5,7 +5,7 @@ The reason this repository exists in the first place is in [dual-instance.md](./
 Goal: patch the official Proton Pass extension source so it has a built-in account switcher.
 
 - Add an account once; it stays in a reusable list, no password prompt on later use.
-- Each account's encrypted session is stored separately, keyed by `LocalID`.
+- Each account's encrypted session is stored separately, keyed by `UserID`.
 - One lock configuration (PIN / biometrics / idle) applies globally to all accounts, unchanged by design.
 - No per-account extension replica and no hand-patched minified `background.js`.
 

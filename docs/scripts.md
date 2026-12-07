@@ -10,7 +10,7 @@
 | `verify [tag]` | Verify catalog hashes and the pinned upstream commit (default: current `up/` tag). |
 | `run <tag> [--force] [-s]` | Full pipeline, then a flat snapshot in `versions/<tag>/`. `-s/--silent` prints only stages, a summary and errors. |
 
-Only tags with a catalog entry are patchable; unknown tags fail before any clone or build. `run` refuses a tag newer than `PROTON_MAX_REF` unless `PROTON_ALLOW_UNTESTED=1`.
+Only tags with a catalog entry are patchable. The catalog upstream SHA is enforced after clone, and the patched source tree is hash-checked before the build. `run` refuses a tag newer than `PROTON_MAX_REF` unless `PROTON_ALLOW_UNTESTED=1`.
 
 ## Other scripts
 
@@ -51,7 +51,7 @@ Every `run` writes the complete output to `logs/run-<timestamp>.log`. Normal mod
 
 The summary parser strips ANSI colour codes before reading vitest counts and **fails the run** if it finds zero test files or zero passing tests — a green-looking run with unparsed results can never be reported as success.
 
-pnpm's upstream `preinstall` check is disabled via `--config.verify-deps-before-run=false`, so the known missing `utilities/` script no longer produces a false failure. Vite's config warning is suppressed with `VITE_CONFIG_NATIVE_IGNORE_WARNING=true`.
+pnpm's upstream `preinstall` check is disabled via `--config.verify-deps-before-run=false`, so the known missing `utilities/` script no longer produces a false failure. 
 
 ## Shared helpers and output
 

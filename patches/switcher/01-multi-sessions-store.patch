@@ -120,10 +120,10 @@ index 00000000..fa51288c
 +});
 diff --git a/packages/pass/lib/auth/multiSessions.ts b/packages/pass/lib/auth/multiSessions.ts
 new file mode 100644
-index 00000000..4de24a77
+index 00000000..6531f5de
 --- /dev/null
 +++ b/packages/pass/lib/auth/multiSessions.ts
-@@ -0,0 +1,126 @@
+@@ -0,0 +1,135 @@
 +import type { MaybeNull } from '../../types/utils';
 +import type { StorageInterface } from '../../types/worker/storage';
 +import { isObject } from '../../utils/object/is-object';
@@ -174,23 +174,32 @@ index 00000000..4de24a77
 +export const createMultiSessionsStore = (storage: Pick<StorageInterface, 'getItem' | 'setItem'>) => {
 +    let entries: MultiSessionEntry[] = [];
 +    let hydrated = false;
++    let hydrating: Promise<void> | null = null;
 +
 +    const persist = () =>
 +        storage.setItem(MULTI_SESSIONS_KEY, JSON.stringify({ version: 1, entries } satisfies MultiSessionsPayload));
 +
 +    const hydrate = async () => {
 +        if (hydrated) return;
-+        try {
-+            const raw = await storage.getItem(MULTI_SESSIONS_KEY);
-+            const parsed: unknown = typeof raw === 'string' ? JSON.parse(raw) : null;
-+            const candidate = parsed as MultiSessionsPayload;
-+            if (isObject(parsed) && candidate.version === 1 && Array.isArray(candidate.entries)) {
-+                entries = uniqueEntries(candidate.entries.filter((entry) => entry?.metadata?.UserID));
++        if (hydrating) return hydrating;
++        hydrating = (async () => {
++            try {
++                const raw = await storage.getItem(MULTI_SESSIONS_KEY);
++                const parsed: unknown = typeof raw === 'string' ? JSON.parse(raw) : null;
++                const candidate = parsed as MultiSessionsPayload;
++                if (isObject(parsed) && candidate.version === 1 && Array.isArray(candidate.entries)) {
++                    entries = uniqueEntries(candidate.entries.filter((entry) => entry?.metadata?.UserID));
++                }
++            } catch {
++                entries = [];
 +            }
-+        } catch {
-+            entries = [];
++            hydrated = true;
++        })();
++        try {
++            await hydrating;
++        } finally {
++            hydrating = null;
 +        }
-+        hydrated = true;
 +    };
 +
 +    return {

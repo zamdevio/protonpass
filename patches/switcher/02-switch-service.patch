@@ -1,5 +1,5 @@
 diff --git a/applications/pass-extension/src/app/worker/services/auth/auth.service.ts b/applications/pass-extension/src/app/worker/services/auth/auth.service.ts
-index ec440110..13f46d48 100644
+index ec440110..a31c24a0 100644
 --- a/applications/pass-extension/src/app/worker/services/auth/auth.service.ts
 +++ b/applications/pass-extension/src/app/worker/services/auth/auth.service.ts
 @@ -1,11 +1,15 @@
@@ -125,22 +125,37 @@ index ec440110..13f46d48 100644
              await ctx.service.storage.local.setItem('ps', encryptedSession);
              await ctx.service.storage.session.setItems(authStore.getSession());
          }),
-@@ -385,12 +428,172 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
-                 persistedSession.RefreshToken = RefreshToken;
-                 persistedSession.RefreshTime = RefreshTime;
+@@ -369,27 +412,214 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
  
-+                /** Keep the saved copy in step with `ps`: tokens rotate here and
-+                 * a later switch would otherwise use a stale refresh token. */
-+                if (persistedSession.UserID) {
-+                    await multiSessions.patch(persistedSession.UserID, { AccessToken, RefreshToken, RefreshTime });
-+                    if (authStore.getUserID() !== persistedSession.UserID) return;
-+                }
-                 await ctx.service.storage.local.setItem('ps', JSON.stringify(persistedSession));
-                 await ctx.service.storage.session.setItems({ AccessToken, RefreshToken, RefreshTime });
-             }
-         }),
-     }) as ExtensionAuthService;
+         onMissingScope: withContext((ctx) => ctx.setStatus(AppStatus.MISSING_SCOPE)),
  
+-        onSessionRefresh: withContext(async (ctx, localID, { AccessToken, RefreshToken, RefreshTime }) => {
+-            const persistedSession = await ctx.service.auth.config.getPersistedSession(localID);
++        onSessionRefresh: withContext(async (ctx, localID, data) => {
++            const { UID, AccessToken, RefreshToken, RefreshTime } = data;
++            /** Upstream already checked the event UID against the live auth store before
++             * calling us. Re-check it after every await and never re-read ps without
++             * proving it still belongs to that UID. */
++            if (switching || authStore.getUID() !== UID) return;
++            const target = multiSessions.list().find(({ UID: sessionUID }) => sessionUID === UID);
++            if (!target) return;
++
++            await multiSessions.patch(target.UserID, { AccessToken, RefreshToken, RefreshTime });
++            if (authStore.getUID() !== UID) return;
++
++            const raw = await ctx.service.storage.local.getItem('ps');
++            const persistedSession = safeParse(raw);
++            if (!authStore.validPersistedSession(persistedSession)) return;
++            if (persistedSession.UserID !== target.UserID) return;
++
++            persistedSession.AccessToken = AccessToken;
++            persistedSession.RefreshToken = RefreshToken;
++            persistedSession.RefreshTime = RefreshTime;
++            await ctx.service.storage.local.setItem('ps', JSON.stringify(persistedSession));
++            await ctx.service.storage.session.setItems({ AccessToken, RefreshToken, RefreshTime });
++        }),
++    }) as ExtensionAuthService;
++
 +    /** Account operations run one at a time so rapid clicks can't interleave. */
 +    let accountQueue: Promise<unknown> = Promise.resolve();
 +    const serialize = <T>(task: () => Promise<T>): Promise<T> => {
@@ -151,7 +166,19 @@ index ec440110..13f46d48 100644
 +
 +    const saveAccount = async (encryptedSession: unknown) => {
 +        const session = safeParse(encryptedSession);
-+        if (authStore.validPersistedSession(session)) await multiSessions.put(session);
++        if (!authStore.validPersistedSession(session)) return;
+ 
+-            if (persistedSession) {
+-                if (BUILD_TARGET === 'safari') {
+-                    const refreshCredentials = { AccessToken, RefreshToken, RefreshTime };
+-                    void sendSafariMessage({ refreshCredentials });
+-                }
++        /** A persist that was already in flight when the account was signed out
++         * must not resurrect its blob. Only write for the active account or one
++         * the registry still knows about. */
++        const known = multiSessions.list().some(({ UserID }) => UserID === session.UserID);
++        if (!known && authStore.getUserID() !== session.UserID) return;
++        await multiSessions.put(session);
 +    };
 +
 +    /** Signs the active account out locally without revoking it. `ps` is copied
@@ -190,7 +217,7 @@ index ec440110..13f46d48 100644
 +        }
 +
 +        const ok = authStore.getUserID() === userID && !clientErrored(ctx.getState().status);
-+        if (!ok && (api.getState().sessionInactive || invalidUserID === userID)) {
++        if (!ok && invalidUserID === userID) {
 +            /** The account was revoked elsewhere: drop its dead blob so the
 +             * switcher doesn't keep offering an account that can never resume. */
 +            await multiSessions.remove(userID);
@@ -206,15 +233,43 @@ index ec440110..13f46d48 100644
 +
 +    const switchAccount = (userID: string) =>
 +        serialize(async () => {
-+            const previous = authStore.getUserID();
-+            if (previous === userID) return true;
-+            if (!(await multiSessions.get(userID))) return false;
++            const wasSwitching = switching;
++            switching = true;
++            try {
++                const previous = authStore.getUserID();
++                if (previous === userID) return true;
++                if (!(await multiSessions.get(userID))) return false;
+ 
+-                /* update the persisted session tokens without re-encrypting the
+-                 * session blob as session refresh may happen before a full login
+-                 * with a partially hydrated authentication store. */
+-                persistedSession.AccessToken = AccessToken;
+-                persistedSession.RefreshToken = RefreshToken;
+-                persistedSession.RefreshTime = RefreshTime;
++                await parkActiveAccount();
++                if (await resumeAccount(userID)) {
++                    authStore.setSession(authStore.getSession());
++                    return true;
++                }
+ 
+-                await ctx.service.storage.local.setItem('ps', JSON.stringify(persistedSession));
+-                await ctx.service.storage.session.setItems({ AccessToken, RefreshToken, RefreshTime });
++                /** Never leave the extension half-switched. */
++                if (previous) {
++                    await parkActiveAccount();
++                    if (await resumeAccount(previous)) return true;
++                }
++            } catch {
++                // fall through to the signed-out fallback
++            } finally {
++                switching = wasSwitching;
+             }
+-        }),
+-    }) as ExtensionAuthService;
 +
-+            await parkActiveAccount();
-+            if (await resumeAccount(userID)) return true;
-+
-+            /** Never leave the extension half-switched. */
-+            if (previous) await parkActiveAccount().then(() => resumeAccount(previous));
++            /** Both accounts failed: drop the dead blob rather than leaving a
++             * persisted session that can only fail again on the next launch. */
++            await browser.storage.local.remove('ps').catch(noop);
 +            return false;
 +        });
 +
@@ -234,6 +289,11 @@ index ec440110..13f46d48 100644
 +                if (target !== active) {
 +                    const session = await multiSessions.get(target);
 +                    await multiSessions.remove(target);
++                    const raw = await browser.storage.local.get('ps');
++                    const parked = safeParse(raw?.ps);
++                    if (authStore.validPersistedSession(parked) && parked.UserID === target) {
++                        await browser.storage.local.remove('ps');
++                    }
 +                    if (session) {
 +                        const { UID, AccessToken, RefreshToken } = session;
 +                        const auth = { type: AuthMode.TOKEN, UID, AccessToken, RefreshToken } as const;
@@ -294,11 +354,10 @@ index ec440110..13f46d48 100644
 +        await multiSessions.hydrate();
 +        return { sessions: multiSessions.list() };
 +    };
-+
+ 
      const handleInit = withContext<MessageHandlerCallback<WorkerMessageType.AUTH_INIT>>(async (ctx, { options }) => {
          options.forceLock = await shouldForceLock();
-         await ctx.service.auth.init(options);
-@@ -407,10 +610,40 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -407,11 +637,44 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
  
                  if (!validateExtensionForkPayload(payload)) throw new Error('Invalid `ExtensionForkPayload`');
  
@@ -323,26 +382,30 @@ index ec440110..13f46d48 100644
 +                    (intent.tabId === undefined || intent.tabId === tab?.id) &&
 +                    Date.now() < intent.expires
                  );
-+                addingAccount = adding;
-+
-+                const result = adding
-+                    ? await serialize(async () => {
-+                          const previous = authStore.getUserID();
-+                          try {
-+                              return await consume();
-+                          } catch (error) {
-+                              /** A failed "Add account" falls back to the account that was active. */
-+                              if (previous) await resumeAccount(previous).catch(noop);
-+                              throw error;
-+                          }
-+                      })
-+                    : await consume();
+ 
++                const result = await serialize(async () => {
++                    const wasSwitching = switching;
++                    const valid = adding && intent && Date.now() < intent.expires;
++                    addingAccount = Boolean(valid);
++                    if (valid) switching = true;
++                    const previous = valid ? authStore.getUserID() : undefined;
++                    try {
++                        return await consume();
++                    } catch (error) {
++                        if (previous) await resumeAccount(previous).catch(noop);
++                        throw error;
++                    } finally {
++                        addingAccount = false;
++                        switching = wasSwitching;
++                    }
++                });
 +
 +                addingAccount = false;
- 
++
                  if (result.reauth) {
                      /** On fork reauth remove the account tab to  avoid `/auth-ext`
-@@ -423,6 +656,8 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+                      * onboarding redirection. At this point, the extension may be
+@@ -423,6 +686,8 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
                  if (clientSessionLocked(status)) await service.storage.session.setItems(authStore.getSession());
                  return getAccountForkResponsePayload(AccountForkResponse.SUCCESS);
              } catch (error: unknown) {
@@ -351,7 +414,7 @@ index ec440110..13f46d48 100644
                  if (!(error instanceof Error)) throw error;
                  throw getAccountForkResponsePayload(AccountForkResponse.ERROR, error);
              }
-@@ -525,7 +760,11 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -525,13 +790,20 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
          WorkerMessageBroker.registerMessage(WorkerMessageType.ACCOUNT_PROBE, () => true);
          WorkerMessageBroker.registerMessage(WorkerMessageType.ACCOUNT_PROBE_2, handleAccountProbe);
          WorkerMessageBroker.registerMessage(WorkerMessageType.ACCOUNT_FORK, handleAccountFork);
@@ -363,6 +426,15 @@ index ec440110..13f46d48 100644
          WorkerMessageBroker.registerMessage(WorkerMessageType.AUTH_CONFIRM_PASSWORD, handlePasswordConfirm);
          WorkerMessageBroker.registerMessage(WorkerMessageType.AUTH_INIT, handleInit);
          WorkerMessageBroker.registerMessage(WorkerMessageType.AUTH_OFFLINE_SWITCH, handleOfflineSwitch);
+         WorkerMessageBroker.registerMessage(WorkerMessageType.AUTH_UNLOCK, handleUnlock);
+ 
+         authStore.subscribe?.(() => {
++            /** During a switch the auth store is briefly cleared/rehydrated; clients
++             * must not re-init against that intermediate identity. */
++            if (switching) return;
+             WorkerMessageBroker.ports.broadcast(
+                 backgroundMessage({
+                     type: WorkerMessageType.AUTH_CHANGED,
 diff --git a/applications/pass-extension/src/lib/auth/multi-sessions.ts b/applications/pass-extension/src/lib/auth/multi-sessions.ts
 new file mode 100644
 index 00000000..b86c7855

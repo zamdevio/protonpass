@@ -74,12 +74,20 @@ The table below records the adversarial cases raised during review and how they 
 | Cancel login | Closing the fork tab removes the intent and one-shot flag immediately via `browser.tabs.onRemoved`. |
 | Login failure | The fork handler clears the intent and flag in its catch block, and resumes the previously active account. |
 | Account switching | `switchAccount` checks the target exists, parks the active account, then resumes the target; the active UID must match before success. |
-| Refresh-token rotation | `onSessionRefresh` updates the registry before `ps`, and skips the `ps` write if the active account changed while it was awaiting storage. |
+| Refresh-token rotation | onSessionRefresh binds to the refresh event UID, never re-reads ps blindly, and skips both writes if that UID is no longer active after an await. A refresh for A can no longer put A tokens into B session. |
 | Overlapping refresh and switch | `onSessionPersist` uses the same active-UID guard, so a late write from the old account can't clobber the new account's `ps`. |
-| Concurrent switches | All account operations run through one serialized queue. |
-| Account removal | Removes the registry entry, revokes that session with its own tokens where possible, and never writes its blob back. A resume that reports an inactive session is treated as removal too. |
+| Concurrent switches and forks | All account operations, including every fork consumption, run through one serialized queue. The switching flag is held for the whole operation so upstream local clear preserves ps. |
+| Account removal | Removes the registry entry, revokes that session with its own tokens where possible, and clears ps if it still held that account. A late onSessionPersist only re-adds accounts still active or still registered, so a signed-out account cannot resurrect. |
 | Browser restart | `ps` and the registry both live in `storage.local`; `ps` is always written last, so the active session is the freshest copy. A worker restart resumes it through the normal upstream path. |
 | Worker terminates mid-switch | The target blob is already in `ps` and the registry; the next init resumes that account rather than a stale one. |
+
+### Accepted risk
+
+The add intent is bound to fork state, tab ID and a five-minute expiry, but not to the fork selector. Proton assigns the selector when the login tab is created, so the worker cannot know it in advance. A script compromise on the Proton origin that opened the tab could read the state from its own URL and present a fork. That origin is already trusted by upstream externally_connectable, so a full compromise there is outside this fork threat model.
+
+### Verification against upstream drift
+
+scripts/patcher.sh run now enforces the catalog upstream commit after cloning, then hash-checks the patched source tree against the catalog before the build. build-info.json records the measured commit, not the catalog claim. The CI workflow reproduces the same sequence from a clean checkout.
 
 ### What is still not proven
 

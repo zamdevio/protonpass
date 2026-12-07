@@ -26,3 +26,8 @@ applications/pass-extension/src/app/pages/settings/Views/Accounts.tsx	Sign out a
 applications/pass-extension/src/app/pages/settings/SettingsTabs.tsx	path: '/accounts'
 packages/pass/components/Menu/Dropdown/MenuDropdown.tsx	Add account
 packages/pass/components/Menu/Sidebar/MenuUserPanel.tsx	AccountSwitcher
+applications/pass-extension/src/app/worker/services/auth/auth.service.ts	authStore.getUID\(\) !== UID
+applications/pass-extension/src/app/worker/services/auth/auth.service.ts	const valid = adding
+applications/pass-extension/src/app/worker/services/auth/auth.service.ts	const wasSwitching = switching
+applications/pass-extension/src/app/worker/services/auth/auth.service.ts	authStore.validPersistedSession\(parked\)
+packages/pass/lib/auth/multiSessions.ts	hydrating = \(async

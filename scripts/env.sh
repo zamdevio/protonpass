@@ -160,6 +160,38 @@ NODE
     log "catalog verified for $tag ($patch_count patches)"
 }
 
+# After patching: prove the working tree contains exactly the reviewed files at
+# the reviewed hashes, not merely patches that happened to apply.
+verify_source() {
+    local tag="${1:-}"
+    local file
+    file="$(catalog_file "$tag")"
+    [[ -f "$file" ]] || die "no catalog entry for '$tag'"
+    node_run - "$file" "$UP_DIR" <<'NODE'
+const fs = require('fs');
+const path = require('path');
+const cp = require('child_process');
+const [file, upDir] = process.argv.slice(2);
+const catalog = JSON.parse(fs.readFileSync(file, 'utf8'));
+const expected = Object.keys(catalog.sourceHashes || {}).sort();
+const actual = cp
+    .execFileSync('git', ['-C', upDir, 'diff', 'HEAD', '--name-only'], { encoding: 'utf8' })
+    .trim().split('\n').filter(Boolean).sort();
+const bad = [];
+if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+    bad.push(`changed files: expected ${expected.join(',')} got ${actual.join(',')}`);
+}
+for (const name of expected) {
+    const target = path.join(upDir, name);
+    if (!fs.existsSync(target)) { bad.push(`missing: ${name}`); continue; }
+    const hash = require('crypto').createHash('sha256').update(fs.readFileSync(target)).digest('hex');
+    if (hash !== catalog.sourceHashes[name]) bad.push(`source drift: ${name}`);
+}
+if (bad.length) { console.error('Source verification failed:', bad.join('; ')); process.exitCode = 1; }
+NODE
+    log "source verified for $tag"
+}
+
 assert_supported_ref() {
     local ref="${1:-}"
     [[ -n "$ref" ]] || die "no ref given"
