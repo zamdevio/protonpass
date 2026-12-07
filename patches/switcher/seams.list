@@ -1,7 +1,7 @@
 # Semantic anchors only (grep -E); line numbers are never used as truth.
 packages/pass/lib/auth/multiSessions.ts	MULTI_SESSIONS_KEY
 packages/pass/lib/auth/multiSessions.ts	metadata\.UserID === session\.UserID
-packages/pass/lib/auth/multiSessions.ts	patch: async
+packages/pass/lib/auth/multiSessions.ts	patch: \(userID
 packages/pass/lib/auth/multiSessions.spec.ts	new UID and LocalID
 packages/pass/types/worker/state.ts	switch:sessions
 packages/pass/package.json	./lib/auth/multiSessions
@@ -33,5 +33,6 @@ applications/pass-extension/src/app/worker/services/auth/auth.service.ts	authSto
 packages/pass/lib/auth/multiSessions.ts	hydrating = \(async
 applications/pass-extension/src/app/worker/services/auth/auth.service.ts	revokeStoredSessions
 applications/pass-extension/src/app/worker/services/auth/auth.service.ts	authStore.getUID\(\) !== UID
-packages/pass/lib/auth/multiSessions.ts	if \(hydrating\) await hydrating
+packages/pass/lib/auth/multiSessions.ts	let queue: Promise<void>
 packages/pass/lib/auth/multiSessions.spec.ts	clears even when a hydrate
+packages/pass/lib/auth/multiSessions.ts	let queue: Promise<void>

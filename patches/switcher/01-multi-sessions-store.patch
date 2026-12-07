@@ -140,10 +140,10 @@ index 00000000..aed287bd
 +});
 diff --git a/packages/pass/lib/auth/multiSessions.ts b/packages/pass/lib/auth/multiSessions.ts
 new file mode 100644
-index 00000000..5c4cafd1
+index 00000000..2e1d9764
 --- /dev/null
 +++ b/packages/pass/lib/auth/multiSessions.ts
-@@ -0,0 +1,138 @@
+@@ -0,0 +1,154 @@
 +import type { MaybeNull } from '../../types/utils';
 +import type { StorageInterface } from '../../types/worker/storage';
 +import { isObject } from '../../utils/object/is-object';
@@ -195,11 +195,21 @@ index 00000000..5c4cafd1
 +    let entries: MultiSessionEntry[] = [];
 +    let hydrated = false;
 +    let hydrating: Promise<void> | null = null;
++    let queue: Promise<void> = Promise.resolve();
++
++    /** Run one task at a time. Every public mutating/reading operation goes
++     * through this, so a clear can never race an in-flight put/patch/remove. */
++    const run = <T,>(task: () => Promise<T>): Promise<T> => {
++        const result = queue.then(task);
++        queue = result.then(() => undefined, () => undefined);
++        return result;
++    };
 +
 +    const persist = () =>
 +        storage.setItem(MULTI_SESSIONS_KEY, JSON.stringify({ version: 1, entries } satisfies MultiSessionsPayload));
 +
-+    const hydrate = async () => {
++    /** Internal hydration. Must only be called from inside a queued task. */
++    const hydrateNow = async () => {
 +        if (hydrated) return;
 +        if (hydrating) return hydrating;
 +        hydrating = (async () => {
@@ -222,6 +232,9 @@ index 00000000..5c4cafd1
 +        }
 +    };
 +
++    /** Queued, public hydration entry point. */
++    const hydrate = () => run(hydrateNow);
++
 +    return {
 +        hydrate,
 +
@@ -229,57 +242,60 @@ index 00000000..5c4cafd1
 +        list: (): SwitchableSession[] => entries.map(({ metadata }) => metadata),
 +
 +        /** Insert or replace the account's entry (one row per `UserID`). */
-+        put: async (session: EncryptedAuthSession): Promise<void> => {
-+            if (!session.UserID) return;
-+            await hydrate();
-+            const entry = { session: JSON.stringify(session), metadata: toMetadata(session) };
-+            const index = entries.findIndex(({ metadata }) => metadata.UserID === session.UserID);
-+            if (index >= 0) entries[index] = entry;
-+            else entries.push(entry);
-+            await persist();
-+        },
++        put: (session: EncryptedAuthSession): Promise<void> =>
++            run(async () => {
++                await hydrateNow();
++                if (!session.UserID) return;
++                const entry = { session: JSON.stringify(session), metadata: toMetadata(session) };
++                const index = entries.findIndex(({ metadata }) => metadata.UserID === session.UserID);
++                if (index >= 0) entries[index] = entry;
++                else entries.push(entry);
++                await persist();
++            }),
 +
 +        /** Update token fields on a saved session without touching its encrypted blob. */
-+        patch: async (userID: string, update: Partial<EncryptedAuthSession>): Promise<void> => {
-+            await hydrate();
-+            const entry = entries.find(({ metadata }) => metadata.UserID === userID);
-+            if (!entry) return;
-+            try {
-+                const parsed: unknown = JSON.parse(entry.session);
-+                if (!isObject(parsed)) return;
-+                entry.session = JSON.stringify({ ...(parsed as EncryptedAuthSession), ...update });
++        patch: (userID: string, update: Partial<EncryptedAuthSession>): Promise<void> =>
++            run(async () => {
++                await hydrateNow();
++                const entry = entries.find(({ metadata }) => metadata.UserID === userID);
++                if (!entry) return;
++                try {
++                    const parsed: unknown = JSON.parse(entry.session);
++                    if (!isObject(parsed)) return;
++                    entry.session = JSON.stringify({ ...(parsed as EncryptedAuthSession), ...update });
++                    await persist();
++                } catch {
++                    return;
++                }
++            }),
++
++        get: (userID: string): Promise<MaybeNull<EncryptedAuthSession>> =>
++            run(async () => {
++                await hydrateNow();
++                const entry = entries.find(({ metadata }) => metadata.UserID === userID);
++                if (!entry) return null;
++                try {
++                    const parsed: unknown = JSON.parse(entry.session);
++                    return isObject(parsed) ? (parsed as EncryptedAuthSession) : null;
++                } catch {
++                    return null;
++                }
++            }),
++
++        remove: (userID: string): Promise<void> =>
++            run(async () => {
++                await hydrateNow();
++                entries = entries.filter(({ metadata }) => metadata.UserID !== userID);
 +                await persist();
-+            } catch {
-+                return;
-+            }
-+        },
++            }),
 +
-+        get: async (userID: string): Promise<MaybeNull<EncryptedAuthSession>> => {
-+            await hydrate();
-+            const entry = entries.find(({ metadata }) => metadata.UserID === userID);
-+            if (!entry) return null;
-+            try {
-+                const parsed: unknown = JSON.parse(entry.session);
-+                return isObject(parsed) ? (parsed as EncryptedAuthSession) : null;
-+            } catch {
-+                return null;
-+            }
-+        },
-+
-+        remove: async (userID: string): Promise<void> => {
-+            await hydrate();
-+            entries = entries.filter(({ metadata }) => metadata.UserID !== userID);
-+            await persist();
-+        },
-+
-+        clear: async (): Promise<void> => {
-+            /** A hydrate started before this clear may still be waiting on storage.
-+             * Await it before emptying, otherwise it can overwrite the result. */
-+            if (hydrating) await hydrating.catch(() => undefined);
-+            entries = [];
-+            hydrated = true;
-+            await persist();
-+        },
++        clear: (): Promise<void> =>
++            run(async () => {
++                await hydrateNow();
++                entries = [];
++                hydrated = true;
++                await persist();
++            }),
 +    };
 +};
 diff --git a/packages/pass/package.json b/packages/pass/package.json
