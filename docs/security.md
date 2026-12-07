@@ -121,6 +121,11 @@ Follow-up fixes for the twelfth audit:
 - `Sign out all` now runs with `switching = false`, so `onLogoutComplete` removes `ps` instead of preserving it. The active session is revoked and cleared.
 - `Sign out all` also bumps `accountEpoch`, so an in-flight persist cannot resurrect the removed accounts.
 
+Follow-up fixes for the thirteenth audit:
+
+- `onLogoutComplete` now awaits `storage.session.clear()` as well as `storage.local.clear()`.
+- `verify_source` declares its failure array before use and fails on untracked source files.
+
 The exact adversarial-case list for each release is in that release's notes on the [releases page](https://github.com/zamdevio/protonpass/releases).
 
 ## Residual risk
