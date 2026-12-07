@@ -79,6 +79,13 @@ Follow-up fixes for the fourth audit:
 - `onSessionRefresh` no longer trusts a post-await `ps` read: it binds to the refresh event UID, patches the registry only after the UID is still active, and sets a one-shot `skipRefreshSetSessionForUID` flag so the core cannot write a stale refresh result into another account's session.
 - `onSessionPersist` uses the same active/known-account guard before writing `ps`.
 
+Follow-up fixes for the fifth audit:
+
+- `onSessionRefresh` now uses an account epoch: if an account change starts while it is awaiting storage, the rotated tokens are not written to `ps` or the registry, and the core's unconditional `authStore.setSession()` is made a no-op for that UID.
+- `onSessionPersist` captures the same epoch before writing the registry and skips the `ps` write if it changed.
+- `parkActiveAccount`, `switchAccount`, the active sign-out branch, sign-out-all and the add-account fork now bump the epoch and hold `switching` for the whole operation.
+- `onLogoutComplete` awaits `storage.local.clear()`, reducing the window in which a late persist can resurrect a signed-out account.
+
 The exact adversarial-case list is in the release notes for `fork-1.45.0-r3`.
 
 ## Residual risk

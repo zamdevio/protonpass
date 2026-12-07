@@ -37,3 +37,4 @@ packages/pass/lib/auth/multiSessions.ts	let queue: Promise<void>
 packages/pass/lib/auth/multiSessions.spec.ts	clears even when a hydrate
 packages/pass/lib/auth/multiSessions.ts	let queue: Promise<void>
 applications/pass-extension/src/app/worker/services/auth/auth.service.ts	skipRefreshSetSessionForUID
+applications/pass-extension/src/app/worker/services/auth/auth.service.ts	let accountEpoch = 0;
