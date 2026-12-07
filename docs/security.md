@@ -137,6 +137,7 @@ The shared `useAvailableSessions` filter now compares `UserID` instead of `Local
 
 Follow-up fixes from the next audit:
 
+- Switching to a saved account resumes it with `forceLock`, so an account with a PIN or password stays locked until the user authenticates it. Previously a switch could open a locked parked account without its secret.
 - Signing out the active account resumes the next saved account the way a browser start would: it keeps its own lock configuration and is locked until the user authenticates. It no longer inherits the departing account's unlocked state.
 - The suppression of the core's post-refresh `setSession` is tracked per UID, so interleaved refreshes for two accounts cannot clear each other's flag.
 - `verify_source` also fails on assume-unchanged files, skip-worktree files that exist on disk, and ignored files under source directories. It still hashes only the patched files.

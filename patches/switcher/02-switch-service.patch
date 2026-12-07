@@ -23,7 +23,7 @@ index 04b4e335..b0740646 100644
                  expect(ctx.setBooted).toHaveBeenCalledWith(false);
              });
 diff --git a/applications/pass-extension/src/app/worker/services/auth/auth.service.ts b/applications/pass-extension/src/app/worker/services/auth/auth.service.ts
-index ec440110..cb17eb85 100644
+index ec440110..9f1265eb 100644
 --- a/applications/pass-extension/src/app/worker/services/auth/auth.service.ts
 +++ b/applications/pass-extension/src/app/worker/services/auth/auth.service.ts
 @@ -1,11 +1,15 @@
@@ -231,7 +231,7 @@ index ec440110..cb17eb85 100644
              await ctx.service.storage.session.setItems(authStore.getSession());
          }),
  
-@@ -369,28 +463,353 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -369,28 +463,355 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
  
          onMissingScope: withContext((ctx) => ctx.setStatus(AppStatus.MISSING_SCOPE)),
  
@@ -460,7 +460,9 @@ index ec440110..cb17eb85 100644
 +                if (!(await multiSessions.get(userID))) return false;
 +
 +                await parkActiveAccount();
-+                if (await resumeAccount(userID)) {
++                /** Resume like a browser start: a parked account with a lock stays
++                 * locked until the user authenticates it. */
++                if (await resumeAccount(userID, true)) {
 +                    /** A late refresh may have written the old account's tokens while
 +                     * we were resuming; put this account's blob back as the last word. */
 +                    const targetSession = await multiSessions.get(userID);
@@ -474,7 +476,7 @@ index ec440110..cb17eb85 100644
 +                /** Never leave the extension half-switched. */
 +                if (previous) {
 +                    await parkActiveAccount();
-+                    if (await resumeAccount(previous)) {
++                    if (await resumeAccount(previous, true)) {
 +                        switching = false;
 +                        originalSetSession(authStore.getSession());
 +                        succeeded = true;
@@ -600,7 +602,7 @@ index ec440110..cb17eb85 100644
      const handleInit = withContext<MessageHandlerCallback<WorkerMessageType.AUTH_INIT>>(async (ctx, { options }) => {
          options.forceLock = await shouldForceLock();
          await ctx.service.auth.init(options);
-@@ -398,20 +817,82 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -398,20 +819,82 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
      });
  
      const handleAccountFork = withContext<MessageHandlerCallback<WorkerMessageType.ACCOUNT_FORK>>(
@@ -687,7 +689,7 @@ index ec440110..cb17eb85 100644
                  if (result.reauth) {
                      /** On fork reauth remove the account tab to  avoid `/auth-ext`
                       * onboarding redirection. At this point, the extension may be
-@@ -423,6 +904,8 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -423,6 +906,8 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
                  if (clientSessionLocked(status)) await service.storage.session.setItems(authStore.getSession());
                  return getAccountForkResponsePayload(AccountForkResponse.SUCCESS);
              } catch (error: unknown) {
@@ -696,7 +698,7 @@ index ec440110..cb17eb85 100644
                  if (!(error instanceof Error)) throw error;
                  throw getAccountForkResponsePayload(AccountForkResponse.ERROR, error);
              }
-@@ -525,13 +1008,20 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -525,13 +1010,20 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
          WorkerMessageBroker.registerMessage(WorkerMessageType.ACCOUNT_PROBE, () => true);
          WorkerMessageBroker.registerMessage(WorkerMessageType.ACCOUNT_PROBE_2, handleAccountProbe);
          WorkerMessageBroker.registerMessage(WorkerMessageType.ACCOUNT_FORK, handleAccountFork);

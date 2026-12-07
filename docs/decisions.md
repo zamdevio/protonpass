@@ -13,7 +13,7 @@
 | `PNPM_CONFIG_ALLOW_UNUSED_PATCHES=true` | The sparse checkout leaves 8 upstream patches unused, which pnpm 12 treats as a hard error. |
 | `--trust-lockfile` | Four lockfile entries belong to unreachable private registries and are unrelated to pass. |
 | `@protontech` registry → public npm | Every pinned package is on npmjs with identical sha512 integrity. |
-| One global lock config, not per account | Upstream lock adapters depend on flat auth-store keys; changing that is a much larger blast radius. |
+| Lock config follows the auth store | Upstream lock adapters depend on flat auth-store keys. Each saved account keeps its own lock; a switch resumes it locked rather than copying the previous account's state. |
 | Chrome-only for v1 | `browser.storage.session` semantics differ across browsers. |
 | Per-account sign-out and sign-out-all | Both are available in the settings Accounts tab. |
 | Popup switcher lives in the sidebar user panel | Keeps the Account submenu upstream and makes switching visible without opening it. |
