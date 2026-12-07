@@ -140,10 +140,10 @@ index 00000000..aed287bd
 +});
 diff --git a/packages/pass/lib/auth/multiSessions.ts b/packages/pass/lib/auth/multiSessions.ts
 new file mode 100644
-index 00000000..2e1d9764
+index 00000000..03a6c8d6
 --- /dev/null
 +++ b/packages/pass/lib/auth/multiSessions.ts
-@@ -0,0 +1,154 @@
+@@ -0,0 +1,168 @@
 +import type { MaybeNull } from '../../types/utils';
 +import type { StorageInterface } from '../../types/worker/storage';
 +import { isObject } from '../../utils/object/is-object';
@@ -196,6 +196,7 @@ index 00000000..2e1d9764
 +    let hydrated = false;
 +    let hydrating: Promise<void> | null = null;
 +    let queue: Promise<void> = Promise.resolve();
++    const blocked = new Set<string>();
 +
 +    /** Run one task at a time. Every public mutating/reading operation goes
 +     * through this, so a clear can never race an in-flight put/patch/remove. */
@@ -246,6 +247,8 @@ index 00000000..2e1d9764
 +            run(async () => {
 +                await hydrateNow();
 +                if (!session.UserID) return;
++                /** A remove/clear queued ahead of this put must win. */
++                if (blocked.has('*') || blocked.has(session.UserID)) return;
 +                const entry = { session: JSON.stringify(session), metadata: toMetadata(session) };
 +                const index = entries.findIndex(({ metadata }) => metadata.UserID === session.UserID);
 +                if (index >= 0) entries[index] = entry;
@@ -257,6 +260,7 @@ index 00000000..2e1d9764
 +        patch: (userID: string, update: Partial<EncryptedAuthSession>): Promise<void> =>
 +            run(async () => {
 +                await hydrateNow();
++                if (blocked.has('*') || blocked.has(userID)) return;
 +                const entry = entries.find(({ metadata }) => metadata.UserID === userID);
 +                if (!entry) return;
 +                try {
@@ -285,16 +289,26 @@ index 00000000..2e1d9764
 +        remove: (userID: string): Promise<void> =>
 +            run(async () => {
 +                await hydrateNow();
-+                entries = entries.filter(({ metadata }) => metadata.UserID !== userID);
-+                await persist();
++                blocked.add(userID);
++                try {
++                    entries = entries.filter(({ metadata }) => metadata.UserID !== userID);
++                    await persist();
++                } finally {
++                    blocked.delete(userID);
++                }
 +            }),
 +
 +        clear: (): Promise<void> =>
 +            run(async () => {
 +                await hydrateNow();
-+                entries = [];
-+                hydrated = true;
-+                await persist();
++                blocked.add('*');
++                try {
++                    entries = [];
++                    hydrated = true;
++                    await persist();
++                } finally {
++                    blocked.delete('*');
++                }
 +            }),
 +    };
 +};

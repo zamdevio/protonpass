@@ -86,6 +86,11 @@ Follow-up fixes for the fifth audit:
 - `parkActiveAccount`, `switchAccount`, the active sign-out branch, sign-out-all and the add-account fork now bump the epoch and hold `switching` for the whole operation.
 - `onLogoutComplete` awaits `storage.local.clear()`, reducing the window in which a late persist can resurrect a signed-out account.
 
+Follow-up fixes for the sixth audit:
+
+- `multiSessions` now serializes every operation through one queue. `clear()` can no longer be overwritten by an in-flight `put`/`patch`/`remove`, so a signed-out account cannot be resurrected. A regression test covers the race.
+- `onLogoutComplete` now awaits `storage.local.clear()`.
+
 The exact adversarial-case list is in the release notes for `fork-1.45.0-r3`.
 
 ## Residual risk
