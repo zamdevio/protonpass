@@ -101,6 +101,12 @@ Follow-up fixes for the ninth audit:
 - `onSessionRefresh` now performs a pre-write epoch check before writing `ps`, and a final check after. If a switch lands during those writes, the stale refresh returns instead of overwriting the active account's session.
 - `switchAccount` re-writes the target account's blob to `ps` after resume, so a refresh that completed during the switch cannot leave `ps` pointing at the old account.
 
+Follow-up fixes for the tenth audit:
+
+- `onSessionRefresh` now guards the `ps` write before and after it, and sets the one-shot skip flag on every guarded return. If a switch lands during the write, it restores the active account's blob instead of leaving a stale session.
+- `switchAccount` re-writes the target account's blob to `ps` after resume, so a refresh that completed during the switch cannot leave `ps` pointing at the old account.
+- `onSessionPersist` uses the same active/known-account guard before writing `ps`.
+
 The exact adversarial-case list is in the release notes for `fork-1.45.0-r3`.
 
 ## Residual risk

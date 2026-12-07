@@ -1,5 +1,5 @@
 diff --git a/applications/pass-extension/src/app/worker/services/auth/auth.service.ts b/applications/pass-extension/src/app/worker/services/auth/auth.service.ts
-index ec440110..0e064bcf 100644
+index ec440110..4cdb4c67 100644
 --- a/applications/pass-extension/src/app/worker/services/auth/auth.service.ts
 +++ b/applications/pass-extension/src/app/worker/services/auth/auth.service.ts
 @@ -1,11 +1,15 @@
@@ -136,7 +136,7 @@ index ec440110..0e064bcf 100644
                  authStore.clear();
                  void alarms.resetAutoResume();
                  void ctx.service.storage.local.removeItem('ps');
-@@ -316,6 +370,14 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -316,6 +370,23 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
          }),
  
          onSessionPersist: withContext(async (ctx, encryptedSession) => {
@@ -147,11 +147,20 @@ index ec440110..0e064bcf 100644
 +            /** A refresh/switch may have moved on while we awaited the registry. */
 +            const saved: unknown = safeParse(encryptedSession);
 +            const userID = authStore.validPersistedSession(saved) ? saved.UserID : undefined;
-+            if (accountEpoch !== generation || (userID && authStore.getUserID() !== userID)) return;
++            if (accountEpoch !== generation || (userID && authStore.getUserID() !== userID)) {
++                /** A switch landed during the registry write: don't let this stale
++                 * persist clobber the active account's ps. */
++                const active = authStore.getUserID();
++                if (active && active !== userID) {
++                    const session = await multiSessions.get(active);
++                    if (session) await ctx.service.storage.local.setItem('ps', JSON.stringify(session));
++                }
++                return;
++            }
              await ctx.service.storage.local.setItem('ps', encryptedSession);
              await ctx.service.storage.session.setItems(authStore.getSession());
          }),
-@@ -369,28 +431,270 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -369,28 +440,276 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
  
          onMissingScope: withContext((ctx) => ctx.setStatus(AppStatus.MISSING_SCOPE)),
  
@@ -183,13 +192,6 @@ index ec440110..0e064bcf 100644
 +                skipRefreshSetSessionForUID = UID;
 +                return;
 +            }
-+
-+            const raw = await ctx.service.storage.local.getItem('ps');
-+            const persistedSession = safeParse(raw);
-+            if (!authStore.validPersistedSession(persistedSession) || persistedSession.UserID !== target.UserID) {
-+                skipRefreshSetSessionForUID = UID;
-+                return;
-+            }
  
 -                /* update the persisted session tokens without re-encrypting the
 -                 * session blob as session refresh may happen before a full login
@@ -197,6 +199,13 @@ index ec440110..0e064bcf 100644
 -                persistedSession.AccessToken = AccessToken;
 -                persistedSession.RefreshToken = RefreshToken;
 -                persistedSession.RefreshTime = RefreshTime;
++            const raw = await ctx.service.storage.local.getItem('ps');
++            const persistedSession = safeParse(raw);
++            if (!authStore.validPersistedSession(persistedSession) || persistedSession.UserID !== target.UserID) {
++                skipRefreshSetSessionForUID = UID;
++                return;
++            }
++
 +            if (accountEpoch !== generation || authStore.getUID() !== UID) {
 +                skipRefreshSetSessionForUID = UID;
 +                return;
@@ -210,6 +219,12 @@ index ec440110..0e064bcf 100644
 +            await ctx.service.storage.local.setItem('ps', JSON.stringify(persistedSession));
 +            if (accountEpoch !== generation || authStore.getUID() !== UID) {
 +                skipRefreshSetSessionForUID = UID;
++                /** The switch landed during the ps write: put the active account's blob back. */
++                const active = authStore.getUserID();
++                if (active && active !== UID) {
++                    const session = await multiSessions.get(active);
++                    if (session) await ctx.service.storage.local.setItem('ps', JSON.stringify(session));
++                }
 +                return;
              }
 +            await ctx.service.storage.session.setItems({ AccessToken, RefreshToken, RefreshTime });
@@ -437,7 +452,7 @@ index ec440110..0e064bcf 100644
      const handleInit = withContext<MessageHandlerCallback<WorkerMessageType.AUTH_INIT>>(async (ctx, { options }) => {
          options.forceLock = await shouldForceLock();
          await ctx.service.auth.init(options);
-@@ -407,11 +711,44 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -407,11 +726,44 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
  
                  if (!validateExtensionForkPayload(payload)) throw new Error('Invalid `ExtensionForkPayload`');
  
@@ -485,7 +500,7 @@ index ec440110..0e064bcf 100644
                  if (result.reauth) {
                      /** On fork reauth remove the account tab to  avoid `/auth-ext`
                       * onboarding redirection. At this point, the extension may be
-@@ -423,6 +760,8 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -423,6 +775,8 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
                  if (clientSessionLocked(status)) await service.storage.session.setItems(authStore.getSession());
                  return getAccountForkResponsePayload(AccountForkResponse.SUCCESS);
              } catch (error: unknown) {
@@ -494,7 +509,7 @@ index ec440110..0e064bcf 100644
                  if (!(error instanceof Error)) throw error;
                  throw getAccountForkResponsePayload(AccountForkResponse.ERROR, error);
              }
-@@ -525,13 +864,20 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -525,13 +879,20 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
          WorkerMessageBroker.registerMessage(WorkerMessageType.ACCOUNT_PROBE, () => true);
          WorkerMessageBroker.registerMessage(WorkerMessageType.ACCOUNT_PROBE_2, handleAccountProbe);
          WorkerMessageBroker.registerMessage(WorkerMessageType.ACCOUNT_FORK, handleAccountFork);
