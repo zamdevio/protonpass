@@ -24,7 +24,7 @@ Out of scope:
 | --- | --- | --- |
 | Active session | in-memory `authStore`, mirrored to `ps` in `storage.local` | Upstream `EncryptedAuthSession` envelope |
 | Saved sessions | `switch:sessions` in `storage.local`, one entry per `UserID` | Same upstream envelope, copied unchanged from `ps` |
-| Lock configuration | stored with each account's session | Upstream lock adapters; switching to or resuming a saved account locks it like a browser start, and only Add-account carries the current lock fields to the new account |
+| Lock configuration | stored with each account's session | Upstream lock adapters; every resume of a saved account (switch, sign-out fallback, failed add rollback) locks it like a browser start, and a newly added account keeps its own lock |
 | Account list | worker registry, mirrored to UI by message | Metadata only: `DisplayName`, `PrimaryEmail`, `UserID`, `UID`, `lastUsedAt` |
 | Build artifacts | `versions/<tag>/` and CI artifacts | `checksums.sha256`, `build-info.json`, catalog hashes |
 

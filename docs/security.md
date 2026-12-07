@@ -137,6 +137,8 @@ The shared `useAvailableSessions` filter now compares `UserID` instead of `Local
 
 Follow-up fixes from the next audit:
 
+- The failed Add-account rollback resumes the previous account with `forceLock` too, so a locked account cannot be reopened without its secret by making the add fail.
+- Add-account no longer copies the previous account's lock fields onto the new account; the new account keeps its own lock like a fresh upstream login.
 - Switching to a saved account resumes it with `forceLock`, so an account with a PIN or password stays locked until the user authenticates it. Previously a switch could open a locked parked account without its secret.
 - Signing out the active account resumes the next saved account the way a browser start would: it keeps its own lock configuration and is locked until the user authenticates. It no longer inherits the departing account's unlocked state.
 - The suppression of the core's post-refresh `setSession` is tracked per UID, so interleaved refreshes for two accounts cannot clear each other's flag.

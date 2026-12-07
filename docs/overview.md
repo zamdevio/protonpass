@@ -6,7 +6,7 @@ Goal: patch the official Proton Pass extension source so it has a built-in accou
 
 - Add an account once; it stays in a reusable list, no password prompt on later use.
 - Each account's encrypted session is stored separately, keyed by `UserID`.
-- One lock configuration (PIN / biometrics / idle) applies globally to all accounts, unchanged by design.
+- Lock configuration (PIN / biometrics / idle) is upstream's, unchanged. Each saved account keeps its own lock, and a resumed account comes back locked.
 - No per-account extension replica and no hand-patched minified `background.js`.
 
 Success means two accounts addable from the popup, switchable in one click, both surviving a browser restart, with one supported tag reproducing the whole build.

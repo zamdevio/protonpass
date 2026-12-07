@@ -25,7 +25,7 @@
 
 ---
 
-Proton Pass can switch accounts on web, Android, and iOS — but the browser extension still signs you out first. Upstream left the capability unfinished. This fork implements switching in the worker and popup, stores each account's session separately, and keeps one global lock policy.
+Proton Pass can switch accounts on web, Android, and iOS — but the browser extension still signs you out first. Upstream left the capability unfinished. This fork implements switching in the worker and popup, stores each account's session separately, and leaves upstream's lock behavior unchanged: a resumed account comes back locked.
 
 | Guarantee | How |
 | --- | --- |
