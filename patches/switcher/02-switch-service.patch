@@ -23,7 +23,7 @@ index 04b4e335..b0740646 100644
                  expect(ctx.setBooted).toHaveBeenCalledWith(false);
              });
 diff --git a/applications/pass-extension/src/app/worker/services/auth/auth.service.ts b/applications/pass-extension/src/app/worker/services/auth/auth.service.ts
-index ec440110..72338249 100644
+index ec440110..557e134f 100644
 --- a/applications/pass-extension/src/app/worker/services/auth/auth.service.ts
 +++ b/applications/pass-extension/src/app/worker/services/auth/auth.service.ts
 @@ -1,11 +1,15 @@
@@ -227,7 +227,7 @@ index ec440110..72338249 100644
              await ctx.service.storage.session.setItems(authStore.getSession());
          }),
  
-@@ -369,28 +459,355 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -369,28 +459,358 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
  
          onMissingScope: withContext((ctx) => ctx.setStatus(AppStatus.MISSING_SCOPE)),
  
@@ -402,6 +402,9 @@ index ec440110..72338249 100644
 +            session = (await multiSessions.get(userID)) ?? session;
 +        }
 +
++        /** Record the lock requirement before `ps` points at this account: a
++         * worker restart in between must not resume it unlocked. */
++        if (forceLock) await ctx.service.storage.local.setItem('forceLock', true);
 +        await ctx.service.storage.local.setItem('ps', JSON.stringify(session));
 +        if (session.LocalID !== undefined) inFlightResumes.set(session.LocalID, userID);
 +        invalidUserID = undefined;
@@ -598,7 +601,7 @@ index ec440110..72338249 100644
      const handleInit = withContext<MessageHandlerCallback<WorkerMessageType.AUTH_INIT>>(async (ctx, { options }) => {
          options.forceLock = await shouldForceLock();
          await ctx.service.auth.init(options);
-@@ -398,20 +815,74 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -398,20 +818,83 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
      });
  
      const handleAccountFork = withContext<MessageHandlerCallback<WorkerMessageType.ACCOUNT_FORK>>(
@@ -661,23 +664,32 @@ index ec440110..72338249 100644
 +                /** `consumeFork` suppresses `onLoginComplete`, so a newly added
 +                 * account would stay unauthorized until a client re-inited. */
 +                if (adding) {
-+                    ctx.service.store.dispatch(stateDestroy());
-+                    ctx.setStatus(ctx.getState().booted ? AppStatus.READY : AppStatus.AUTHORIZED);
-+                    boot({ offline: false });
++                    /** The fork login can end up locked (server-side session lock,
++                     * or an offline password lock). Upstream leaves the client on
++                     * the lock screen then; don't boot past it. */
++                    if (clientSessionLocked(ctx.getState().status) || authStore.getLocked()) {
++                        await ctx.service.storage.session.setItems(authStore.getSession());
++                        switching = false;
++                        originalSetSession(authStore.getSession());
++                    } else {
++                        ctx.service.store.dispatch(stateDestroy());
++                        ctx.setStatus(ctx.getState().booted ? AppStatus.READY : AppStatus.AUTHORIZED);
++                        boot({ offline: false });
 +
-+                    const session = authStore.getSession();
-+                    await ctx.service.storage.local.removeItem('forceLock');
-+                    await ctx.service.storage.session.setItems(session);
-+                    setSentryUID(authStore.getUID());
++                        const session = authStore.getSession();
++                        await ctx.service.storage.local.removeItem('forceLock');
++                        await ctx.service.storage.session.setItems(session);
++                        setSentryUID(authStore.getUID());
 +
-+                    switching = false;
-+                    originalSetSession(authStore.getSession());
++                        switching = false;
++                        originalSetSession(authStore.getSession());
++                    }
 +                }
 +
                  if (result.reauth) {
                      /** On fork reauth remove the account tab to  avoid `/auth-ext`
                       * onboarding redirection. At this point, the extension may be
-@@ -423,6 +894,8 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -423,6 +906,8 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
                  if (clientSessionLocked(status)) await service.storage.session.setItems(authStore.getSession());
                  return getAccountForkResponsePayload(AccountForkResponse.SUCCESS);
              } catch (error: unknown) {
@@ -686,7 +698,7 @@ index ec440110..72338249 100644
                  if (!(error instanceof Error)) throw error;
                  throw getAccountForkResponsePayload(AccountForkResponse.ERROR, error);
              }
-@@ -525,13 +998,20 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -525,13 +1010,20 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
          WorkerMessageBroker.registerMessage(WorkerMessageType.ACCOUNT_PROBE, () => true);
          WorkerMessageBroker.registerMessage(WorkerMessageType.ACCOUNT_PROBE_2, handleAccountProbe);
          WorkerMessageBroker.registerMessage(WorkerMessageType.ACCOUNT_FORK, handleAccountFork);

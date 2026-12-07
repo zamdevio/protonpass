@@ -137,6 +137,10 @@ The shared `useAvailableSessions` filter now compares `UserID` instead of `Local
 
 Follow-up fixes from the next audit:
 
+- Adding an account no longer boots past a lock the fork login raised (server-side session lock or offline password lock): it stays on the lock screen like upstream.
+- Before `ps` is pointed at an account being resumed with `forceLock`, the `forceLock` flag is written, so a worker restart mid-switch cannot resume it unlocked.
+
+
 - While a switch or add is in progress, `onLogoutComplete` preserves the `forceLock` flag together with `ps`, so a worker restart in that window resumes the old account under the same lock state it had before the operation.
 - The failed Add-account rollback resumes the previous account with `forceLock` too, so a locked account cannot be reopened without its secret by making the add fail.
 - Add-account no longer copies the previous account's lock fields onto the new account; the new account keeps its own lock like a fresh upstream login.
