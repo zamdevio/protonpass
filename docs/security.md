@@ -126,11 +126,21 @@ Follow-up fixes for the thirteenth audit:
 - `onLogoutComplete` now awaits `storage.session.clear()` as well as `storage.local.clear()`.
 - `verify_source` declares its failure array before use and fails on untracked source files.
 
+Follow-up fixes from the handoff review:
+
+- Both `storage.session.clear()` calls (`onLogoutComplete`, `onSessionInvalid`) are awaited, so a switch cannot read memory-session data that is still being cleared.
+- The Safari `refreshCredentials` message that upstream sends from `onSessionRefresh` is restored, on the accepted-refresh path only, with a seam anchor. A stale refresh for a switched-away account is never sent to the native app.
+- A refresh that lands while an account operation is running is no longer dropped. Refresh tokens rotate, so dropping it could leave a stored blob holding a dead token. The rotated tokens are held in worker memory and written into that account's registry entry (never into `ps` for another account) when the operation saves or resumes it. Whether Proton invalidates the previous refresh token on rotation was not verified against the backend; the fix assumes it does.
+- `verify_source` reports suspicious untracked files instead of crashing.
+
+The shared `useAvailableSessions` filter now compares `UserID` instead of `LocalID`. That package is also used by the web and desktop apps, which are not built here, so this change is unverified outside the extension (see `docs/threats.md`).
+
 The exact adversarial-case list for each release is in that release's notes on the [releases page](https://github.com/zamdevio/protonpass/releases).
 
 ## Residual risk
 
 - No independent third-party penetration test has been performed.
 - The add intent is bound to fork state, tab ID and expiry, but not to the fork selector, which Proton assigns when the login tab is created. A script compromise on the Proton origin that opened the tab could read the state from its own URL. That origin is already trusted by upstream's `externally_connectable` list, so a full compromise there is outside this fork's threat model.
-- Chrome builds only. Firefox and Safari keep the stock UI.
+- Chrome builds only. Firefox is planned. Safari is on hold and unverified: it needs macOS 13+, a native Xcode wrapper and a Mac test machine. Both keep the stock UI.
+- The guarantee is not proven. Adversarial audits keep finding new issues, so treat it as a design goal backed by the controls above.
 - A Proton security release needs a new validated catalog before this fork follows it.

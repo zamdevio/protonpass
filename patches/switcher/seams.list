@@ -39,3 +39,4 @@ packages/pass/lib/auth/multiSessions.ts	let queue: Promise<void>
 applications/pass-extension/src/app/worker/services/auth/auth.service.ts	skipRefreshSetSessionForUID
 applications/pass-extension/src/app/worker/services/auth/auth.service.ts	let accountEpoch = 0;
 packages/pass/lib/auth/multiSessions.ts	const blocked = new Set
+applications/pass-extension/src/app/worker/services/auth/auth.service.ts	refreshCredentials

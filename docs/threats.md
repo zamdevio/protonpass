@@ -15,7 +15,7 @@ In scope:
 Out of scope:
 - Proton Pass upstream security, the Proton backend, and account infrastructure,
 - browser sandboxing and extension-platform guarantees,
-- Firefox and Safari in v1 (the switcher is gated to Chrome builds),
+- Firefox (planned) and Safari (unverified, on hold: macOS 13+, native wrapper, no test machine) in v1; the switcher is gated to Chrome builds,
 - third-party dependencies beyond their pinned versions.
 
 ## Assets
@@ -43,7 +43,7 @@ Out of scope:
 | Session isolation | A signed-out account is restored | `clear()`/`remove()` are serialized; `blocked` prevents in-flight writes; `onLogoutComplete` preserves only what switching needs | Implemented; audited through r18 |
 | Authentication boundary | A second account is added without authorization | `AUTH_ACCOUNT_ADD` creates a one-shot intent bound to fork state, tab ID and a five-minute expiry; `onForkConsumeStart` only relaxes `CONFLICT` for that exact intent | Implemented; selector binding is a documented residual risk |
 | Authentication boundary | Reuse of an add intent | Intent is nulled before consumption; cancel, failure, reauth and error all clear it | Implemented; audited through r18 |
-| Token lifecycle | Rotated refresh tokens are lost for parked accounts | `onSessionRefresh` patches the registry before writing `ps`; both writes are guarded by UID and account epoch | Implemented; audited through r18 |
+| Token lifecycle | Rotated refresh tokens are lost for parked accounts | `onSessionRefresh` patches the registry before writing `ps`; both writes are guarded by UID and account epoch. A refresh during an account operation is held in memory and applied to that account's registry entry afterwards | Implemented; audited through r18 |
 | Token lifecycle | A revoked account remains usable | Failed resume with an invalid session removes the entry and notifies; `signOutAccount` revokes with that account's own tokens | Implemented; audited through r18 |
 | Session lifecycle | Interrupted switch leaves half-switched state | Operations are serialized; `switchAccount` rolls back to the previous account; both accounts' blobs are restored on failure | Implemented; audited through r18 |
 | Worker restart | In-memory state is lost | Registry and active `ps` live in `storage.local`; `hydrate()` and `sync()` run on init | Implemented; audited through r18 |
@@ -87,7 +87,9 @@ Out of scope:
 
 - The fork persists token sets for every saved account, increasing the blast radius of a local profile compromise. This is the intended feature, not a protection change.
 - The add intent is bound to fork state, tab ID and expiry, but not to the fork selector, which Proton assigns when the login tab is created.
-- `verify_source` checks the 17 patched files; it does not hash upstream files or dependency lockfile integrity beyond `--frozen-lockfile`.
+- The shared `SessionsProvider` filter (`useAvailableSessions`, `UserID` instead of `LocalID`) lives in a package also used by web and desktop. Those targets are not built here, so it requires cross-target verification.
+- Whether Proton invalidates the previous refresh token on rotation was not verified; the token-lifecycle fix assumes it does.
+- `verify_source` checks the patched files only; it does not hash upstream files or dependency lockfile integrity beyond `--frozen-lockfile`.
 - No independent third-party penetration test has been performed.
 - A Proton security release needs a new validated catalog before this fork follows it.
 
