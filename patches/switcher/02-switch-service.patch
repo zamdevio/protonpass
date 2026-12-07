@@ -1,5 +1,5 @@
 diff --git a/applications/pass-extension/src/app/worker/services/auth/auth.service.ts b/applications/pass-extension/src/app/worker/services/auth/auth.service.ts
-index ec440110..77d0c1b4 100644
+index ec440110..6db58eb2 100644
 --- a/applications/pass-extension/src/app/worker/services/auth/auth.service.ts
 +++ b/applications/pass-extension/src/app/worker/services/auth/auth.service.ts
 @@ -1,11 +1,15 @@
@@ -170,7 +170,7 @@ index ec440110..77d0c1b4 100644
              await ctx.service.storage.local.setItem('ps', encryptedSession);
              await ctx.service.storage.session.setItems(authStore.getSession());
          }),
-@@ -369,28 +443,299 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -369,28 +443,308 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
  
          onMissingScope: withContext((ctx) => ctx.setStatus(AppStatus.MISSING_SCOPE)),
  
@@ -350,6 +350,8 @@ index ec440110..77d0c1b4 100644
 +                void epoch;
 +                const previous = authStore.getUserID();
 +                if (previous === userID) {
++                    switching = false;
++                    authStore.setSession(authStore.getSession());
 +                    succeeded = true;
 +                    return true;
 +                }
@@ -393,10 +395,17 @@ index ec440110..77d0c1b4 100644
 +        (ctx, options) =>
 +            serialize(async () => {
 +                if (options.all) {
-+                    await revokeStoredSessions();
-+                    await multiSessions.clear();
-+                    await authService.logout({ soft: false });
-+                    return true;
++                    const epoch = ++accountEpoch;
++                    switching = false;
++                    try {
++                        await revokeStoredSessions();
++                        await multiSessions.clear();
++                        await authService.logout({ soft: false });
++                        return true;
++                    } finally {
++                        switching = false;
++                        void epoch;
++                    }
 +                }
 +
 +                const active = authStore.getUserID();
@@ -485,7 +494,7 @@ index ec440110..77d0c1b4 100644
      const handleInit = withContext<MessageHandlerCallback<WorkerMessageType.AUTH_INIT>>(async (ctx, { options }) => {
          options.forceLock = await shouldForceLock();
          await ctx.service.auth.init(options);
-@@ -398,7 +743,8 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -398,7 +752,8 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
      });
  
      const handleAccountFork = withContext<MessageHandlerCallback<WorkerMessageType.ACCOUNT_FORK>>(
@@ -495,7 +504,7 @@ index ec440110..77d0c1b4 100644
              try {
                  const stateKey = getStateKey(payload.state);
                  const localState: MaybeNull<string> = await service.storage.session
-@@ -407,11 +753,59 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -407,11 +762,59 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
  
                  if (!validateExtensionForkPayload(payload)) throw new Error('Invalid `ExtensionForkPayload`');
  
@@ -558,7 +567,7 @@ index ec440110..77d0c1b4 100644
                  if (result.reauth) {
                      /** On fork reauth remove the account tab to  avoid `/auth-ext`
                       * onboarding redirection. At this point, the extension may be
-@@ -420,9 +814,26 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -420,9 +823,26 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
                      return getAccountForkResponsePayload(AccountForkResponse.REAUTH);
                  }
  
@@ -585,7 +594,7 @@ index ec440110..77d0c1b4 100644
                  if (!(error instanceof Error)) throw error;
                  throw getAccountForkResponsePayload(AccountForkResponse.ERROR, error);
              }
-@@ -525,13 +936,20 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -525,13 +945,20 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
          WorkerMessageBroker.registerMessage(WorkerMessageType.ACCOUNT_PROBE, () => true);
          WorkerMessageBroker.registerMessage(WorkerMessageType.ACCOUNT_PROBE_2, handleAccountProbe);
          WorkerMessageBroker.registerMessage(WorkerMessageType.ACCOUNT_FORK, handleAccountFork);

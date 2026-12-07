@@ -113,6 +113,12 @@ Follow-up fixes for the eleventh audit:
 - `switchAccount`, `resumeAccount`, `signOut` (single and all) and the add-account fork all emit that terminal broadcast.
 - The adversarial audit's suppressed-`AUTH_CHANGED` finding is closed.
 
+Follow-up fixes for the twelfth audit:
+
+- A same-account switch no longer leaves `switching` stuck true: it is cleared before the final `authStore.setSession`, so `AUTH_CHANGED` is broadcast and open clients update.
+- `Sign out all` now runs with `switching = false`, so `onLogoutComplete` removes `ps` instead of preserving it. The active session is revoked and cleared.
+- `Sign out all` also bumps `accountEpoch`, so an in-flight persist cannot resurrect the removed accounts.
+
 The exact adversarial-case list is in the release notes for `fork-1.45.0-r3`.
 
 ## Residual risk
