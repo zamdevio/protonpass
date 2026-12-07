@@ -14,7 +14,7 @@
     },
     {
       "file": "02-switch-service.patch",
-      "sha256": "cb2758e124f7dfd3fc1650191830126d9ab7f4b65f3b32519b4cb3cece755e85"
+      "sha256": "507ae94b30261306663d27ee0dcc90fd560f1c9313d76dbc294c5d4c1b7b2ba3"
     },
     {
       "file": "03-switch-messages.patch",
@@ -28,6 +28,7 @@
   "files": [
     "applications/pass-extension/src/app/pages/settings/SettingsTabs.tsx",
     "applications/pass-extension/src/app/pages/settings/Views/Accounts.tsx",
+    "applications/pass-extension/src/app/worker/services/auth/auth.service.spec.ts",
     "applications/pass-extension/src/app/worker/services/auth/auth.service.ts",
     "applications/pass-extension/src/lib/auth/multi-sessions.ts",
     "applications/pass-extension/src/lib/components/Extension/ExtensionClient.tsx",
@@ -46,7 +47,8 @@
   "sourceHashes": {
     "applications/pass-extension/src/app/pages/settings/SettingsTabs.tsx": "5805d1d5774f7e952dadf0ba9cd0e99fe2e80617bbe5cfa158aec3cd38b05fa3",
     "applications/pass-extension/src/app/pages/settings/Views/Accounts.tsx": "0e6558754fcbc393be7690a962c9df82d58bd57e71b588353dd4ccc03895f743",
-    "applications/pass-extension/src/app/worker/services/auth/auth.service.ts": "d66260c2443df2f2ab235890ebce7195a26d222e05dea67b8876a3ee4e6bbdd4",
+    "applications/pass-extension/src/app/worker/services/auth/auth.service.spec.ts": "30bcb5d681616f1f2ea4300eb35df52b99a52b3e21a9bdcaaefb61721568d579",
+    "applications/pass-extension/src/app/worker/services/auth/auth.service.ts": "7f9922d393cfeb1fb1894defb6f1f580f381dc9971c2aec9f3706162fd90b714",
     "applications/pass-extension/src/lib/auth/multi-sessions.ts": "2d19efec1eb775cb8442e32f69f1c992f85c3f3eeccff17939df8f766a12997a",
     "applications/pass-extension/src/lib/components/Extension/ExtensionClient.tsx": "92a70c8aef830f82d9fcdffd14d6395e2ccba3d34d146c9cbe7a5fc5e7f670f6",
     "applications/pass-extension/src/lib/components/Extension/ExtensionCore.tsx": "df5dfa5795a0703f601ee43cde4f149db12c3cef06c22f2a842b9e22df0e32b8",

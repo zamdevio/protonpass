@@ -1,5 +1,29 @@
+diff --git a/applications/pass-extension/src/app/worker/services/auth/auth.service.spec.ts b/applications/pass-extension/src/app/worker/services/auth/auth.service.spec.ts
+index 04b4e335..b0740646 100644
+--- a/applications/pass-extension/src/app/worker/services/auth/auth.service.spec.ts
++++ b/applications/pass-extension/src/app/worker/services/auth/auth.service.spec.ts
+@@ -256,15 +256,15 @@ describe('Extension AuthService', () => {
+         });
+ 
+         describe('`onLogoutComplete`', () => {
+-            test('should clear both alarms and reset auto-resume count', () => {
+-                auth.config.onLogoutComplete?.('userId', undefined, false);
++            test('should clear both alarms and reset auto-resume count', async () => {
++                await auth.config.onLogoutComplete?.('userId', undefined, false);
+                 expect(auth.alarms.clearAutoResume).toHaveBeenCalled();
+                 expect(auth.alarms.clearAutoLock).toHaveBeenCalled();
+                 expect(auth.alarms.resetAutoResume).toHaveBeenCalled();
+             });
+ 
+-            test('should set `UNAUTHORIZED` status and clear booted flag', () => {
+-                auth.config.onLogoutComplete?.('userId', undefined, false);
++            test('should set `UNAUTHORIZED` status and clear booted flag', async () => {
++                await auth.config.onLogoutComplete?.('userId', undefined, false);
+                 expect(ctx.setStatus).toHaveBeenCalledWith(AppStatus.UNAUTHORIZED);
+                 expect(ctx.setBooted).toHaveBeenCalledWith(false);
+             });
 diff --git a/applications/pass-extension/src/app/worker/services/auth/auth.service.ts b/applications/pass-extension/src/app/worker/services/auth/auth.service.ts
-index ec440110..7ffdfa7e 100644
+index ec440110..13ad6a21 100644
 --- a/applications/pass-extension/src/app/worker/services/auth/auth.service.ts
 +++ b/applications/pass-extension/src/app/worker/services/auth/auth.service.ts
 @@ -1,11 +1,15 @@
@@ -52,7 +76,7 @@ index ec440110..7ffdfa7e 100644
  import type { MessageHandlerCallback } from '../../../../lib/message/message-broker';
  import { backgroundMessage } from '../../../../lib/message/send-message';
  import { getMinimalHostPermissions, hasHostPermissions } from '../../../../lib/utils/permissions';
-@@ -79,9 +88,41 @@ export interface ExtensionAuthService extends AuthService {
+@@ -79,9 +88,43 @@ export interface ExtensionAuthService extends AuthService {
  
  const POPUP_REOPEN_FOCUS_TIMEOUT = 2_000;
  
@@ -87,6 +111,8 @@ index ec440110..7ffdfa7e 100644
 +    let addTabListener: ((tabId: number) => void) | null = null;
 +    let invalidUserID: string | undefined;
 +    let accountEpoch = 0;
++    /** One lock configuration is global, so it is carried across account switches. */
++    let pendingGlobalLock: { mode: any; ttl: any; extend: any; locked: any; retries: any } | null = null;
 +    const ADD_INTENT_TTL = 5 * 60 * 1000;
 +    /** While switching, the local sign-out must keep `ps`: the next account is written there. */
 +    let switching = false;
@@ -94,7 +120,7 @@ index ec440110..7ffdfa7e 100644
      /** Wraps `bootIntent` dispatch with an auto-resume reset: any
       * successful boot invalidates the pending retry alarm. */
      const boot = withContext<(payload: Parameters<typeof bootIntent>[0]) => void>((ctx, payload) => {
-@@ -133,6 +174,9 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -133,6 +176,9 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
          onLoginComplete: withContext(async (ctx, _) => {
              if (ctx.getState().booted) ctx.setStatus(AppStatus.READY);
              else ctx.setStatus(AppStatus.AUTHORIZED);
@@ -104,18 +130,27 @@ index ec440110..7ffdfa7e 100644
              boot({ offline: false });
  
              const session = authStore.getSession();
-@@ -165,7 +209,9 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -143,7 +189,7 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+             if (BUILD_TARGET === 'safari') void sendSafariMessage({ credentials: intoSafariCredentials(session) });
+         }),
+ 
+-        onLogoutComplete: withContext((ctx, _) => {
++        onLogoutComplete: withContext(async (ctx, _) => {
+             /* important to call setStatus before dispatching the
+              * the `stateDestroy` action : we might have active
+              * clients currently consuming the store data */
+@@ -165,7 +211,9 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
  
              void ctx.service.settings.clear();
              void ctx.service.storage.session.clear();
 -            void ctx.service.storage.local.clear({ preserve: ['features', 'pass::qa'] });
-+            void ctx.service.storage.local.clear({
++            await ctx.service.storage.local.clear({
 +                preserve: ['features', 'pass::qa', MULTI_SESSIONS_KEY, ...(switching ? (['ps'] as const) : [])],
 +            });
              void fileStorage.clearAll();
              void alarms.clearAutoLock();
              void alarms.clearAutoResume();
-@@ -176,9 +222,19 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -176,9 +224,26 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
          }),
  
          onForkConsumeStart: async () => {
@@ -129,6 +164,13 @@ index ec440110..7ffdfa7e 100644
 +             * unless it is an "Add account" fork: then park the active account. */
 +            if (authStore.hasSession()) {
 +                if (!adding) throw getAccountForkResponsePayload(AccountForkResponse.CONFLICT);
++                pendingGlobalLock = {
++                    mode: authStore.getLockMode(),
++                    ttl: authStore.getLockTTL(),
++                    extend: authStore.getLockLastExtendTime(),
++                    locked: authStore.getLocked(),
++                    retries: authStore.getUnlockRetryCount(),
++                };
 +                const epoch = ++accountEpoch;
 +                switching = true;
 +                await parkActiveAccount();
@@ -138,7 +180,7 @@ index ec440110..7ffdfa7e 100644
          },
  
          onForkReauth: withContext(async (ctx, data, state, blob) => {
-@@ -209,6 +265,7 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -209,6 +274,7 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
  
          onSessionInvalid: withContext(async (ctx, error, _data) => {
              if (error instanceof InvalidPersistentSessionError) {
@@ -146,7 +188,7 @@ index ec440110..7ffdfa7e 100644
                  authStore.clear();
                  void alarms.resetAutoResume();
                  void ctx.service.storage.local.removeItem('ps');
-@@ -316,7 +373,31 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -316,7 +382,31 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
          }),
  
          onSessionPersist: withContext(async (ctx, encryptedSession) => {
@@ -178,7 +220,7 @@ index ec440110..7ffdfa7e 100644
              await ctx.service.storage.session.setItems(authStore.getSession());
          }),
  
-@@ -369,28 +450,316 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -369,28 +459,328 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
  
          onMissingScope: withContext((ctx) => ctx.setStatus(AppStatus.MISSING_SCOPE)),
  
@@ -445,6 +487,13 @@ index ec440110..7ffdfa7e 100644
 +                }
 +
 +                const epoch = ++accountEpoch;
++                const globalLock = {
++                    mode: authStore.getLockMode(),
++                    ttl: authStore.getLockTTL(),
++                    extend: authStore.getLockLastExtendTime(),
++                    locked: authStore.getLocked(),
++                    retries: authStore.getUnlockRetryCount(),
++                };
 +                switching = true;
 +                await multiSessions.remove(target);
 +                try {
@@ -457,6 +506,11 @@ index ec440110..7ffdfa7e 100644
 +
 +                for (const { UserID } of multiSessions.list()) {
 +                    if (await resumeAccount(UserID)) {
++                        authStore.setLockMode(globalLock.mode);
++                        authStore.setLockTTL(globalLock.ttl);
++                        authStore.setLockLastExtendTime(globalLock.extend);
++                        if (globalLock.locked !== undefined) authStore.setLocked(globalLock.locked);
++                        authStore.setUnlockRetryCount(globalLock.retries);
 +                        switching = false;
 +                        authStore.setSession(authStore.getSession());
 +                        return true;
@@ -510,7 +564,7 @@ index ec440110..7ffdfa7e 100644
      const handleInit = withContext<MessageHandlerCallback<WorkerMessageType.AUTH_INIT>>(async (ctx, { options }) => {
          options.forceLock = await shouldForceLock();
          await ctx.service.auth.init(options);
-@@ -398,7 +767,8 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -398,20 +788,81 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
      });
  
      const handleAccountFork = withContext<MessageHandlerCallback<WorkerMessageType.ACCOUNT_FORK>>(
@@ -519,8 +573,19 @@ index ec440110..7ffdfa7e 100644
 +            const { service, status } = ctx;
              try {
                  const stateKey = getStateKey(payload.state);
++
++                /** Capture and clear the one-shot intent before any await, so two
++                 * concurrent forks cannot both observe it. */
++                const intent = addIntent;
++                addIntent = null;
++                if (addTabListener) {
++                    browser.tabs.onRemoved.removeListener(addTabListener);
++                    addTabListener = null;
++                }
++
                  const localState: MaybeNull<string> = await service.storage.session
-@@ -407,11 +777,59 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+                     .getItem<any>(stateKey)
+                     .catch(() => null);
  
                  if (!validateExtensionForkPayload(payload)) throw new Error('Invalid `ExtensionForkPayload`');
  
@@ -533,12 +598,6 @@ index ec440110..7ffdfa7e 100644
 +                        `${config.SSO_URL}/api`
 +                    );
 +
-+                const intent = addIntent;
-+                addIntent = null;
-+                if (addTabListener) {
-+                    browser.tabs.onRemoved.removeListener(addTabListener);
-+                    addTabListener = null;
-+                }
 +                const adding = Boolean(
 +                    intent &&
 +                    intent.state === payload.state &&
@@ -568,6 +627,14 @@ index ec440110..7ffdfa7e 100644
 +                /** `consumeFork` suppresses `onLoginComplete`, so a newly added
 +                 * account would stay unauthorized until a client re-inited. */
 +                if (adding) {
++                    if (pendingGlobalLock) {
++                        authStore.setLockMode(pendingGlobalLock.mode);
++                        authStore.setLockTTL(pendingGlobalLock.ttl);
++                        authStore.setLockLastExtendTime(pendingGlobalLock.extend);
++                        if (pendingGlobalLock.locked !== undefined) authStore.setLocked(pendingGlobalLock.locked);
++                        authStore.setUnlockRetryCount(pendingGlobalLock.retries);
++                        pendingGlobalLock = null;
++                    }
 +                    ctx.setStatus(ctx.getState().booted ? AppStatus.READY : AppStatus.AUTHORIZED);
 +                    boot({ offline: false });
 +
@@ -583,7 +650,7 @@ index ec440110..7ffdfa7e 100644
                  if (result.reauth) {
                      /** On fork reauth remove the account tab to  avoid `/auth-ext`
                       * onboarding redirection. At this point, the extension may be
-@@ -420,9 +838,26 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -420,9 +871,26 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
                      return getAccountForkResponsePayload(AccountForkResponse.REAUTH);
                  }
  
@@ -610,7 +677,7 @@ index ec440110..7ffdfa7e 100644
                  if (!(error instanceof Error)) throw error;
                  throw getAccountForkResponsePayload(AccountForkResponse.ERROR, error);
              }
-@@ -525,13 +960,20 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -525,13 +993,20 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
          WorkerMessageBroker.registerMessage(WorkerMessageType.ACCOUNT_PROBE, () => true);
          WorkerMessageBroker.registerMessage(WorkerMessageType.ACCOUNT_PROBE_2, handleAccountProbe);
          WorkerMessageBroker.registerMessage(WorkerMessageType.ACCOUNT_FORK, handleAccountFork);
