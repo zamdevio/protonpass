@@ -126,6 +126,19 @@ const info = {
     builtAt: new Date().toISOString(),
 };
 fs.writeFileSync(path.join(out, 'build-info.json'), JSON.stringify(info, null, 2));
+
+const crypto = require('crypto');
+const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const full = path.join(dir, e.name);
+    return e.isDirectory() ? walk(full) : [full];
+});
+const skip = new Set(['build-info.json', 'checksums.sha256']);
+const lines = walk(out)
+    .map((file) => path.relative(out, file).split(path.sep).join('/'))
+    .filter((name) => !skip.has(name))
+    .sort()
+    .map((name) => `${crypto.createHash('sha256').update(fs.readFileSync(path.join(out, name))).digest('hex')}  ${name}`);
+fs.writeFileSync(path.join(out, 'checksums.sha256'), lines.join('\n') + '\n');
 NODE
             note "snapshot saved flat to $snapshot"
         }

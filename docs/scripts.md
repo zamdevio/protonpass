@@ -45,7 +45,7 @@ The catalog pins the upstream commit and every patch hash. A patch edit without 
 
 ## Output and logs
 
-`versions/<tag>/` contains the built extension flat (`manifest.json`, `background.js`, `popup.js`, `assets/`, …) plus `build-info.json` with the tag, upstream SHA, applied patches and build time. No nested `dist/` directory.
+`versions/<tag>/` contains the built extension flat, with `checksums.sha256` (`manifest.json`, `background.js`, `popup.js`, `assets/`, …) plus `build-info.json` with the tag, upstream SHA, applied patches and build time. No nested `dist/` directory.
 
 Every `run` writes the complete output to `logs/run-<timestamp>.log`. Normal mode mirrors it live; `-s/--silent` shows six stage lines, a summary (test counts, build time, manifest) and, on failure, the relevant error lines. `LOG_DIR` / `LOG_FILE` override the destination.
 

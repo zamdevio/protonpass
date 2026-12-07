@@ -85,7 +85,7 @@ Load `up/applications/pass-extension/dist` unpacked, or point your existing exte
 | `config/fork.conf` | `PROTON_MAX_REF` and supported-ref allowlist |
 | `up/` | Disposable shallow checkout of `ProtonMail/WebClients` |
 | `versions/<tag>/` | Flat built extension + `build-info.json` for instant rollback |
-| `docs/` | Overview, seams, setup, scripts, decisions, troubleshooting, and the origin story (`dual-instance.md`) |
+| `docs/` | Overview, seams, setup, scripts, security, decisions, troubleshooting, and the origin story (`dual-instance.md`) |
 | `assets/` | Proton Pass icon/wordmark used by this README |
 
 ## Compatibility gate
@@ -118,6 +118,8 @@ Applied in order by `scripts/apply.sh`:
 | 08 | `MenuDropdown.tsx`, `Views/Accounts.tsx`, `SettingsTabs.tsx` | Popup buttons + settings `Accounts` tab, sign-out flows | done |
 
 Full evidence, exact anchors and design notes are in [`docs/seams.md`](./docs/seams.md).
+
+Read [`docs/security.md`](./docs/security.md) before using saved accounts with important vaults.
 
 Why this repository exists, and what it replaces, is in [`docs/dual-instance.md`](./docs/dual-instance.md).
 

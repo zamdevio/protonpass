@@ -86,7 +86,7 @@ node_run() { "$NODE_BIN" "$@"; }
 pnpm_run() {
     ( cd "$UP_DIR" && PATH="$NODE_BIN_DIR:$PATH" \
         PNPM_CONFIG_ALLOW_UNUSED_PATCHES=true \
-        "$PNPM_BIN" $PNPM_PREFIX "$@" 2>&1 | dim_pipe )
+        "$PNPM_BIN" --config.verify-deps-before-run=false $PNPM_PREFIX "$@" 2>&1 | dim_pipe )
 }
 
 # --- Refs and catalog -----------------------------------------------------

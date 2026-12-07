@@ -1,0 +1,64 @@
+# Security notes
+
+This fork changes how sessions are stored and switched. Read this before using it with vaults that matter.
+
+## Session data
+
+### What upstream does
+
+Upstream `persistSession()` calls `encryptPersistedSessionWithKey()` (`packages/pass/lib/auth/session.ts`). It produces an `EncryptedAuthSession`:
+
+- `keyPassword`, `offlineKD` and `sessionLockToken` are encrypted into `blob` with the account's client key (AES-GCM), with a SHA-256 integrity digest. The JSON they came from is not otherwise stored.
+- The remaining fields — `UID`, `UserID`, `LocalID`, `AccessToken`, `RefreshToken`, cookies flag, lock mode and user labels — stay as plaintext JSON around that blob.
+- The result is written to `browser.storage.local` under `ps`.
+
+That is upstream's design, not ours.
+
+### What this fork adds
+
+`switch:sessions` holds one of those **same** `EncryptedAuthSession` objects per saved account, copied from the blob upstream has already encrypted. We do not introduce a second encryption scheme, and we do not store the master-password-derived fields outside the encrypted blob.
+
+Consequences:
+
+- The additional accounts are persistent across browser restarts. That is the point of the feature, and it means a local profile compromise exposes the same fields the active `ps` already exposes.
+- Tokens in every saved account are plaintext inside extension storage, exactly as in upstream's active session. Anyone with local access to the browser profile can read them.
+- The `blob` fields that enable offline unlock are still encrypted with the account's client key and integrity-checked on resume.
+- `browser.storage.local` is isolated to this extension's origin. Web pages and other extensions cannot read it through normal APIs; the threat is local/profile compromise or a compromise of this extension's own code.
+
+### What this fork does not do
+
+- It does not send session data anywhere. The only new network calls are the same upstream login, revoke and refresh calls; revoking a removed account uses that account's own tokens and `sideEffects: false`.
+- It does not store a second copy of the master password or offline verifier.
+- It does not change upstream's lock adapters. One lock configuration follows the active account.
+
+### Practical advice
+
+- Use a browser profile you control, with OS-level login.
+- Review `patches/switcher/*.patch` before trusting a build.
+- Remove an account with its red sign-out icon if you stop using it; that revokes the server session where possible and drops its stored blob.
+- If an account was signed out or its session revoked on Proton's side, its saved blob will fail to resume. Remove and re-add it.
+- Report security issues in this fork to this repository, not to Proton.
+
+## Add-account authorization
+
+`Add account` is a one-time authorization, not a time window:
+
+1. The worker builds the fork and opens its tab, then records the fork `state` and tab ID.
+2. When the fork returns, the worker checks that the state and tab match and that the intent hasn't expired (five minutes).
+3. The intent is cleared immediately, before the fork is consumed.
+4. The one-shot flag is consumed by `onForkConsumeStart` and cleared again on success, reauth and error.
+
+A fork that doesn't match that exact flow still gets upstream's `CONFLICT` response. There is no reusable "add" window left open after a login.
+
+## Supply chain
+
+The catalog pins the upstream commit and the sha256 of every patch. `git apply --3way` refuses a patch that no longer applies, so an upstream rename can't silently ship a half-patched extension.
+
+Each build also produces `checksums.sha256` for every artifact in `versions/<tag>/`, plus `build-info.json` with the upstream commit, applied patches and build time. The `verify` GitHub Actions workflow rebuilds from a clean checkout on every push and pull request and publishes those files as an artifact. To check a build locally:
+
+```bash
+cd versions/<tag>
+sha256sum -c checksums.sha256
+```
+
+The repository publishes patches and the builder, not a redistributed upstream checkout or a signed extension bundle.

@@ -1,9 +1,9 @@
 diff --git a/packages/pass/lib/auth/multiSessions.spec.ts b/packages/pass/lib/auth/multiSessions.spec.ts
 new file mode 100644
-index 00000000..191d5928
+index 00000000..fa51288c
 --- /dev/null
 +++ b/packages/pass/lib/auth/multiSessions.spec.ts
-@@ -0,0 +1,102 @@
+@@ -0,0 +1,114 @@
 +import { LockMode } from './lock/types';
 +import { MULTI_SESSIONS_KEY, createMultiSessionsStore } from './multiSessions';
 +import type { EncryptedAuthSession } from './session';
@@ -91,6 +91,18 @@ index 00000000..191d5928
 +        expect(await store.get('user-a')).toMatchObject({ UID: 'fresh' });
 +    });
 +
++    it('patches rotated tokens without changing the encrypted blob', async () => {
++        const store = createMultiSessionsStore(createStorage());
++        await store.put(makeSession('user-a', 'a@example.com'));
++
++        await store.patch('user-a', { AccessToken: 'rotated', RefreshToken: 'new-refresh' });
++        expect(await store.get('user-a')).toMatchObject({
++            AccessToken: 'rotated',
++            RefreshToken: 'new-refresh',
++            blob: 'blob-user-a',
++        });
++    });
++
 +    it('removes a single account or clears all of them', async () => {
 +        const storage = createStorage();
 +        const store = createMultiSessionsStore(storage);
@@ -108,10 +120,10 @@ index 00000000..191d5928
 +});
 diff --git a/packages/pass/lib/auth/multiSessions.ts b/packages/pass/lib/auth/multiSessions.ts
 new file mode 100644
-index 00000000..65225d60
+index 00000000..4de24a77
 --- /dev/null
 +++ b/packages/pass/lib/auth/multiSessions.ts
-@@ -0,0 +1,111 @@
+@@ -0,0 +1,126 @@
 +import type { MaybeNull } from '../../types/utils';
 +import type { StorageInterface } from '../../types/worker/storage';
 +import { isObject } from '../../utils/object/is-object';
@@ -196,6 +208,21 @@ index 00000000..65225d60
 +            if (index >= 0) entries[index] = entry;
 +            else entries.push(entry);
 +            await persist();
++        },
++
++        /** Update token fields on a saved session without touching its encrypted blob. */
++        patch: async (userID: string, update: Partial<EncryptedAuthSession>): Promise<void> => {
++            await hydrate();
++            const entry = entries.find(({ metadata }) => metadata.UserID === userID);
++            if (!entry) return;
++            try {
++                const parsed: unknown = JSON.parse(entry.session);
++                if (!isObject(parsed)) return;
++                entry.session = JSON.stringify({ ...(parsed as EncryptedAuthSession), ...update });
++                await persist();
++            } catch {
++                return;
++            }
 +        },
 +
 +        get: async (userID: string): Promise<MaybeNull<EncryptedAuthSession>> => {

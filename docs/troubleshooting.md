@@ -19,7 +19,7 @@
 | Summary reports `0 test files / 0 tests passed` despite green tests | vitest wraps counts in ANSI codes; the log parser now strips them and **fails the run** if no test results are found. |
 | Switch menu shows no accounts | The menu is chrome-only and reads from `AUTH_SESSIONS`; check that `SessionsProvider` is mounted in `ExtensionCore` and that the worker registered the handler. |
 | Same account appears several times | Older builds keyed by `LocalID`/`UID`. The registry is now keyed by `UserID` and collapses old duplicates on load. |
-| "It seems you are already logged in" on Add account | The add intent expired (over 10 minutes) or the fork was started from a Proton page rather than the Add account button. Click Add account again. |
+| "It seems you are already logged in" on Add account | The one-shot add intent expired (five minutes), was already used, or the fork was started from a Proton page rather than the Add account button. Click Add account again. |
 | Settings page shows the lock screen after a switch | Fixed by re-running the client init handshake on account change. If it persists, reload the page once and check the worker log for `[AuthService]` errors. |
 | Switching lands on the sign-in screen | The stored refresh token was stale. The active `ps` is now copied into the registry before every switch. An account revoked elsewhere must be removed and re-added. |
 | Popup shows the previous account's items | The worker must reboot its store; switching parks the active account (`booted = false`) so the next login boots and re-hydrates every client. |

@@ -20,3 +20,5 @@ Proton Pass browser extension source published by Proton AG in
   before relying on them with accounts that matter. Report problems with this fork here, not to Proton.
 
 Full background on why the repository exists: [`docs/dual-instance.md`](./docs/dual-instance.md).
+
+Session storage and the add-account authorization are explained in [`docs/security.md`](./docs/security.md).

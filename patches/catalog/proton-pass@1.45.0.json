@@ -10,11 +10,11 @@
     },
     {
       "file": "01-multi-sessions-store.patch",
-      "sha256": "6a4494adeb7a1c03b7d2ce79d8d9c120864546e247f35f2f9747b3cf8593f76c"
+      "sha256": "badf5b01e3dd74b09cb608c73cf2ed9ae21b8f29a606af56a1e25e22df05a25e"
     },
     {
       "file": "02-switch-service.patch",
-      "sha256": "a028e588f0bca3a0bf7973737ba0815c411656a43bcb690d21dc0133bafa83c0"
+      "sha256": "010d51ccf5edffb994c89118dcfde58b5d1b973157201e73a3589df72bf78c36"
     },
     {
       "file": "03-switch-messages.patch",
