@@ -140,10 +140,10 @@ index 00000000..aed287bd
 +});
 diff --git a/packages/pass/lib/auth/multiSessions.ts b/packages/pass/lib/auth/multiSessions.ts
 new file mode 100644
-index 00000000..03a6c8d6
+index 00000000..bde4fcd2
 --- /dev/null
 +++ b/packages/pass/lib/auth/multiSessions.ts
-@@ -0,0 +1,168 @@
+@@ -0,0 +1,170 @@
 +import type { MaybeNull } from '../../types/utils';
 +import type { StorageInterface } from '../../types/worker/storage';
 +import { isObject } from '../../utils/object/is-object';
@@ -286,22 +286,23 @@ index 00000000..03a6c8d6
 +                }
 +            }),
 +
-+        remove: (userID: string): Promise<void> =>
-+            run(async () => {
++        remove: (userID: string): Promise<void> => {
++            blocked.add(userID);
++            return run(async () => {
 +                await hydrateNow();
-+                blocked.add(userID);
 +                try {
 +                    entries = entries.filter(({ metadata }) => metadata.UserID !== userID);
 +                    await persist();
 +                } finally {
 +                    blocked.delete(userID);
 +                }
-+            }),
++            });
++        },
 +
-+        clear: (): Promise<void> =>
-+            run(async () => {
++        clear: (): Promise<void> => {
++            blocked.add('*');
++            return run(async () => {
 +                await hydrateNow();
-+                blocked.add('*');
 +                try {
 +                    entries = [];
 +                    hydrated = true;
@@ -309,7 +310,8 @@ index 00000000..03a6c8d6
 +                } finally {
 +                    blocked.delete('*');
 +                }
-+            }),
++            });
++        },
 +    };
 +};
 diff --git a/packages/pass/package.json b/packages/pass/package.json

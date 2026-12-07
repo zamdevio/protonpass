@@ -91,6 +91,11 @@ Follow-up fixes for the sixth audit:
 - `multiSessions` now serializes every operation through one queue. `clear()` can no longer be overwritten by an in-flight `put`/`patch`/`remove`, so a signed-out account cannot be resurrected. A regression test covers the race.
 - `onLogoutComplete` now awaits `storage.local.clear()`.
 
+Follow-up fixes for the seventh audit:
+
+- `clear()` now blocks new writes at call time, before queueing, and keeps the block until its storage write completes. An in-flight `put`, `patch` or `remove` can no longer resurrect a signed-out account.
+- The adversarial audit's clear-overwrite finding is closed.
+
 The exact adversarial-case list is in the release notes for `fork-1.45.0-r3`.
 
 ## Residual risk
