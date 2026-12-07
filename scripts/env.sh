@@ -140,9 +140,9 @@ for (const entry of catalog.patches || []) {
 if (bad.length) { console.error('Catalog verification failed:', bad.join('; ')); process.exitCode = 1; }
 NODE
 
-    if [[ -f "$UP_DIR/.fork-ref" ]]; then
+    if [[ -d "$UP_DIR/.git" ]]; then
         local current_sha pinned_sha
-        current_sha="$(sed -n '2p' "$UP_DIR/.fork-ref")"
+        current_sha="$("$GIT_BIN" -C "$UP_DIR" rev-parse HEAD)"
         pinned_sha="$(node_run - "$file" <<'NODE'
 const fs = require('fs');
 console.log(JSON.parse(fs.readFileSync(process.argv[2], 'utf8')).upstreamSha);
@@ -174,9 +174,14 @@ const cp = require('child_process');
 const [file, upDir] = process.argv.slice(2);
 const catalog = JSON.parse(fs.readFileSync(file, 'utf8'));
 const expected = Object.keys(catalog.sourceHashes || {}).sort();
-const actual = cp
+const tracked = cp
     .execFileSync('git', ['-C', upDir, 'diff', 'HEAD', '--name-only'], { encoding: 'utf8' })
-    .trim().split('\n').filter(Boolean).sort();
+    .trim().split('\n').filter(Boolean);
+const untracked = cp
+    .execFileSync('git', ['-C', upDir, 'ls-files', '--others', '--exclude-standard'], { encoding: 'utf8' })
+    .trim().split('\n').filter(Boolean)
+    .filter((name) => name !== '.fork-ref' && name !== '.fork-applied');
+const actual = [...new Set([...tracked, ...untracked])].sort();
 const bad = [];
 if (JSON.stringify(actual) !== JSON.stringify(expected)) {
     bad.push(`changed files: expected ${expected.join(',')} got ${actual.join(',')}`);
