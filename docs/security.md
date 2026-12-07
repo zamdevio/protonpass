@@ -137,7 +137,7 @@ The shared `useAvailableSessions` filter now compares `UserID` instead of `Local
 
 Follow-up fixes from the next audit:
 
-- Adding an account no longer boots past a lock the fork login raised (server-side session lock or offline password lock): it stays on the lock screen like upstream.
+- Adding an account no longer boots past a lock the fork login raised (session lock, offline password lock, desktop lock or a missing scope such as an extra password): it stays on the lock screen like upstream.
 - Before `ps` is pointed at an account being resumed with `forceLock`, the `forceLock` flag is written, so a worker restart mid-switch cannot resume it unlocked.
 
 
