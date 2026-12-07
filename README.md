@@ -89,7 +89,7 @@ Load `up/applications/pass-extension/dist` unpacked, or point your existing exte
 
 ## Releases
 
-Release tags use the `fork-1.45.0-rN` pattern. The latest is [`fork-1.45.0-r3`](https://github.com/zamdevio/protonpass/releases/tag/fork-1.45.0-r3), which contains the security fixes from the independent audits. Earlier releases are kept as history rather than rewritten.
+Release tags use the `fork-1.45.0-rN` pattern; the latest is on the [releases page](https://github.com/zamdevio/protonpass/releases). Earlier releases are kept as history rather than rewritten.
 
 Every release is built by `scripts/patcher.sh` from the pinned upstream commit. [docs/scripts.md](./docs/scripts.md) describes the catalog, source hashes and CI verification.
 

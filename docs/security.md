@@ -119,7 +119,7 @@ Follow-up fixes for the twelfth audit:
 - `Sign out all` now runs with `switching = false`, so `onLogoutComplete` removes `ps` instead of preserving it. The active session is revoked and cleared.
 - `Sign out all` also bumps `accountEpoch`, so an in-flight persist cannot resurrect the removed accounts.
 
-The exact adversarial-case list is in the release notes for `fork-1.45.0-r3`.
+The exact adversarial-case list for each release is in that release's notes on the [releases page](https://github.com/zamdevio/protonpass/releases).
 
 ## Residual risk
 

@@ -35,7 +35,7 @@ Every script accepts `-h/--help`. `scripts/update.sh` is a backward-compatible a
 
 ## Releases
 
-Use a release tag from [the releases page](https://github.com/zamdevio/protonpass/releases) as the baseline. The latest validated release is `fork-1.45.0-r3`; older tags remain available as history. Each release notes the upstream commit it was built from.
+Use a release tag from the [releases page](https://github.com/zamdevio/protonpass/releases) as the baseline. The newest tag is the latest validated release; older tags remain available as history. Each release notes the upstream commit it was built from.
 
 ## Loading the extension
 
