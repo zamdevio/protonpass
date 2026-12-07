@@ -23,7 +23,7 @@ index 04b4e335..b0740646 100644
                  expect(ctx.setBooted).toHaveBeenCalledWith(false);
              });
 diff --git a/applications/pass-extension/src/app/worker/services/auth/auth.service.ts b/applications/pass-extension/src/app/worker/services/auth/auth.service.ts
-index ec440110..7c10dd4b 100644
+index ec440110..e3674b3e 100644
 --- a/applications/pass-extension/src/app/worker/services/auth/auth.service.ts
 +++ b/applications/pass-extension/src/app/worker/services/auth/auth.service.ts
 @@ -1,11 +1,15 @@
@@ -76,7 +76,7 @@ index ec440110..7c10dd4b 100644
  import type { MessageHandlerCallback } from '../../../../lib/message/message-broker';
  import { backgroundMessage } from '../../../../lib/message/send-message';
  import { getMinimalHostPermissions, hasHostPermissions } from '../../../../lib/utils/permissions';
-@@ -79,9 +88,43 @@ export interface ExtensionAuthService extends AuthService {
+@@ -79,9 +88,46 @@ export interface ExtensionAuthService extends AuthService {
  
  const POPUP_REOPEN_FOCUS_TIMEOUT = 2_000;
  
@@ -113,6 +113,9 @@ index ec440110..7c10dd4b 100644
 +    let accountEpoch = 0;
 +    /** One lock configuration is global, so it is carried across account switches. */
 +    let pendingGlobalLock: { mode: any; ttl: any; extend: any; locked: any; retries: any } | null = null;
++    /** Maps an in-flight resume's localID to its account, so an invalid-session
++     * callback cannot be attributed to whichever account is active later. */
++    const inFlightResumes = new Map<number, string>();
 +    const ADD_INTENT_TTL = 5 * 60 * 1000;
 +    /** While switching, the local sign-out must keep `ps`: the next account is written there. */
 +    let switching = false;
@@ -120,7 +123,7 @@ index ec440110..7c10dd4b 100644
      /** Wraps `bootIntent` dispatch with an auto-resume reset: any
       * successful boot invalidates the pending retry alarm. */
      const boot = withContext<(payload: Parameters<typeof bootIntent>[0]) => void>((ctx, payload) => {
-@@ -133,6 +176,9 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -133,6 +179,9 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
          onLoginComplete: withContext(async (ctx, _) => {
              if (ctx.getState().booted) ctx.setStatus(AppStatus.READY);
              else ctx.setStatus(AppStatus.AUTHORIZED);
@@ -130,7 +133,7 @@ index ec440110..7c10dd4b 100644
              boot({ offline: false });
  
              const session = authStore.getSession();
-@@ -143,7 +189,7 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -143,7 +192,7 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
              if (BUILD_TARGET === 'safari') void sendSafariMessage({ credentials: intoSafariCredentials(session) });
          }),
  
@@ -139,7 +142,7 @@ index ec440110..7c10dd4b 100644
              /* important to call setStatus before dispatching the
               * the `stateDestroy` action : we might have active
               * clients currently consuming the store data */
-@@ -165,7 +211,9 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -165,7 +214,9 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
  
              void ctx.service.settings.clear();
              void ctx.service.storage.session.clear();
@@ -150,7 +153,7 @@ index ec440110..7c10dd4b 100644
              void fileStorage.clearAll();
              void alarms.clearAutoLock();
              void alarms.clearAutoResume();
-@@ -176,9 +224,26 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -176,9 +227,26 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
          }),
  
          onForkConsumeStart: async () => {
@@ -180,15 +183,16 @@ index ec440110..7c10dd4b 100644
          },
  
          onForkReauth: withContext(async (ctx, data, state, blob) => {
-@@ -209,6 +274,7 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -209,6 +277,8 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
  
          onSessionInvalid: withContext(async (ctx, error, _data) => {
              if (error instanceof InvalidPersistentSessionError) {
-+                invalidUserID = authStore.getUserID();
++                const localID = (_data as { localID?: number } | undefined)?.localID;
++                invalidUserID = (localID !== undefined ? inFlightResumes.get(localID) : undefined) ?? authStore.getUserID();
                  authStore.clear();
                  void alarms.resetAutoResume();
                  void ctx.service.storage.local.removeItem('ps');
-@@ -316,7 +382,31 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -316,7 +386,31 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
          }),
  
          onSessionPersist: withContext(async (ctx, encryptedSession) => {
@@ -220,7 +224,7 @@ index ec440110..7c10dd4b 100644
              await ctx.service.storage.session.setItems(authStore.getSession());
          }),
  
-@@ -369,28 +459,328 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -369,28 +463,328 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
  
          onMissingScope: withContext((ctx) => ctx.setStatus(AppStatus.MISSING_SCOPE)),
  
@@ -372,16 +376,16 @@ index ec440110..7c10dd4b 100644
 +        if (!session) return false;
 +
 +        await ctx.service.storage.local.setItem('ps', JSON.stringify(session));
++        if (session.LocalID !== undefined) inFlightResumes.set(session.LocalID, userID);
 +        invalidUserID = undefined;
 +        try {
 +            await authService.resumeSession(session.LocalID, { retryable: false });
 +        } catch (error) {
++            if (session.LocalID !== undefined) inFlightResumes.delete(session.LocalID);
 +            if (getIsSessionInvalid(error)) await multiSessions.remove(userID);
 +            return false;
 +        }
-+
-+        switching = false;
-+        authStore.setSession(authStore.getSession());
++        if (session.LocalID !== undefined) inFlightResumes.delete(session.LocalID);
 +
 +        const ok = authStore.getUserID() === userID && !clientErrored(ctx.getState().status);
 +        if (!ok && invalidUserID === userID) {
@@ -564,7 +568,7 @@ index ec440110..7c10dd4b 100644
      const handleInit = withContext<MessageHandlerCallback<WorkerMessageType.AUTH_INIT>>(async (ctx, { options }) => {
          options.forceLock = await shouldForceLock();
          await ctx.service.auth.init(options);
-@@ -398,20 +788,82 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -398,20 +792,82 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
      });
  
      const handleAccountFork = withContext<MessageHandlerCallback<WorkerMessageType.ACCOUNT_FORK>>(
@@ -651,7 +655,7 @@ index ec440110..7c10dd4b 100644
                  if (result.reauth) {
                      /** On fork reauth remove the account tab to  avoid `/auth-ext`
                       * onboarding redirection. At this point, the extension may be
-@@ -423,6 +875,8 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -423,6 +879,8 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
                  if (clientSessionLocked(status)) await service.storage.session.setItems(authStore.getSession());
                  return getAccountForkResponsePayload(AccountForkResponse.SUCCESS);
              } catch (error: unknown) {
@@ -660,7 +664,7 @@ index ec440110..7c10dd4b 100644
                  if (!(error instanceof Error)) throw error;
                  throw getAccountForkResponsePayload(AccountForkResponse.ERROR, error);
              }
-@@ -525,13 +979,20 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -525,13 +983,20 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
          WorkerMessageBroker.registerMessage(WorkerMessageType.ACCOUNT_PROBE, () => true);
          WorkerMessageBroker.registerMessage(WorkerMessageType.ACCOUNT_PROBE_2, handleAccountProbe);
          WorkerMessageBroker.registerMessage(WorkerMessageType.ACCOUNT_FORK, handleAccountFork);
