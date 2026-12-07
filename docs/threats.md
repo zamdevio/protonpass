@@ -7,7 +7,7 @@ For the guarantee and its evidence, see [security.md](./security.md). For the pa
 ## Scope
 
 In scope:
-- the four patches under `patches/switcher/`,
+- the numbered patches under `patches/switcher/`,
 - the saved-account registry and account operations in the worker,
 - the popup and settings UI that calls them,
 - the reproducible build and verification pipeline.
@@ -78,6 +78,16 @@ Out of scope:
 - `verify_source` checks the 17 patched files; it does not hash upstream files or dependency lockfile integrity beyond `--frozen-lockfile`.
 - No independent third-party penetration test has been performed.
 - A Proton security release needs a new validated catalog before this fork follows it.
+
+## How each claim is checked
+
+| Claim | Check |
+| --- | --- |
+| Registry serialization and clear race | `pnpm --filter @proton/pass exec vitest run lib/auth/multiSessions` |
+| Account operations and lifecycle | `pnpm --filter proton-pass-extension exec vitest run src/app/worker/services/auth` |
+| Security-relevant code anchors | `scripts/verify-seams.sh` |
+| Catalog hashes and pinned upstream commit | `scripts/patcher.sh verify` |
+| Reproducible build | `scripts/patcher.sh run proton-pass@1.45.0` plus CI |
 
 ## Testing strategy
 
