@@ -15,7 +15,7 @@ In scope:
 Out of scope:
 - Proton Pass upstream security, the Proton backend, and account infrastructure,
 - browser sandboxing and extension-platform guarantees,
-- Firefox (planned) and Safari (unverified, on hold: macOS 13+, native wrapper, no test machine) in v1; the switcher is gated to Chrome builds,
+- Safari (unverified, on hold: macOS 13+, native wrapper, no test machine); Firefox is enabled but its manual smoke test is pending,
 - third-party dependencies beyond their pinned versions.
 
 ## Assets

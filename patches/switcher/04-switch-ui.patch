@@ -1,5 +1,5 @@
 diff --git a/applications/pass-extension/src/app/pages/settings/SettingsTabs.tsx b/applications/pass-extension/src/app/pages/settings/SettingsTabs.tsx
-index 25e5d61b..704992f7 100644
+index 25e5d61b..1f551795 100644
 --- a/applications/pass-extension/src/app/pages/settings/SettingsTabs.tsx
 +++ b/applications/pass-extension/src/app/pages/settings/SettingsTabs.tsx
 @@ -17,7 +17,7 @@ import { Import } from '@proton/pass/components/Settings/Import';
@@ -11,7 +11,7 @@ index 25e5d61b..704992f7 100644
  import { clientSessionLocked } from '@proton/pass/lib/client';
  import { selectOrgAliasCreationDisabled } from '@proton/pass/store/selectors/organization';
  import { PassFeature } from '@proton/pass/types/api/features';
-@@ -28,6 +28,7 @@ import { ExtensionHead } from '../../../lib/components/Extension/ExtensionHead';
+@@ -28,10 +28,12 @@ import { ExtensionHead } from '../../../lib/components/Extension/ExtensionHead';
  import { useExtensionReauth } from '../../../lib/hooks/useExtensionReauth';
  import { SettingsFooter } from './SettingsFooter';
  import { SettingsHeader } from './SettingsHeader';
@@ -19,16 +19,22 @@ index 25e5d61b..704992f7 100644
  import { Aliases } from './Views/Aliases';
  import { Developer } from './Views/Developer';
  import { Export } from './Views/Export';
-@@ -54,7 +55,7 @@ const getSettingsTabs = (
+ import { General } from './Views/General';
++import { Releases } from './Views/Releases';
+ import { Security } from './Views/Security';
+ import { Support } from './Views/Support';
+ 
+@@ -54,7 +56,8 @@ const getSettingsTabs = (
          : []),
      { path: '/import', title: c('Label').t`Import`, content: <Import /> },
      { path: '/export', title: c('Label').t`Export`, content: <Export /> },
 -    { path: '/account', title: c('Label').t`Account`, icon: <IcArrowWithinSquare />, content: <></> },
 +    { path: '/accounts', title: c('Label').t`Accounts`, content: <Accounts /> },
++    { path: '/releases', title: c('Label').t`Releases`, content: <Releases /> },
      ...(orgEnabled
          ? [
                {
-@@ -86,12 +87,10 @@ const SettingsTabsContent: FC<Props> = ({ pathname }) => {
+@@ -86,12 +89,10 @@ const SettingsTabsContent: FC<Props> = ({ pathname }) => {
      );
      const [activeTab, setActiveTab] = useState<number>(pathnameToIndex(pathname, tabs));
  
@@ -44,10 +50,10 @@ index 25e5d61b..704992f7 100644
  
 diff --git a/applications/pass-extension/src/app/pages/settings/Views/Accounts.tsx b/applications/pass-extension/src/app/pages/settings/Views/Accounts.tsx
 new file mode 100644
-index 00000000..b92e33c9
+index 00000000..74c2135d
 --- /dev/null
 +++ b/applications/pass-extension/src/app/pages/settings/Views/Accounts.tsx
-@@ -0,0 +1,74 @@
+@@ -0,0 +1,75 @@
 +import { type FC, useState } from 'react';
 +
 +import { c } from 'ttag';
@@ -57,6 +63,7 @@ index 00000000..b92e33c9
 +import { useAuthStore } from '@proton/pass/components/Core/AuthStoreProvider';
 +import { usePassCore } from '@proton/pass/components/Core/PassCoreProvider';
 +import { useAllSessions } from '@proton/pass/components/Core/SessionsProvider';
++import { canSwitchAccounts } from '@proton/pass/lib/auth/switch';
 +import { SettingsPanel } from '@proton/pass/components/Settings/SettingsPanel';
 +import { useNavigateToAccountHome } from '@proton/pass/hooks/useNavigateToAccount';
 +
@@ -67,7 +74,7 @@ index 00000000..b92e33c9
 +    const navigateToAccount = useNavigateToAccountHome();
 +    const [confirmAll, setConfirmAll] = useState(false);
 +
-+    if (BUILD_TARGET !== 'chrome') return null;
++    if (!canSwitchAccounts) return null;
 +
 +    const currentUserID = authStore?.getUserID();
 +
@@ -325,10 +332,10 @@ index 5160c5f3..b4fd8d13 100644
 +    }, [sessions, authStore]);
  };
 diff --git a/packages/pass/components/Menu/Dropdown/MenuDropdown.tsx b/packages/pass/components/Menu/Dropdown/MenuDropdown.tsx
-index 0a2715a9..a1425f43 100644
+index 0a2715a9..f0d3ea60 100644
 --- a/packages/pass/components/Menu/Dropdown/MenuDropdown.tsx
 +++ b/packages/pass/components/Menu/Dropdown/MenuDropdown.tsx
-@@ -11,11 +11,13 @@ import DropdownMenu from '@proton/components/components/dropdown/DropdownMenu';
+@@ -11,15 +11,18 @@ import DropdownMenu from '@proton/components/components/dropdown/DropdownMenu';
  import { DropdownSizeUnit } from '@proton/components/components/dropdown/utils';
  import { IcArrowOutFromRectangle } from '@proton/icons/icons/IcArrowOutFromRectangle';
  import { IcArrowWithinSquare } from '@proton/icons/icons/IcArrowWithinSquare';
@@ -342,7 +349,12 @@ index 0a2715a9..a1425f43 100644
  import { IcUsers } from '@proton/icons/icons/IcUsers';
  import { PASS_APP_NAME, PASS_SHORT_APP_NAME } from '@proton/shared/lib/constants';
  
-@@ -29,6 +31,7 @@ import { selectRequestInFlight } from '../../../store/request/selectors';
+ import { AccountPath } from '../../../constants';
++import { canSwitchAccounts } from '../../../lib/auth/switch';
+ import { useUserInitiatedLock } from '../../../hooks/auth/useUserInitiatedLock';
+ import { type MenuItem, useMenuItems } from '../../../hooks/useMenuItems';
+ import { useNavigateToAccount, useNavigateToAccountHome } from '../../../hooks/useNavigateToAccount';
+@@ -29,6 +32,7 @@ import { selectRequestInFlight } from '../../../store/request/selectors';
  import { selectLockEnabled } from '../../../store/selectors/settings';
  import { withTap } from '../../../utils/fp/pipe';
  import { usePassCore } from '../../Core/PassCoreProvider';
@@ -350,18 +362,18 @@ index 0a2715a9..a1425f43 100644
  import { DropdownMenuButton } from '../../Layout/Dropdown/DropdownMenuButton';
  import { useNavigate } from '../../Navigation/NavigationActions';
  import { getLocalPath } from '../../Navigation/routing';
-@@ -55,7 +58,9 @@ type Props = {
+@@ -55,7 +59,9 @@ type Props = {
  };
  
  export const MenuDropdown: FC<Props> = ({ onLock, onLogout, interactive }) => {
 -    const { popup, openSettings } = usePassCore();
 +    const { popup, openSettings, addAccount, switchAccount } = usePassCore();
 +    const availableSessions = useAvailableSessions();
-+    const multiAccount = EXTENSION_BUILD && BUILD_TARGET === 'chrome' && !!addAccount;
++    const multiAccount = EXTENSION_BUILD && canSwitchAccounts && !!addAccount;
      const navigate = useNavigate();
  
      const navigateToAccount = useNavigateToAccountHome();
-@@ -88,7 +93,17 @@ export const MenuDropdown: FC<Props> = ({ onLock, onLogout, interactive }) => {
+@@ -88,7 +94,17 @@ export const MenuDropdown: FC<Props> = ({ onLock, onLogout, interactive }) => {
                  icon: IcArrowOutFromRectangle,
              },
          ],
@@ -380,7 +392,7 @@ index 0a2715a9..a1425f43 100644
      );
  
      const handleLock = useUserInitiatedLock(onLock);
-@@ -171,6 +186,24 @@ export const MenuDropdown: FC<Props> = ({ onLock, onLogout, interactive }) => {
+@@ -171,6 +187,24 @@ export const MenuDropdown: FC<Props> = ({ onLock, onLogout, interactive }) => {
                          parentClassName=""
                          className="pt-1.5 pb-1.5"
                      />
@@ -406,10 +418,10 @@ index 0a2715a9..a1425f43 100644
                  </DropdownMenu>
              </Dropdown>
 diff --git a/packages/pass/components/Menu/Sidebar/MenuUserPanel.tsx b/packages/pass/components/Menu/Sidebar/MenuUserPanel.tsx
-index dcf3fed2..62ff3579 100644
+index dcf3fed2..c4140ebe 100644
 --- a/packages/pass/components/Menu/Sidebar/MenuUserPanel.tsx
 +++ b/packages/pass/components/Menu/Sidebar/MenuUserPanel.tsx
-@@ -1,8 +1,68 @@
+@@ -1,8 +1,69 @@
  import React, { memo } from 'react';
  import { useSelector } from 'react-redux';
  
@@ -425,6 +437,7 @@ index dcf3fed2..62ff3579 100644
  import { selectPassPlan, selectPlanDisplayName, selectUser } from '../../../store/selectors/user';
  import { UserPanel } from '../../Account/UserPanel';
 +import { usePassCore } from '../../Core/PassCoreProvider';
++import { canSwitchAccounts } from '../../../lib/auth/switch';
 +import { useAvailableSessions } from '../../Core/SessionsProvider';
 +import { DropdownMenuButton } from '../../Layout/Dropdown/DropdownMenuButton';
 +
@@ -433,7 +446,7 @@ index dcf3fed2..62ff3579 100644
 +    const sessions = useAvailableSessions();
 +    const anchor = usePopperAnchor<HTMLButtonElement>();
 +
-+    if (!addAccount || BUILD_TARGET !== 'chrome') return null;
++    if (!addAccount || !canSwitchAccounts) return null;
 +
 +    return (
 +        <>
@@ -478,7 +491,7 @@ index dcf3fed2..62ff3579 100644
  
  export const MenuUserPanel = memo(() => {
      const user = useSelector(selectUser);
-@@ -11,6 +71,7 @@ export const MenuUserPanel = memo(() => {
+@@ -11,6 +72,7 @@ export const MenuUserPanel = memo(() => {
  
      return (
          <UserPanel

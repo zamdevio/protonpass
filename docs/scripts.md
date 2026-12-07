@@ -8,7 +8,7 @@
 | --- | --- |
 | `list` | List tags with a catalog entry. Tags without one are unsupported. |
 | `verify [tag]` | Verify catalog hashes and the pinned upstream commit (default: current `up/` tag). |
-| `run <tag> [--force] [-s]` | Full pipeline, then a flat snapshot in `versions/<tag>/`. `-s/--silent` prints only stages, a summary and errors. |
+| `run <tag> [--force] [-s] [-t target]` | Full pipeline, then a snapshot in `versions/<tag>/<target>/`. `-s/--silent` prints only stages, a summary and errors. `-t/--target` selects `chrome` (default), `firefox` or `safari`; the catalog lists which targets a tag supports. |
 
 Only tags with a catalog entry are patchable. The catalog upstream SHA is enforced after clone, and the patched source tree is hash-checked before the build. `run` refuses a tag newer than `PROTON_MAX_REF` unless `PROTON_ALLOW_UNTESTED=1`.
 

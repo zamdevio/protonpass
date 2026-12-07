@@ -10,6 +10,7 @@
   [![Webpack](https://img.shields.io/badge/webpack-5-8DD6F9?logo=webpack&logoColor=black)](https://webpack.js.org/)
   [![Vitest](https://img.shields.io/badge/Vitest-5-729B1B?logo=vitest&logoColor=white)](https://vitest.dev/)
   [![Chrome extension](https://img.shields.io/badge/target-Chrome-4285F4?logo=googlechrome&logoColor=white)](https://developer.chrome.com/docs/extensions/)
+  [![Firefox extension](https://img.shields.io/badge/target-Firefox-FF7139?logo=firefoxbrowser&logoColor=white)](https://extensionworkshop.com/)
 
   <p><strong>Pin · patch · verify · ship</strong></p>
   <p>

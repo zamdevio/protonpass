@@ -14,11 +14,11 @@
 | `--trust-lockfile` | Four lockfile entries belong to unreachable private registries and are unrelated to pass. |
 | `@protontech` registry → public npm | Every pinned package is on npmjs with identical sha512 integrity. |
 | Lock config follows the auth store | Upstream lock adapters depend on flat auth-store keys. Each saved account keeps its own lock; a switch resumes it locked rather than copying the previous account's state. |
-| Chrome-only for v1 | `browser.storage.session` semantics differ across browsers. |
+| Chromium first, then Firefox; Safari on hold | `browser.storage.session` semantics differ across browsers. Firefox builds and is gated by a capability flag; Safari needs a native wrapper and a Mac. |
 | Per-account sign-out and sign-out-all | Both are available in the settings Accounts tab. |
 | Popup switcher lives in the sidebar user panel | Keeps the Account submenu upstream and makes switching visible without opening it. |
 | Label saved accounts `DisplayName — PrimaryEmail` | Both fields are already in `LocalSessionResponse`; no new payload needed. |
-| Gate the new menu entries on chrome builds | `browser.storage.session` semantics differ on Firefox/Safari. |
+| Gate the new menu entries with `canSwitchAccounts` | Firefox is enabled explicitly; Safari stays gated until its target is supported. |
 | Use `ForkType.LOGIN` for `Add account` | Upstream's own account dropdown does the same; `ForkType.SWITCH` expects an existing session and produces `Invalid refresh token` on a fresh login. |
 | Clear auth store / session storage / API state on a switch fork | `setSession` only overwrites truthy fields, so stale tokens would leak from the previous account. |
 | Preserve `switch:sessions` on soft logout | A failed fork triggers a soft logout; saved accounts must survive it. |

@@ -10,13 +10,14 @@ Usage: scripts/patcher.sh <command> [arguments]
 Commands:
   list                   List tags that have a catalog entry.
   verify [tag]           Verify catalog hashes (default: current up/ tag).
-  run <tag> [--force]    Clone, install, patch, smoke-test and snapshot.
+  run <tag> [-t target]  Clone, install, patch, smoke-test and snapshot.
   help                   Show this help.
 
 Options for run:
   --force                Replace an existing up/ checkout.
   -s, --silent           Print only stage lines, a summary and errors; keep
                          full output in the run log. (--quiet is an alias.)
+  -t, --target <target>  Build target: chrome (default), firefox or safari.
 
 Every run is logged to logs/run-<timestamp>.log. A tag is supported only
 when patches/catalog/<tag>.json exists; the catalog pins the upstream commit
@@ -31,6 +32,7 @@ Examples:
   scripts/patcher.sh verify proton-pass@1.45.0
   scripts/patcher.sh run proton-pass@1.45.0
   scripts/patcher.sh run proton-pass@1.45.0 --silent
+  scripts/patcher.sh run proton-pass@1.45.0 -t firefox
 EOF
 }
 
@@ -80,6 +82,12 @@ case "$CMD" in
             case "$arg" in
                 --force) PROTON_FORCE=1 ;;
                 -s|--silent|--quiet) SILENT=1 ;;
+                -t|--target) BUILD_TARGET_NEXT=1 ;;
+                chrome|firefox|safari)
+                    if [[ "${BUILD_TARGET_NEXT:-0}" == 1 ]]; then BUILD_TARGET="$arg"; BUILD_TARGET_NEXT=0
+                    else die "unknown argument: $arg (try --help)"; fi ;;
+                *) if [[ "${BUILD_TARGET_NEXT:-0}" == 1 ]]; then die "unsupported target: $arg"; fi
+                   die "unknown argument: $arg (try --help)" ;;
                 -h|--help) show_help; exit 0 ;;
                 *) die "unknown argument: $arg (try --help)" ;;
             esac
@@ -101,21 +109,21 @@ case "$CMD" in
             PROTON_REF="$tag" "$FORK_ROOT/scripts/apply.sh"
             # Prove the resulting tree is exactly the reviewed source tree.
             verify_source "$tag"
-            stage "5/6" "verify seams, tests and production build"
-            PROTON_REF="$tag" "$FORK_ROOT/scripts/smoke.sh"
+            stage "5/6" "verify seams, tests and production build ($BUILD_TARGET)"
+            PROTON_REF="$tag" BUILD_TARGET="$BUILD_TARGET" "$FORK_ROOT/scripts/smoke.sh"
             stage "6/6" "snapshot"
 
-            local snapshot="$VERSIONS_DIR/$tag"
+            local snapshot="$VERSIONS_DIR/$tag/$BUILD_TARGET"
             rm -rf "$snapshot"
             mkdir -p "$snapshot"
             cp -a "$UP_DIR/applications/pass-extension/dist/." "$snapshot/"
 
             local catalog_file_path
             catalog_file_path="$(catalog_file "$tag")"
-            node_run - "$snapshot" "$catalog_file_path" "$UP_DIR/.fork-applied" "$UP_DIR/.fork-ref" <<'NODE'
+            node_run - "$snapshot" "$catalog_file_path" "$UP_DIR/.fork-applied" "$UP_DIR/.fork-ref" "$BUILD_TARGET" <<'NODE'
 const fs = require('fs');
 const path = require('path');
-const [out, catalogFile, appliedFile, refFile] = process.argv.slice(2);
+const [out, catalogFile, appliedFile, refFile, target] = process.argv.slice(2);
 const catalog = JSON.parse(fs.readFileSync(catalogFile, 'utf8'));
 const manifest = JSON.parse(fs.readFileSync(path.join(out, 'manifest.json'), 'utf8'));
 const measuredSha = fs.readFileSync(refFile, 'utf8').trim().split('\n')[1];
@@ -124,6 +132,8 @@ const applied = fs.existsSync(appliedFile)
     : [];
 const info = {
     tag: catalog.tag,
+    target,
+    build: target,
     upstreamSha: measuredSha,
     manifestName: manifest.name,
     manifestVersion: manifest.version,
@@ -145,7 +155,7 @@ const lines = walk(out)
     .map((name) => `${crypto.createHash('sha256').update(fs.readFileSync(path.join(out, name))).digest('hex')}  ${name}`);
 fs.writeFileSync(path.join(out, 'checksums.sha256'), lines.join('\n') + '\n');
 NODE
-            note "snapshot saved flat to $snapshot"
+            note "snapshot saved to $snapshot"
         }
 
         mkdir -p "$(dirname "$LOG_FILE")"

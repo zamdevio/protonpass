@@ -8,6 +8,11 @@ on:
 jobs:
   reproduce:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [chrome, firefox]
+    name: reproduce (${{ matrix.target }})
     steps:
       - name: Check out this repository
         uses: actions/checkout@v4
@@ -21,15 +26,23 @@ jobs:
         run: corepack enable
 
       - name: Reproduce the validated build from a clean checkout
-        run: bash scripts/patcher.sh run proton-pass@1.45.0 --force --silent
+        run: bash scripts/patcher.sh run proton-pass@1.45.0 --force --silent -t ${{ matrix.target }}
 
       - name: Show build attestation
         run: |
-          cat versions/proton-pass@1.45.0/build-info.json
-          cat versions/proton-pass@1.45.0/checksums.sha256
+          cat "versions/proton-pass@1.45.0/${{ matrix.target }}/build-info.json"
+          cat "versions/proton-pass@1.45.0/${{ matrix.target }}/checksums.sha256"
 
       - name: Upload reproduced extension
         uses: actions/upload-artifact@v4
         with:
-          name: protonpass-fork-1.45.0
-          path: versions/proton-pass@1.45.0/
+          name: protonpass-fork-1.45.0-${{ matrix.target }}
+          path: versions/proton-pass@1.45.0/${{ matrix.target }}/
+
+  # Safari stays on hold: it needs macOS 13+, a native Xcode wrapper and a Mac
+  # test machine. Flip the guard when that target is actually worked on.
+  safari:
+    if: false
+    runs-on: macos-14
+    steps:
+      - run: echo "Safari is unverified and unsupported for now."

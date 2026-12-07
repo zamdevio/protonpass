@@ -23,6 +23,12 @@ if [[ -f "$CONF_FILE" ]]; then
     source "$CONF_FILE"
 fi
 PROTON_MAX_REF="${PROTON_MAX_REF:-proton-pass@1.45.0}"
+BUILD_TARGET="${BUILD_TARGET:-chrome}"
+case "$BUILD_TARGET" in
+    chrome|firefox|safari) ;;
+    *) die "unsupported BUILD_TARGET '$BUILD_TARGET' (chrome, firefox or safari)" ;;
+esac
+export BUILD_TARGET
 
 # --- Tool discovery -------------------------------------------------------
 
@@ -164,20 +170,22 @@ NODE
 # the reviewed hashes, not merely patches that happened to apply.
 verify_source() {
     local tag="${1:-}"
+    local target="${2:-$BUILD_TARGET}"
     local file
     file="$(catalog_file "$tag")"
     [[ -f "$file" ]] || die "no catalog entry for '$tag'"
-    node_run - "$file" "$UP_DIR" <<'NODE'
+    node_run - "$file" "$UP_DIR" "$target" <<'NODE'
 const fs = require('fs');
 const path = require('path');
 const cp = require('child_process');
-const [file, upDir] = process.argv.slice(2);
+const [file, upDir, target] = process.argv.slice(2);
 const catalog = JSON.parse(fs.readFileSync(file, 'utf8'));
 const expected = Object.keys(catalog.sourceHashes || {}).sort();
 const tracked = cp
     .execFileSync('git', ['-C', upDir, 'diff', 'HEAD', '--name-only'], { encoding: 'utf8' })
     .trim().split('\n').filter(Boolean);
 const bad = [];
+if (!(catalog.targets || ['chrome']).includes(target)) bad.push(`target not in catalog: ${target}`);
 const untracked = cp
     .execFileSync('git', ['-C', upDir, 'ls-files', '--others', '--exclude-standard'], { encoding: 'utf8' })
     .trim().split('\n').filter(Boolean)
@@ -205,7 +213,7 @@ for (const name of expected) {
 }
 if (bad.length) { console.error('Source verification failed:', bad.join('; ')); process.exitCode = 1; }
 NODE
-    log "source verified for $tag"
+    log "source verified for $tag ($target)"
 }
 
 assert_supported_ref() {

@@ -54,6 +54,6 @@ The worker owns every account operation. Clients only send a message and render 
 
 ## Limits
 
-- Chrome builds only. Firefox and Safari keep the stock UI.
+- The switcher is enabled through `canSwitchAccounts` (`chrome` and `firefox`); Safari keeps the stock UI.
 - Extension settings and the lock mode are part of upstream's per-session teardown, so they follow the active account.
 - An account whose server session was revoked elsewhere can't be resumed. Remove it with its red sign-out icon, then add it again.
