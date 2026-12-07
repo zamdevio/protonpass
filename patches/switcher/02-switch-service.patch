@@ -1,5 +1,5 @@
 diff --git a/applications/pass-extension/src/app/worker/services/auth/auth.service.ts b/applications/pass-extension/src/app/worker/services/auth/auth.service.ts
-index ec440110..4fa51b20 100644
+index ec440110..77d0c1b4 100644
 --- a/applications/pass-extension/src/app/worker/services/auth/auth.service.ts
 +++ b/applications/pass-extension/src/app/worker/services/auth/auth.service.ts
 @@ -1,11 +1,15 @@
@@ -94,7 +94,17 @@ index ec440110..4fa51b20 100644
      /** Wraps `bootIntent` dispatch with an auto-resume reset: any
       * successful boot invalidates the pending retry alarm. */
      const boot = withContext<(payload: Parameters<typeof bootIntent>[0]) => void>((ctx, payload) => {
-@@ -165,7 +206,9 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -133,6 +174,9 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+         onLoginComplete: withContext(async (ctx, _) => {
+             if (ctx.getState().booted) ctx.setStatus(AppStatus.READY);
+             else ctx.setStatus(AppStatus.AUTHORIZED);
++            /** A switch reuses the login path; drop the previous account's
++             * cached vault data before booting the new one. */
++            if (switching) ctx.service.store.dispatch(stateDestroy());
+             boot({ offline: false });
+ 
+             const session = authStore.getSession();
+@@ -165,7 +209,9 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
  
              void ctx.service.settings.clear();
              void ctx.service.storage.session.clear();
@@ -105,7 +115,7 @@ index ec440110..4fa51b20 100644
              void fileStorage.clearAll();
              void alarms.clearAutoLock();
              void alarms.clearAutoResume();
-@@ -176,9 +219,19 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -176,9 +222,19 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
          }),
  
          onForkConsumeStart: async () => {
@@ -128,7 +138,7 @@ index ec440110..4fa51b20 100644
          },
  
          onForkReauth: withContext(async (ctx, data, state, blob) => {
-@@ -209,6 +262,7 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -209,6 +265,7 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
  
          onSessionInvalid: withContext(async (ctx, error, _data) => {
              if (error instanceof InvalidPersistentSessionError) {
@@ -136,7 +146,7 @@ index ec440110..4fa51b20 100644
                  authStore.clear();
                  void alarms.resetAutoResume();
                  void ctx.service.storage.local.removeItem('ps');
-@@ -316,6 +370,23 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -316,6 +373,23 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
          }),
  
          onSessionPersist: withContext(async (ctx, encryptedSession) => {
@@ -160,7 +170,7 @@ index ec440110..4fa51b20 100644
              await ctx.service.storage.local.setItem('ps', encryptedSession);
              await ctx.service.storage.session.setItems(authStore.getSession());
          }),
-@@ -369,28 +440,278 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -369,28 +443,299 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
  
          onMissingScope: withContext((ctx) => ctx.setStatus(AppStatus.MISSING_SCOPE)),
  
@@ -193,6 +203,13 @@ index ec440110..4fa51b20 100644
 +                skipRefreshSetSessionForUID = UID;
 +                return;
 +            }
++
++            const raw = await ctx.service.storage.local.getItem('ps');
++            const persistedSession = safeParse(raw);
++            if (!authStore.validPersistedSession(persistedSession) || persistedSession.UserID !== target.UserID) {
++                skipRefreshSetSessionForUID = UID;
++                return;
++            }
  
 -                /* update the persisted session tokens without re-encrypting the
 -                 * session blob as session refresh may happen before a full login
@@ -200,13 +217,6 @@ index ec440110..4fa51b20 100644
 -                persistedSession.AccessToken = AccessToken;
 -                persistedSession.RefreshToken = RefreshToken;
 -                persistedSession.RefreshTime = RefreshTime;
-+            const raw = await ctx.service.storage.local.getItem('ps');
-+            const persistedSession = safeParse(raw);
-+            if (!authStore.validPersistedSession(persistedSession) || persistedSession.UserID !== target.UserID) {
-+                skipRefreshSetSessionForUID = UID;
-+                return;
-+            }
-+
 +            if (accountEpoch !== generation || authStore.getUID() !== UID) {
 +                skipRefreshSetSessionForUID = UID;
 +                return;
@@ -312,6 +322,9 @@ index ec440110..4fa51b20 100644
 +            return false;
 +        }
 +
++        switching = false;
++        authStore.setSession(authStore.getSession());
++
 +        const ok = authStore.getUserID() === userID && !clientErrored(ctx.getState().status);
 +        if (!ok && invalidUserID === userID) {
 +            /** The account was revoked elsewhere: drop its dead blob so the
@@ -332,10 +345,14 @@ index ec440110..4fa51b20 100644
 +            const wasSwitching = switching;
 +            const epoch = ++accountEpoch;
 +            switching = true;
++            let succeeded = false;
 +            try {
 +                void epoch;
 +                const previous = authStore.getUserID();
-+                if (previous === userID) return true;
++                if (previous === userID) {
++                    succeeded = true;
++                    return true;
++                }
 +                if (!(await multiSessions.get(userID))) return false;
 +
 +                await parkActiveAccount();
@@ -344,19 +361,26 @@ index ec440110..4fa51b20 100644
 +                     * we were resuming; put this account's blob back as the last word. */
 +                    const targetSession = await multiSessions.get(userID);
 +                    if (targetSession) await getExtensionLocalStorage().setItem('ps', JSON.stringify(targetSession));
++                    switching = false;
 +                    authStore.setSession(authStore.getSession());
++                    succeeded = true;
 +                    return true;
 +                }
 +
 +                /** Never leave the extension half-switched. */
 +                if (previous) {
 +                    await parkActiveAccount();
-+                    if (await resumeAccount(previous)) return true;
++                    if (await resumeAccount(previous)) {
++                        switching = false;
++                        authStore.setSession(authStore.getSession());
++                        succeeded = true;
++                        return true;
++                    }
 +                }
 +            } catch {
 +                // fall through to the signed-out fallback
 +            } finally {
-+                switching = wasSwitching;
++                if (!succeeded) switching = wasSwitching;
 +            }
 +
 +            /** Both accounts failed: drop the dead blob rather than leaving a
@@ -404,12 +428,19 @@ index ec440110..4fa51b20 100644
 +                    switching = false;
 +                    void epoch;
 +                }
++                authStore.setSession(authStore.getSession());
 +
 +                for (const { UserID } of multiSessions.list()) {
-+                    if (await resumeAccount(UserID)) return true;
++                    if (await resumeAccount(UserID)) {
++                        switching = false;
++                        authStore.setSession(authStore.getSession());
++                        return true;
++                    }
 +                }
 +
 +                await ctx.service.storage.local.removeItem('ps');
++                switching = false;
++                authStore.setSession(authStore.getSession());
 +                return true;
 +            })
 +    );
@@ -454,7 +485,17 @@ index ec440110..4fa51b20 100644
      const handleInit = withContext<MessageHandlerCallback<WorkerMessageType.AUTH_INIT>>(async (ctx, { options }) => {
          options.forceLock = await shouldForceLock();
          await ctx.service.auth.init(options);
-@@ -407,11 +728,44 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -398,7 +743,8 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+     });
+ 
+     const handleAccountFork = withContext<MessageHandlerCallback<WorkerMessageType.ACCOUNT_FORK>>(
+-        async ({ service, status }, { payload }, { tab }) => {
++        async (ctx, { payload }, { tab }) => {
++            const { service, status } = ctx;
+             try {
+                 const stateKey = getStateKey(payload.state);
+                 const localState: MaybeNull<string> = await service.storage.session
+@@ -407,11 +753,59 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
  
                  if (!validateExtensionForkPayload(payload)) throw new Error('Invalid `ExtensionForkPayload`');
  
@@ -499,10 +540,43 @@ index ec440110..4fa51b20 100644
 +
 +                addingAccount = false;
 +
++                /** `consumeFork` suppresses `onLoginComplete`, so a newly added
++                 * account would stay unauthorized until a client re-inited. */
++                if (adding) {
++                    ctx.setStatus(ctx.getState().booted ? AppStatus.READY : AppStatus.AUTHORIZED);
++                    boot({ offline: false });
++
++                    const session = authStore.getSession();
++                    await ctx.service.storage.local.removeItem('forceLock');
++                    await ctx.service.storage.session.setItems(session);
++                    setSentryUID(authStore.getUID());
++
++                    switching = false;
++                    authStore.setSession(authStore.getSession());
++                }
++
                  if (result.reauth) {
                      /** On fork reauth remove the account tab to  avoid `/auth-ext`
                       * onboarding redirection. At this point, the extension may be
-@@ -423,6 +777,8 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -420,9 +814,26 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+                     return getAccountForkResponsePayload(AccountForkResponse.REAUTH);
+                 }
+ 
++                if (adding) {
++                    /** `consumeFork` suppresses `onLoginComplete`, so a newly added
++                     * account would stay unauthorized until a client re-inited. */
++                    ctx.setStatus(ctx.getState().booted ? AppStatus.READY : AppStatus.AUTHORIZED);
++                    boot({ offline: false });
++
++                    const session = authStore.getSession();
++                    await ctx.service.storage.local.removeItem('forceLock');
++                    await ctx.service.storage.session.setItems(session);
++                    setSentryUID(authStore.getUID());
++
++                    switching = false;
++                    authStore.setSession(authStore.getSession());
++                }
++
                  if (clientSessionLocked(status)) await service.storage.session.setItems(authStore.getSession());
                  return getAccountForkResponsePayload(AccountForkResponse.SUCCESS);
              } catch (error: unknown) {
@@ -511,7 +585,7 @@ index ec440110..4fa51b20 100644
                  if (!(error instanceof Error)) throw error;
                  throw getAccountForkResponsePayload(AccountForkResponse.ERROR, error);
              }
-@@ -525,13 +881,20 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -525,13 +936,20 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
          WorkerMessageBroker.registerMessage(WorkerMessageType.ACCOUNT_PROBE, () => true);
          WorkerMessageBroker.registerMessage(WorkerMessageType.ACCOUNT_PROBE_2, handleAccountProbe);
          WorkerMessageBroker.registerMessage(WorkerMessageType.ACCOUNT_FORK, handleAccountFork);

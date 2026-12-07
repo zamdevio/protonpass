@@ -107,6 +107,12 @@ Follow-up fixes for the tenth audit:
 - `switchAccount` re-writes the target account's blob to `ps` after resume, so a refresh that completed during the switch cannot leave `ps` pointing at the old account.
 - `onSessionPersist` uses the same active/known-account guard before writing `ps`.
 
+Follow-up fixes for the eleventh audit:
+
+- `switching` is held for the whole operation and cleared before the final `authStore.setSession`, so the worker now broadcasts the completed account change to open clients. Clients no longer stay on the previous account.
+- `switchAccount`, `resumeAccount`, `signOut` (single and all) and the add-account fork all emit that terminal broadcast.
+- The adversarial audit's suppressed-`AUTH_CHANGED` finding is closed.
+
 The exact adversarial-case list is in the release notes for `fork-1.45.0-r3`.
 
 ## Residual risk
