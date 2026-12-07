@@ -23,7 +23,7 @@ index 04b4e335..b0740646 100644
                  expect(ctx.setBooted).toHaveBeenCalledWith(false);
              });
 diff --git a/applications/pass-extension/src/app/worker/services/auth/auth.service.ts b/applications/pass-extension/src/app/worker/services/auth/auth.service.ts
-index ec440110..547e1701 100644
+index ec440110..cb17eb85 100644
 --- a/applications/pass-extension/src/app/worker/services/auth/auth.service.ts
 +++ b/applications/pass-extension/src/app/worker/services/auth/auth.service.ts
 @@ -1,11 +1,15 @@
@@ -76,7 +76,7 @@ index ec440110..547e1701 100644
  import type { MessageHandlerCallback } from '../../../../lib/message/message-broker';
  import { backgroundMessage } from '../../../../lib/message/send-message';
  import { getMinimalHostPermissions, hasHostPermissions } from '../../../../lib/utils/permissions';
-@@ -79,9 +88,49 @@ export interface ExtensionAuthService extends AuthService {
+@@ -79,9 +88,46 @@ export interface ExtensionAuthService extends AuthService {
  
  const POPUP_REOPEN_FOCUS_TIMEOUT = 2_000;
  
@@ -94,13 +94,10 @@ index ec440110..547e1701 100644
 +    /** A refresh that starts for account A but lands after account B is active
 +     * must not overwrite B's session. The core calls setSession unconditionally
 +     * after onSessionRefresh returns, so this flag makes that call a no-op. */
-+    let skipRefreshSetSessionForUID: string | undefined;
++    const skipRefreshSetSessionForUIDs = new Set<string>();
 +    const originalSetSession = authStore.setSession.bind(authStore);
 +    authStore.setSession = (session) => {
-+        if (skipRefreshSetSessionForUID && session.UID === skipRefreshSetSessionForUID) {
-+            skipRefreshSetSessionForUID = undefined;
-+            return;
-+        }
++        if (session.UID && skipRefreshSetSessionForUIDs.delete(session.UID)) return;
 +        return originalSetSession(session);
 +    };
 +
@@ -126,7 +123,7 @@ index ec440110..547e1701 100644
      /** Wraps `bootIntent` dispatch with an auto-resume reset: any
       * successful boot invalidates the pending retry alarm. */
      const boot = withContext<(payload: Parameters<typeof bootIntent>[0]) => void>((ctx, payload) => {
-@@ -133,6 +182,9 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -133,6 +179,9 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
          onLoginComplete: withContext(async (ctx, _) => {
              if (ctx.getState().booted) ctx.setStatus(AppStatus.READY);
              else ctx.setStatus(AppStatus.AUTHORIZED);
@@ -136,7 +133,7 @@ index ec440110..547e1701 100644
              boot({ offline: false });
  
              const session = authStore.getSession();
-@@ -143,7 +195,7 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -143,7 +192,7 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
              if (BUILD_TARGET === 'safari') void sendSafariMessage({ credentials: intoSafariCredentials(session) });
          }),
  
@@ -145,7 +142,7 @@ index ec440110..547e1701 100644
              /* important to call setStatus before dispatching the
               * the `stateDestroy` action : we might have active
               * clients currently consuming the store data */
-@@ -164,8 +216,10 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -164,8 +213,10 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
              ctx.service.logger.clear().catch(noop);
  
              void ctx.service.settings.clear();
@@ -158,7 +155,7 @@ index ec440110..547e1701 100644
              void fileStorage.clearAll();
              void alarms.clearAutoLock();
              void alarms.clearAutoResume();
-@@ -176,9 +230,26 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -176,9 +227,26 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
          }),
  
          onForkConsumeStart: async () => {
@@ -188,7 +185,7 @@ index ec440110..547e1701 100644
          },
  
          onForkReauth: withContext(async (ctx, data, state, blob) => {
-@@ -209,10 +280,12 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -209,10 +277,12 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
  
          onSessionInvalid: withContext(async (ctx, error, _data) => {
              if (error instanceof InvalidPersistentSessionError) {
@@ -202,14 +199,14 @@ index ec440110..547e1701 100644
              }
  
              throw error;
-@@ -316,7 +389,31 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -316,7 +386,31 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
          }),
  
          onSessionPersist: withContext(async (ctx, encryptedSession) => {
 +            /** Write the registry first: `ps` is the freshest copy and should be
 +             * the last write, so a crash can only leave it ahead of the registry. */
 +            const generation = accountEpoch;
-+            await saveAccount(encryptedSession);
++            await saveAccount(encryptedSession, generation);
 +            /** A refresh/switch may have moved on while we awaited the registry. */
 +            const saved: unknown = safeParse(encryptedSession);
 +            const userID = authStore.validPersistedSession(saved) ? saved.UserID : undefined;
@@ -234,7 +231,7 @@ index ec440110..547e1701 100644
              await ctx.service.storage.session.setItems(authStore.getSession());
          }),
  
-@@ -369,28 +466,365 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -369,28 +463,353 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
  
          onMissingScope: withContext((ctx) => ctx.setStatus(AppStatus.MISSING_SCOPE)),
  
@@ -248,26 +245,26 @@ index ec440110..547e1701 100644
 +            const generation = accountEpoch;
 +            if (switching) {
 +                pendingRefresh.set(UID, { AccessToken, RefreshToken, RefreshTime });
-+                skipRefreshSetSessionForUID = UID;
++                skipRefreshSetSessionForUIDs.add(UID);
 +                return;
 +            }
 +            if (authStore.getUID() !== UID) {
-+                skipRefreshSetSessionForUID = UID;
++                skipRefreshSetSessionForUIDs.add(UID);
 +                return;
 +            }
 +            await multiSessions.hydrate();
 +            const target = multiSessions.list().find(({ UID: sessionUID }) => sessionUID === UID);
 +            if (!target) {
-+                skipRefreshSetSessionForUID = UID;
++                skipRefreshSetSessionForUIDs.add(UID);
 +                return;
 +            }
 +            /** This refresh is legitimate for the active account; allow the core's
 +             * post-callback setSession to proceed unless a switch intervenes. */
-+            skipRefreshSetSessionForUID = undefined;
++            skipRefreshSetSessionForUIDs.delete(UID);
 +
 +            await multiSessions.patch(target.UserID, { AccessToken, RefreshToken, RefreshTime });
 +            if (accountEpoch !== generation || authStore.getUID() !== UID) {
-+                skipRefreshSetSessionForUID = UID;
++                skipRefreshSetSessionForUIDs.add(UID);
 +                return;
 +            }
  
@@ -279,7 +276,7 @@ index ec440110..547e1701 100644
 +            const raw = await ctx.service.storage.local.getItem('ps');
 +            const persistedSession = safeParse(raw);
 +            if (!authStore.validPersistedSession(persistedSession) || persistedSession.UserID !== target.UserID) {
-+                skipRefreshSetSessionForUID = UID;
++                skipRefreshSetSessionForUIDs.add(UID);
 +                return;
 +            }
  
@@ -290,7 +287,7 @@ index ec440110..547e1701 100644
 -                persistedSession.RefreshToken = RefreshToken;
 -                persistedSession.RefreshTime = RefreshTime;
 +            if (accountEpoch !== generation || authStore.getUID() !== UID) {
-+                skipRefreshSetSessionForUID = UID;
++                skipRefreshSetSessionForUIDs.add(UID);
 +                return;
 +            }
  
@@ -306,7 +303,7 @@ index ec440110..547e1701 100644
 +            persistedSession.RefreshTime = RefreshTime;
 +            await ctx.service.storage.local.setItem('ps', JSON.stringify(persistedSession));
 +            if (accountEpoch !== generation || authStore.getUID() !== UID) {
-+                skipRefreshSetSessionForUID = UID;
++                skipRefreshSetSessionForUIDs.add(UID);
 +                /** The switch landed during the ps write: put the active account's blob back. */
 +                const active = authStore.getUserID();
 +                if (active && active !== UID) {
@@ -317,7 +314,7 @@ index ec440110..547e1701 100644
 +            }
 +            await ctx.service.storage.session.setItems({ AccessToken, RefreshToken, RefreshTime });
 +            if (accountEpoch !== generation || authStore.getUID() !== UID) {
-+                skipRefreshSetSessionForUID = UID;
++                skipRefreshSetSessionForUIDs.add(UID);
 +                const active = authStore.getUserID();
 +                if (active && active !== UID) {
 +                    const session = await multiSessions.get(active);
@@ -335,7 +332,7 @@ index ec440110..547e1701 100644
 +        return run;
 +    };
 +
-+    const saveAccount = async (encryptedSession: unknown) => {
++    const saveAccount = async (encryptedSession: unknown, generation: number = accountEpoch) => {
 +        const session = safeParse(encryptedSession);
 +        if (!authStore.validPersistedSession(session)) return;
 +
@@ -344,9 +341,7 @@ index ec440110..547e1701 100644
 +         * the registry still knows about. */
 +        const known = multiSessions.list().some(({ UserID }) => UserID === session.UserID);
 +        if (!known && authStore.getUserID() !== session.UserID) return;
-+        const generation = accountEpoch;
-+        if (accountEpoch !== generation) return;
-+        await multiSessions.put(session);
++        await multiSessions.put(session, () => accountEpoch === generation);
 +        await applyPendingRefresh(session.UserID, session.UID);
 +    };
 +
@@ -403,7 +398,7 @@ index ec440110..547e1701 100644
 +    });
 +
 +    /** Writes a stored account to `ps` and resumes it through the regular boot path. */
-+    const resumeAccount = withContext<(userID: string) => Promise<boolean>>(async (ctx, userID) => {
++    const resumeAccount = withContext<(userID: string, forceLock?: boolean) => Promise<boolean>>(async (ctx, userID, forceLock) => {
 +        let session = await multiSessions.get(userID);
 +        if (!session) return false;
 +        if (session.UID) {
@@ -415,7 +410,7 @@ index ec440110..547e1701 100644
 +        if (session.LocalID !== undefined) inFlightResumes.set(session.LocalID, userID);
 +        invalidUserID = undefined;
 +        try {
-+            await authService.resumeSession(session.LocalID, { retryable: false });
++            await authService.resumeSession(session.LocalID, { retryable: false, ...(forceLock ? { forceLock: true } : {}) });
 +        } catch (error) {
 +            if (session.LocalID !== undefined) inFlightResumes.delete(session.LocalID);
 +            if (getIsSessionInvalid(error)) await multiSessions.remove(userID);
@@ -536,13 +531,6 @@ index ec440110..547e1701 100644
 +                }
 +
 +                const epoch = ++accountEpoch;
-+                const globalLock = {
-+                    mode: authStore.getLockMode(),
-+                    ttl: authStore.getLockTTL(),
-+                    extend: authStore.getLockLastExtendTime(),
-+                    locked: authStore.getLocked(),
-+                    retries: authStore.getUnlockRetryCount(),
-+                };
 +                /** Clear `ps` during logout instead of preserving it: a crash
 +                 * after sign-out must not leave the signed-out session usable. */
 +                switching = false;
@@ -556,12 +544,9 @@ index ec440110..547e1701 100644
 +                originalSetSession(authStore.getSession());
 +
 +                for (const { UserID } of multiSessions.list()) {
-+                    if (await resumeAccount(UserID)) {
-+                        authStore.setLockMode(globalLock.mode);
-+                        authStore.setLockTTL(globalLock.ttl);
-+                        authStore.setLockLastExtendTime(globalLock.extend);
-+                        if (globalLock.locked !== undefined) authStore.setLocked(globalLock.locked);
-+                        authStore.setUnlockRetryCount(globalLock.retries);
++                    /** Like a fresh browser start: the next account keeps its own lock
++                     * and is locked until the user authenticates it. */
++                    if (await resumeAccount(UserID, true)) {
 +                        switching = false;
 +                        originalSetSession(authStore.getSession());
 +                        return true;
@@ -615,7 +600,7 @@ index ec440110..547e1701 100644
      const handleInit = withContext<MessageHandlerCallback<WorkerMessageType.AUTH_INIT>>(async (ctx, { options }) => {
          options.forceLock = await shouldForceLock();
          await ctx.service.auth.init(options);
-@@ -398,20 +832,82 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -398,20 +817,82 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
      });
  
      const handleAccountFork = withContext<MessageHandlerCallback<WorkerMessageType.ACCOUNT_FORK>>(
@@ -702,7 +687,7 @@ index ec440110..547e1701 100644
                  if (result.reauth) {
                      /** On fork reauth remove the account tab to  avoid `/auth-ext`
                       * onboarding redirection. At this point, the extension may be
-@@ -423,6 +919,8 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -423,6 +904,8 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
                  if (clientSessionLocked(status)) await service.storage.session.setItems(authStore.getSession());
                  return getAccountForkResponsePayload(AccountForkResponse.SUCCESS);
              } catch (error: unknown) {
@@ -711,7 +696,7 @@ index ec440110..547e1701 100644
                  if (!(error instanceof Error)) throw error;
                  throw getAccountForkResponsePayload(AccountForkResponse.ERROR, error);
              }
-@@ -525,13 +1023,20 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -525,13 +1008,20 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
          WorkerMessageBroker.registerMessage(WorkerMessageType.ACCOUNT_PROBE, () => true);
          WorkerMessageBroker.registerMessage(WorkerMessageType.ACCOUNT_PROBE_2, handleAccountProbe);
          WorkerMessageBroker.registerMessage(WorkerMessageType.ACCOUNT_FORK, handleAccountFork);

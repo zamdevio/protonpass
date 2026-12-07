@@ -38,7 +38,7 @@ Add-account authorization is **one-shot**, not a time window:
 3. Closing the tab invalidates it via `browser.tabs.onRemoved`. Success, failure, reauth and error all clear the one-shot flag.
 4. Any other fork while signed in still gets upstream's `CONFLICT`.
 
-All account operations — switches, sign-outs and every fork consumption — run through one serialized queue. `switching` is held for the whole operation, so upstream's fire-and-forget local clear preserves `ps` while the next account is being activated.
+All account operations — switches, sign-outs and every fork consumption — run through one serialized queue. `switching` is held while a switch parks and resumes accounts, so the local clear preserves `ps` while the next account is being activated. Sign-out operations deliberately run with `switching` off so `ps` is removed during the logout itself.
 
 Token refresh is bound to the refresh event's UID: a refresh for account A cannot write A's tokens into account B's session, even if a switch completes while the callback is awaiting storage. Persist writes are guarded by the active user ID, so a late write cannot clobber the new account or resurrect a signed-out one.
 
@@ -134,6 +134,13 @@ Follow-up fixes from the handoff review:
 - `verify_source` reports suspicious untracked files instead of crashing.
 
 The shared `useAvailableSessions` filter now compares `UserID` instead of `LocalID`. That package is also used by the web and desktop apps, which are not built here, so this change is unverified outside the extension (see `docs/threats.md`).
+
+Follow-up fixes from the next audit:
+
+- Signing out the active account resumes the next saved account the way a browser start would: it keeps its own lock configuration and is locked until the user authenticates. It no longer inherits the departing account's unlocked state.
+- The suppression of the core's post-refresh `setSession` is tracked per UID, so interleaved refreshes for two accounts cannot clear each other's flag.
+- `verify_source` also fails on assume-unchanged files, skip-worktree files that exist on disk, and ignored files under source directories. It still hashes only the patched files.
+- Registry writes carry an epoch guard that runs when the queued write executes. A persist issued before a sign-out can no longer re-add the signed-out account after the clear.
 
 The exact adversarial-case list for each release is in that release's notes on the [releases page](https://github.com/zamdevio/protonpass/releases).
 

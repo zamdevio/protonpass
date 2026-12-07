@@ -182,6 +182,15 @@ const untracked = cp
     .execFileSync('git', ['-C', upDir, 'ls-files', '--others', '--exclude-standard'], { encoding: 'utf8' })
     .trim().split('\n').filter(Boolean)
     .filter((name) => name !== '.fork-ref' && name !== '.fork-applied');
+const flagged = cp
+    .execFileSync('git', ['-C', upDir, 'ls-files', '-v'], { encoding: 'utf8', maxBuffer: 1 << 28 })
+    .split('\n').filter((line) => /^[a-z] /.test(line) || (line.startsWith('S ') && fs.existsSync(path.join(upDir, line.slice(2)))));
+if (flagged.length) bad.push('assume-unchanged/skip-worktree files: ' + flagged.slice(0, 5).join(', '));
+const ignoredSource = cp
+    .execFileSync('git', ['-C', upDir, 'ls-files', '--others', '-i', '--exclude-standard'], { encoding: 'utf8', maxBuffer: 1 << 28 })
+    .trim().split('\n').filter(Boolean)
+    .filter((name) => /^(applications|packages)\/[^/]+\/(src|lib)\//.test(name) && !name.includes('node_modules'));
+if (ignoredSource.length) bad.push('ignored source files: ' + ignoredSource.slice(0, 5).join(', '));
 const suspiciousUntracked = untracked.filter((name) => /^(applications|packages|patches|src|lib)\//.test(name));
 if (suspiciousUntracked.length) bad.push('untracked source files: ' + suspiciousUntracked.join(','));
 const actual = [...new Set([...tracked, ...untracked])].sort();

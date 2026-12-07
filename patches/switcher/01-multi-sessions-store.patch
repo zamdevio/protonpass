@@ -1,9 +1,9 @@
 diff --git a/packages/pass/lib/auth/multiSessions.spec.ts b/packages/pass/lib/auth/multiSessions.spec.ts
 new file mode 100644
-index 00000000..aed287bd
+index 00000000..aa79bc94
 --- /dev/null
 +++ b/packages/pass/lib/auth/multiSessions.spec.ts
-@@ -0,0 +1,134 @@
+@@ -0,0 +1,149 @@
 +import { LockMode } from './lock/types';
 +import { MULTI_SESSIONS_KEY, createMultiSessionsStore } from './multiSessions';
 +import type { EncryptedAuthSession } from './session';
@@ -137,13 +137,28 @@ index 00000000..aed287bd
 +        await reloaded.hydrate();
 +        expect(reloaded.list()).toEqual([]);
 +    });
++
++    it('skips a queued put whose guard fails when it finally runs', async () => {
++        const storage = createStorage();
++        const store = createMultiSessionsStore(storage);
++        let epoch = 0;
++        await store.put(makeSession('user-a', 'a@example.com'));
++
++        const clearing = store.clear();
++        const staleEpoch = epoch;
++        const late = store.put(makeSession('user-a', 'a@example.com'), () => epoch === staleEpoch);
++        epoch++;
++        await Promise.all([clearing, late]);
++
++        expect(store.list()).toEqual([]);
++    });
 +});
 diff --git a/packages/pass/lib/auth/multiSessions.ts b/packages/pass/lib/auth/multiSessions.ts
 new file mode 100644
-index 00000000..a43b0bdf
+index 00000000..cc4d8255
 --- /dev/null
 +++ b/packages/pass/lib/auth/multiSessions.ts
-@@ -0,0 +1,179 @@
+@@ -0,0 +1,181 @@
 +import type { MaybeNull } from '../../types/utils';
 +import type { StorageInterface } from '../../types/worker/storage';
 +import { isObject } from '../../utils/object/is-object';
@@ -244,13 +259,15 @@ index 00000000..a43b0bdf
 +        list: (): SwitchableSession[] => entries.map(({ metadata }) => metadata),
 +
 +        /** Insert or replace the account's entry (one row per `UserID`). */
-+        put: (session: EncryptedAuthSession): Promise<void> => {
++        put: (session: EncryptedAuthSession, guard?: () => boolean): Promise<void> => {
 +            const putGeneration = ++generation;
 +            return run(async () => {
 +                await hydrateNow();
 +                if (!session.UserID) return;
 +                /** A remove/clear queued ahead of this put must win. */
 +                if (blocked.has('*') || blocked.has(session.UserID) || generation !== putGeneration) return;
++                /** Evaluated when the write actually runs, not when it was queued. */
++                if (guard && !guard()) return;
 +                const entry = { session: JSON.stringify(session), metadata: toMetadata(session) };
 +                const index = entries.findIndex(({ metadata }) => metadata.UserID === session.UserID);
 +                if (index >= 0) entries[index] = entry;

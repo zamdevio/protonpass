@@ -10,11 +10,11 @@
     },
     {
       "file": "01-multi-sessions-store.patch",
-      "sha256": "a663bfe9356e08f8349dfab782d2bb96eafd0a959bb50bacfefae13a43e79940"
+      "sha256": "c2f16387f1acad0d68772c4b9d1765dad2adae84b94fd6e3bf63ae1da92c35d3"
     },
     {
       "file": "02-switch-service.patch",
-      "sha256": "ba9de0955ba8deda34d9ecb345e8e683c44b46fca010ec532909597a9ce74f9e"
+      "sha256": "a2206ec1d771e801304569e0e1554a00b1d29313ad1f4ddc693388dc30100106"
     },
     {
       "file": "03-switch-messages.patch",
@@ -48,7 +48,7 @@
     "applications/pass-extension/src/app/pages/settings/SettingsTabs.tsx": "5805d1d5774f7e952dadf0ba9cd0e99fe2e80617bbe5cfa158aec3cd38b05fa3",
     "applications/pass-extension/src/app/pages/settings/Views/Accounts.tsx": "0e6558754fcbc393be7690a962c9df82d58bd57e71b588353dd4ccc03895f743",
     "applications/pass-extension/src/app/worker/services/auth/auth.service.spec.ts": "30bcb5d681616f1f2ea4300eb35df52b99a52b3e21a9bdcaaefb61721568d579",
-    "applications/pass-extension/src/app/worker/services/auth/auth.service.ts": "f38d05d887a4e00bffa71ed09f6c8af5697024b1753765d1863ee9f3bb7f9fa7",
+    "applications/pass-extension/src/app/worker/services/auth/auth.service.ts": "71c40cd38c79f7110be1271c9fa7b99d21d36a7fa8a45638885494aaf87f8294",
     "applications/pass-extension/src/lib/auth/multi-sessions.ts": "2d19efec1eb775cb8442e32f69f1c992f85c3f3eeccff17939df8f766a12997a",
     "applications/pass-extension/src/lib/components/Extension/ExtensionClient.tsx": "92a70c8aef830f82d9fcdffd14d6395e2ccba3d34d146c9cbe7a5fc5e7f670f6",
     "applications/pass-extension/src/lib/components/Extension/ExtensionCore.tsx": "df5dfa5795a0703f601ee43cde4f149db12c3cef06c22f2a842b9e22df0e32b8",
@@ -58,8 +58,8 @@
     "packages/pass/components/Core/SessionsProvider.tsx": "8791e3161ad16528db6ca8142430075be235a40c028a6e870bd2537156a2f2c6",
     "packages/pass/components/Menu/Dropdown/MenuDropdown.tsx": "2f4d2088bf44f3d978970de10b11ac12d9d00b4557b25ca151ec65c3b50b39ae",
     "packages/pass/components/Menu/Sidebar/MenuUserPanel.tsx": "bafdcc88bb0b83366e801ffc8785739e2e42a3ef3f829407dce13ab4b57247bb",
-    "packages/pass/lib/auth/multiSessions.spec.ts": "60610b70bf6eda5fbbff3fa09987a3f3ff4c5eed1f9554742944519ce75b76f5",
-    "packages/pass/lib/auth/multiSessions.ts": "7d88f783bf5d9f247542343f6b06f0dcbaf9b35208cc6cd46defd02f330f1b54",
+    "packages/pass/lib/auth/multiSessions.spec.ts": "bd478c18d06de0d50200b24f9bd1e7c0838c26e09ad005f39bcd0fa8748292d5",
+    "packages/pass/lib/auth/multiSessions.ts": "5e843b941083ec872716ec7c11ebb1f1d495ee37e67a10f0811729fb4dc45967",
     "packages/pass/package.json": "555180c087d3f006520667d11a88d66b8045bf45ebc45b1227b917c2c186d8a9",
     "packages/pass/types/worker/state.ts": "8187bc85241a15ae77afe6c7e2635709c71f68d8aaed22437591a66355f9d41a"
   }
