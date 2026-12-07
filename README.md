@@ -42,7 +42,7 @@ Proton Pass can switch accounts on web, Android, and iOS — but the browser ext
 Requires **Node.js 26**, **pnpm 12**, **git**, and network access to GitHub and the public npm registry.
 
 ```bash
-git clone <this-repo> protonpass
+git clone https://github.com/zamdevio/protonpass.git
 cd protonpass
 ```
 
