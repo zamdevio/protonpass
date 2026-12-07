@@ -14,7 +14,7 @@
     },
     {
       "file": "02-switch-service.patch",
-      "sha256": "010d51ccf5edffb994c89118dcfde58b5d1b973157201e73a3589df72bf78c36"
+      "sha256": "34ccbafd2e1d8997ec15579ff192c34239f44a7d8108842cff81793170ef483f"
     },
     {
       "file": "03-switch-messages.patch",

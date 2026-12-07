@@ -62,3 +62,27 @@ sha256sum -c checksums.sha256
 ```
 
 The repository publishes patches and the builder, not a redistributed upstream checkout or a signed extension bundle.
+
+## Audit follow-up
+
+The table below records the adversarial cases raised during review and how they are handled.
+
+| Case | Handling |
+| --- | --- |
+| Add account, only the intended flow | The worker builds the fork, records its state and tab ID, and clears the intent as soon as that fork arrives. A fork without a matching intent gets upstream's `CONFLICT`. |
+| Repeated add attempts | A second Add account replaces the pending intent; the first tab's fork no longer matches its state and is rejected. |
+| Cancel login | Closing the fork tab removes the intent and one-shot flag immediately via `browser.tabs.onRemoved`. |
+| Login failure | The fork handler clears the intent and flag in its catch block, and resumes the previously active account. |
+| Account switching | `switchAccount` checks the target exists, parks the active account, then resumes the target; the active UID must match before success. |
+| Refresh-token rotation | `onSessionRefresh` updates the registry before `ps`, and skips the `ps` write if the active account changed while it was awaiting storage. |
+| Overlapping refresh and switch | `onSessionPersist` uses the same active-UID guard, so a late write from the old account can't clobber the new account's `ps`. |
+| Concurrent switches | All account operations run through one serialized queue. |
+| Account removal | Removes the registry entry, revokes that session with its own tokens where possible, and never writes its blob back. A resume that reports an inactive session is treated as removal too. |
+| Browser restart | `ps` and the registry both live in `storage.local`; `ps` is always written last, so the active session is the freshest copy. A worker restart resumes it through the normal upstream path. |
+| Worker terminates mid-switch | The target blob is already in `ps` and the registry; the next init resumes that account rather than a stale one. |
+
+### What is still not proven
+
+- No independent third-party audit or penetration test has been performed.
+- The encrypted blob's key is fetched from Proton using the account's stored tokens, so a full compromise of this extension's context could still reach any parked account. This is the same trust boundary as upstream's active session.
+- Browser-specific edge cases outside Chrome builds are out of scope for v1.

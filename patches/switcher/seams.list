@@ -10,6 +10,9 @@ applications/pass-extension/src/app/worker/services/auth/auth.service.ts	const p
 applications/pass-extension/src/app/worker/services/auth/auth.service.ts	const resumeAccount
 applications/pass-extension/src/app/worker/services/auth/auth.service.ts	const serialize
 applications/pass-extension/src/app/worker/services/auth/auth.service.ts	let addIntent
+applications/pass-extension/src/app/worker/services/auth/auth.service.ts	addTabListener
+applications/pass-extension/src/app/worker/services/auth/auth.service.ts	invalidUserID
+applications/pass-extension/src/app/worker/services/auth/auth.service.ts	authStore.getUserID\(\) !== userID
 applications/pass-extension/src/app/worker/services/auth/auth.service.ts	AUTH_ACCOUNT_ADD, handleAccountAdd
 applications/pass-extension/src/app/worker/services/auth/auth.service.ts	addingAccount = false
 applications/pass-extension/src/types/messages.ts	AUTH_ACCOUNT_ADD

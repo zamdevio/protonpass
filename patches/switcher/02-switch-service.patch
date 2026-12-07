@@ -1,5 +1,5 @@
 diff --git a/applications/pass-extension/src/app/worker/services/auth/auth.service.ts b/applications/pass-extension/src/app/worker/services/auth/auth.service.ts
-index ec440110..f7d7d5d5 100644
+index ec440110..13f46d48 100644
 --- a/applications/pass-extension/src/app/worker/services/auth/auth.service.ts
 +++ b/applications/pass-extension/src/app/worker/services/auth/auth.service.ts
 @@ -1,11 +1,15 @@
@@ -44,7 +44,7 @@ index ec440110..f7d7d5d5 100644
  import type { MessageHandlerCallback } from '../../../../lib/message/message-broker';
  import { backgroundMessage } from '../../../../lib/message/send-message';
  import { getMinimalHostPermissions, hasHostPermissions } from '../../../../lib/utils/permissions';
-@@ -79,9 +87,25 @@ export interface ExtensionAuthService extends AuthService {
+@@ -79,9 +87,27 @@ export interface ExtensionAuthService extends AuthService {
  
  const POPUP_REOPEN_FOCUS_TIMEOUT = 2_000;
  
@@ -63,6 +63,8 @@ index ec440110..f7d7d5d5 100644
 +     * tab created by AUTH_ACCOUNT_ADD. Cleared when that fork is consumed. */
 +    let addIntent: { state: string; tabId?: number; expires: number } | null = null;
 +    let addingAccount = false;
++    let addTabListener: ((tabId: number) => void) | null = null;
++    let invalidUserID: string | undefined;
 +    const ADD_INTENT_TTL = 5 * 60 * 1000;
 +    /** While switching, the local sign-out must keep `ps`: the next account is written there. */
 +    let switching = false;
@@ -70,7 +72,7 @@ index ec440110..f7d7d5d5 100644
      /** Wraps `bootIntent` dispatch with an auto-resume reset: any
       * successful boot invalidates the pending retry alarm. */
      const boot = withContext<(payload: Parameters<typeof bootIntent>[0]) => void>((ctx, payload) => {
-@@ -165,7 +189,9 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -165,7 +191,9 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
  
              void ctx.service.settings.clear();
              void ctx.service.storage.session.clear();
@@ -81,7 +83,7 @@ index ec440110..f7d7d5d5 100644
              void fileStorage.clearAll();
              void alarms.clearAutoLock();
              void alarms.clearAutoResume();
-@@ -176,9 +202,16 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -176,9 +204,16 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
          }),
  
          onForkConsumeStart: async () => {
@@ -101,17 +103,29 @@ index ec440110..f7d7d5d5 100644
          },
  
          onForkReauth: withContext(async (ctx, data, state, blob) => {
-@@ -316,6 +349,9 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -209,6 +244,7 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+ 
+         onSessionInvalid: withContext(async (ctx, error, _data) => {
+             if (error instanceof InvalidPersistentSessionError) {
++                invalidUserID = authStore.getUserID();
+                 authStore.clear();
+                 void alarms.resetAutoResume();
+                 void ctx.service.storage.local.removeItem('ps');
+@@ -316,6 +352,13 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
          }),
  
          onSessionPersist: withContext(async (ctx, encryptedSession) => {
 +            /** Write the registry first: `ps` is the freshest copy and should be
 +             * the last write, so a crash can only leave it ahead of the registry. */
 +            await saveAccount(encryptedSession);
++            /** A refresh/switch may have moved on while we awaited the registry. */
++            const saved: unknown = safeParse(encryptedSession);
++            const userID = authStore.validPersistedSession(saved) ? saved.UserID : undefined;
++            if (userID && authStore.getUserID() !== userID) return;
              await ctx.service.storage.local.setItem('ps', encryptedSession);
              await ctx.service.storage.session.setItems(authStore.getSession());
          }),
-@@ -385,12 +421,158 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -385,12 +428,172 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
                  persistedSession.RefreshToken = RefreshToken;
                  persistedSession.RefreshTime = RefreshTime;
  
@@ -119,6 +133,7 @@ index ec440110..f7d7d5d5 100644
 +                 * a later switch would otherwise use a stale refresh token. */
 +                if (persistedSession.UserID) {
 +                    await multiSessions.patch(persistedSession.UserID, { AccessToken, RefreshToken, RefreshTime });
++                    if (authStore.getUserID() !== persistedSession.UserID) return;
 +                }
                  await ctx.service.storage.local.setItem('ps', JSON.stringify(persistedSession));
                  await ctx.service.storage.session.setItems({ AccessToken, RefreshToken, RefreshTime });
@@ -166,6 +181,7 @@ index ec440110..f7d7d5d5 100644
 +        if (!session) return false;
 +
 +        await ctx.service.storage.local.setItem('ps', JSON.stringify(session));
++        invalidUserID = undefined;
 +        try {
 +            await authService.resumeSession(session.LocalID, { retryable: false });
 +        } catch (error) {
@@ -174,10 +190,11 @@ index ec440110..f7d7d5d5 100644
 +        }
 +
 +        const ok = authStore.getUserID() === userID && !clientErrored(ctx.getState().status);
-+        if (!ok && api.getState().sessionInactive) {
++        if (!ok && (api.getState().sessionInactive || invalidUserID === userID)) {
 +            /** The account was revoked elsewhere: drop its dead blob so the
 +             * switcher doesn't keep offering an account that can never resume. */
 +            await multiSessions.remove(userID);
++            invalidUserID = undefined;
 +            authService.config.onNotification?.({
 +                type: 'warning',
 +                key: 'auth-account-invalid',
@@ -254,8 +271,19 @@ index ec440110..f7d7d5d5 100644
 +            independent: true,
 +        });
 +        // Set only after the tab exists, so the intent can be tied to it.
++        if (addTabListener) browser.tabs.onRemoved.removeListener(addTabListener);
 +        const tab = await browser.tabs.create({ url });
 +        addIntent = { state, tabId: tab?.id, expires: Date.now() + ADD_INTENT_TTL };
++
++        /** Cancelling the login tab invalidates the pending authorization at once. */
++        addTabListener = (tabId) => {
++            if (tab?.id !== tabId || addIntent?.state !== state) return;
++            addIntent = null;
++            addingAccount = false;
++            browser.tabs.onRemoved.removeListener(addTabListener!);
++            addTabListener = null;
++        };
++        browser.tabs.onRemoved.addListener(addTabListener);
 +        return { ok: true };
 +    };
 +
@@ -270,7 +298,7 @@ index ec440110..f7d7d5d5 100644
      const handleInit = withContext<MessageHandlerCallback<WorkerMessageType.AUTH_INIT>>(async (ctx, { options }) => {
          options.forceLock = await shouldForceLock();
          await ctx.service.auth.init(options);
-@@ -407,10 +589,36 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -407,10 +610,40 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
  
                  if (!validateExtensionForkPayload(payload)) throw new Error('Invalid `ExtensionForkPayload`');
  
@@ -285,6 +313,10 @@ index ec440110..f7d7d5d5 100644
 +
 +                const intent = addIntent;
 +                addIntent = null;
++                if (addTabListener) {
++                    browser.tabs.onRemoved.removeListener(addTabListener);
++                    addTabListener = null;
++                }
 +                const adding = Boolean(
 +                    intent &&
 +                    intent.state === payload.state &&
@@ -310,7 +342,7 @@ index ec440110..f7d7d5d5 100644
  
                  if (result.reauth) {
                      /** On fork reauth remove the account tab to  avoid `/auth-ext`
-@@ -423,6 +631,8 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -423,6 +656,8 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
                  if (clientSessionLocked(status)) await service.storage.session.setItems(authStore.getSession());
                  return getAccountForkResponsePayload(AccountForkResponse.SUCCESS);
              } catch (error: unknown) {
@@ -319,7 +351,7 @@ index ec440110..f7d7d5d5 100644
                  if (!(error instanceof Error)) throw error;
                  throw getAccountForkResponsePayload(AccountForkResponse.ERROR, error);
              }
-@@ -525,7 +735,11 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -525,7 +760,11 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
          WorkerMessageBroker.registerMessage(WorkerMessageType.ACCOUNT_PROBE, () => true);
          WorkerMessageBroker.registerMessage(WorkerMessageType.ACCOUNT_PROBE_2, handleAccountProbe);
          WorkerMessageBroker.registerMessage(WorkerMessageType.ACCOUNT_FORK, handleAccountFork);
