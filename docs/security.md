@@ -1,5 +1,7 @@
 # Security
 
+The full threat model is in [threats.md](./threats.md).
+
 ## The guarantee
 
 **The multi-account feature must not weaken the security guarantees of the upstream Proton Pass extension.** It adds one capability — switching between saved sessions — without changing the mechanisms upstream uses to protect those sessions.
