@@ -140,10 +140,10 @@ index 00000000..aed287bd
 +});
 diff --git a/packages/pass/lib/auth/multiSessions.ts b/packages/pass/lib/auth/multiSessions.ts
 new file mode 100644
-index 00000000..bde4fcd2
+index 00000000..a43b0bdf
 --- /dev/null
 +++ b/packages/pass/lib/auth/multiSessions.ts
-@@ -0,0 +1,170 @@
+@@ -0,0 +1,179 @@
 +import type { MaybeNull } from '../../types/utils';
 +import type { StorageInterface } from '../../types/worker/storage';
 +import { isObject } from '../../utils/object/is-object';
@@ -197,6 +197,7 @@ index 00000000..bde4fcd2
 +    let hydrating: Promise<void> | null = null;
 +    let queue: Promise<void> = Promise.resolve();
 +    const blocked = new Set<string>();
++    let generation = 0;
 +
 +    /** Run one task at a time. Every public mutating/reading operation goes
 +     * through this, so a clear can never race an in-flight put/patch/remove. */
@@ -243,24 +244,27 @@ index 00000000..bde4fcd2
 +        list: (): SwitchableSession[] => entries.map(({ metadata }) => metadata),
 +
 +        /** Insert or replace the account's entry (one row per `UserID`). */
-+        put: (session: EncryptedAuthSession): Promise<void> =>
-+            run(async () => {
++        put: (session: EncryptedAuthSession): Promise<void> => {
++            const putGeneration = ++generation;
++            return run(async () => {
 +                await hydrateNow();
 +                if (!session.UserID) return;
 +                /** A remove/clear queued ahead of this put must win. */
-+                if (blocked.has('*') || blocked.has(session.UserID)) return;
++                if (blocked.has('*') || blocked.has(session.UserID) || generation !== putGeneration) return;
 +                const entry = { session: JSON.stringify(session), metadata: toMetadata(session) };
 +                const index = entries.findIndex(({ metadata }) => metadata.UserID === session.UserID);
 +                if (index >= 0) entries[index] = entry;
 +                else entries.push(entry);
 +                await persist();
-+            }),
++            });
++        },
 +
 +        /** Update token fields on a saved session without touching its encrypted blob. */
-+        patch: (userID: string, update: Partial<EncryptedAuthSession>): Promise<void> =>
-+            run(async () => {
++        patch: (userID: string, update: Partial<EncryptedAuthSession>): Promise<void> => {
++            const patchGeneration = ++generation;
++            return run(async () => {
 +                await hydrateNow();
-+                if (blocked.has('*') || blocked.has(userID)) return;
++                if (blocked.has('*') || blocked.has(userID) || generation !== patchGeneration) return;
 +                const entry = entries.find(({ metadata }) => metadata.UserID === userID);
 +                if (!entry) return;
 +                try {
@@ -271,7 +275,8 @@ index 00000000..bde4fcd2
 +                } catch {
 +                    return;
 +                }
-+            }),
++            });
++        },
 +
 +        get: (userID: string): Promise<MaybeNull<EncryptedAuthSession>> =>
 +            run(async () => {
@@ -287,6 +292,7 @@ index 00000000..bde4fcd2
 +            }),
 +
 +        remove: (userID: string): Promise<void> => {
++            const removeGeneration = ++generation;
 +            blocked.add(userID);
 +            return run(async () => {
 +                await hydrateNow();
@@ -296,10 +302,12 @@ index 00000000..bde4fcd2
 +                } finally {
 +                    blocked.delete(userID);
 +                }
++                void removeGeneration;
 +            });
 +        },
 +
 +        clear: (): Promise<void> => {
++            const clearGeneration = ++generation;
 +            blocked.add('*');
 +            return run(async () => {
 +                await hydrateNow();
@@ -310,6 +318,7 @@ index 00000000..bde4fcd2
 +                } finally {
 +                    blocked.delete('*');
 +                }
++                void clearGeneration;
 +            });
 +        },
 +    };
