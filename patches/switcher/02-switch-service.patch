@@ -1,5 +1,5 @@
 diff --git a/applications/pass-extension/src/app/worker/services/auth/auth.service.ts b/applications/pass-extension/src/app/worker/services/auth/auth.service.ts
-index ec440110..79a1f723 100644
+index ec440110..69500a1f 100644
 --- a/applications/pass-extension/src/app/worker/services/auth/auth.service.ts
 +++ b/applications/pass-extension/src/app/worker/services/auth/auth.service.ts
 @@ -1,11 +1,15 @@
@@ -44,7 +44,7 @@ index ec440110..79a1f723 100644
  import type { MessageHandlerCallback } from '../../../../lib/message/message-broker';
  import { backgroundMessage } from '../../../../lib/message/send-message';
  import { getMinimalHostPermissions, hasHostPermissions } from '../../../../lib/utils/permissions';
-@@ -79,9 +87,27 @@ export interface ExtensionAuthService extends AuthService {
+@@ -79,9 +87,40 @@ export interface ExtensionAuthService extends AuthService {
  
  const POPUP_REOPEN_FOCUS_TIMEOUT = 2_000;
  
@@ -59,6 +59,19 @@ index ec440110..79a1f723 100644
  export const createAuthService = (api: Api, authStore: AuthStore) => {
      const alarms = createAuthAlarms();
  
++    /** A refresh that starts for account A but lands after account B is active
++     * must not overwrite B's session. The core calls setSession unconditionally
++     * after onSessionRefresh returns, so this flag makes that call a no-op. */
++    let skipRefreshSetSessionForUID: string | undefined;
++    const originalSetSession = authStore.setSession.bind(authStore);
++    authStore.setSession = (session) => {
++        if (skipRefreshSetSessionForUID && session.UID === skipRefreshSetSessionForUID) {
++            skipRefreshSetSessionForUID = undefined;
++            return;
++        }
++        return originalSetSession(session);
++    };
++
 +    /** One-shot authorization for "Add account": bound to the exact fork state and
 +     * tab created by AUTH_ACCOUNT_ADD. Cleared when that fork is consumed. */
 +    let addIntent: { state: string; tabId?: number; expires: number } | null = null;
@@ -72,7 +85,7 @@ index ec440110..79a1f723 100644
      /** Wraps `bootIntent` dispatch with an auto-resume reset: any
       * successful boot invalidates the pending retry alarm. */
      const boot = withContext<(payload: Parameters<typeof bootIntent>[0]) => void>((ctx, payload) => {
-@@ -165,7 +191,9 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -165,7 +204,9 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
  
              void ctx.service.settings.clear();
              void ctx.service.storage.session.clear();
@@ -83,7 +96,7 @@ index ec440110..79a1f723 100644
              void fileStorage.clearAll();
              void alarms.clearAutoLock();
              void alarms.clearAutoResume();
-@@ -176,9 +204,16 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -176,9 +217,16 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
          }),
  
          onForkConsumeStart: async () => {
@@ -103,7 +116,7 @@ index ec440110..79a1f723 100644
          },
  
          onForkReauth: withContext(async (ctx, data, state, blob) => {
-@@ -209,6 +244,7 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -209,6 +257,7 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
  
          onSessionInvalid: withContext(async (ctx, error, _data) => {
              if (error instanceof InvalidPersistentSessionError) {
@@ -111,7 +124,7 @@ index ec440110..79a1f723 100644
                  authStore.clear();
                  void alarms.resetAutoResume();
                  void ctx.service.storage.local.removeItem('ps');
-@@ -316,6 +352,13 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -316,6 +365,13 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
          }),
  
          onSessionPersist: withContext(async (ctx, encryptedSession) => {
@@ -125,42 +138,66 @@ index ec440110..79a1f723 100644
              await ctx.service.storage.local.setItem('ps', encryptedSession);
              await ctx.service.storage.session.setItems(authStore.getSession());
          }),
-@@ -369,27 +412,240 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -369,28 +425,256 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
  
          onMissingScope: withContext((ctx) => ctx.setStatus(AppStatus.MISSING_SCOPE)),
  
 -        onSessionRefresh: withContext(async (ctx, localID, { AccessToken, RefreshToken, RefreshTime }) => {
 -            const persistedSession = await ctx.service.auth.config.getPersistedSession(localID);
+-
+-            if (persistedSession) {
+-                if (BUILD_TARGET === 'safari') {
+-                    const refreshCredentials = { AccessToken, RefreshToken, RefreshTime };
+-                    void sendSafariMessage({ refreshCredentials });
+-                }
 +        onSessionRefresh: withContext(async (ctx, localID, data) => {
 +            const { UID, AccessToken, RefreshToken, RefreshTime } = data;
 +            /** Upstream already checked the event UID against the live auth store before
 +             * calling us. Re-check it after every await and never re-read ps without
 +             * proving it still belongs to that UID. */
-+            if (switching || authStore.getUID() !== UID) return;
++            if (switching || authStore.getUID() !== UID) {
++                skipRefreshSetSessionForUID = UID;
++                return;
++            }
 +            const target = multiSessions.list().find(({ UID: sessionUID }) => sessionUID === UID);
-+            if (!target) return;
-+
++            if (!target) {
++                skipRefreshSetSessionForUID = UID;
++                return;
++            }
+ 
+-                /* update the persisted session tokens without re-encrypting the
+-                 * session blob as session refresh may happen before a full login
+-                 * with a partially hydrated authentication store. */
+-                persistedSession.AccessToken = AccessToken;
+-                persistedSession.RefreshToken = RefreshToken;
+-                persistedSession.RefreshTime = RefreshTime;
 +            await multiSessions.patch(target.UserID, { AccessToken, RefreshToken, RefreshTime });
-+            if (authStore.getUID() !== UID) return;
-+
++            if (authStore.getUID() !== UID) {
++                skipRefreshSetSessionForUID = UID;
++                return;
++            }
+ 
+-                await ctx.service.storage.local.setItem('ps', JSON.stringify(persistedSession));
+-                await ctx.service.storage.session.setItems({ AccessToken, RefreshToken, RefreshTime });
 +            const raw = await ctx.service.storage.local.getItem('ps');
 +            const persistedSession = safeParse(raw);
-+            if (!authStore.validPersistedSession(persistedSession)) return;
-+            if (persistedSession.UserID !== target.UserID) return;
++            if (!authStore.validPersistedSession(persistedSession)) {
++                skipRefreshSetSessionForUID = UID;
++                return;
++            }
++            if (persistedSession.UserID !== target.UserID) {
++                skipRefreshSetSessionForUID = UID;
++                return;
+             }
 +
 +            persistedSession.AccessToken = AccessToken;
 +            persistedSession.RefreshToken = RefreshToken;
 +            persistedSession.RefreshTime = RefreshTime;
 +            await ctx.service.storage.local.setItem('ps', JSON.stringify(persistedSession));
 +            await ctx.service.storage.session.setItems({ AccessToken, RefreshToken, RefreshTime });
-+        }),
-+    }) as ExtensionAuthService;
+         }),
+     }) as ExtensionAuthService;
  
--            if (persistedSession) {
--                if (BUILD_TARGET === 'safari') {
--                    const refreshCredentials = { AccessToken, RefreshToken, RefreshTime };
--                    void sendSafariMessage({ refreshCredentials });
--                }
 +    /** Account operations run one at a time so rapid clicks can't interleave. */
 +    let accountQueue: Promise<unknown> = Promise.resolve();
 +    const serialize = <T>(task: () => Promise<T>): Promise<T> => {
@@ -226,13 +263,7 @@ index ec440110..79a1f723 100644
 +            switching = wasSwitching;
 +        }
 +    });
- 
--                /* update the persisted session tokens without re-encrypting the
--                 * session blob as session refresh may happen before a full login
--                 * with a partially hydrated authentication store. */
--                persistedSession.AccessToken = AccessToken;
--                persistedSession.RefreshToken = RefreshToken;
--                persistedSession.RefreshTime = RefreshTime;
++
 +    /** Writes a stored account to `ps` and resumes it through the regular boot path. */
 +    const resumeAccount = withContext<(userID: string) => Promise<boolean>>(async (ctx, userID) => {
 +        const session = await multiSessions.get(userID);
@@ -261,9 +292,7 @@ index ec440110..79a1f723 100644
 +        }
 +        return ok;
 +    });
- 
--                await ctx.service.storage.local.setItem('ps', JSON.stringify(persistedSession));
--                await ctx.service.storage.session.setItems({ AccessToken, RefreshToken, RefreshTime });
++
 +    const switchAccount = (userID: string) =>
 +        serialize(async () => {
 +            const wasSwitching = switching;
@@ -288,9 +317,7 @@ index ec440110..79a1f723 100644
 +                // fall through to the signed-out fallback
 +            } finally {
 +                switching = wasSwitching;
-             }
--        }),
--    }) as ExtensionAuthService;
++            }
 +
 +            /** Both accounts failed: drop the dead blob rather than leaving a
 +             * persisted session that can only fail again on the next launch. */
@@ -380,10 +407,11 @@ index ec440110..79a1f723 100644
 +        await multiSessions.hydrate();
 +        return { sessions: multiSessions.list() };
 +    };
- 
++
      const handleInit = withContext<MessageHandlerCallback<WorkerMessageType.AUTH_INIT>>(async (ctx, { options }) => {
          options.forceLock = await shouldForceLock();
-@@ -407,11 +663,44 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+         await ctx.service.auth.init(options);
+@@ -407,11 +691,44 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
  
                  if (!validateExtensionForkPayload(payload)) throw new Error('Invalid `ExtensionForkPayload`');
  
@@ -431,7 +459,7 @@ index ec440110..79a1f723 100644
                  if (result.reauth) {
                      /** On fork reauth remove the account tab to  avoid `/auth-ext`
                       * onboarding redirection. At this point, the extension may be
-@@ -423,6 +712,8 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -423,6 +740,8 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
                  if (clientSessionLocked(status)) await service.storage.session.setItems(authStore.getSession());
                  return getAccountForkResponsePayload(AccountForkResponse.SUCCESS);
              } catch (error: unknown) {
@@ -440,7 +468,7 @@ index ec440110..79a1f723 100644
                  if (!(error instanceof Error)) throw error;
                  throw getAccountForkResponsePayload(AccountForkResponse.ERROR, error);
              }
-@@ -525,13 +816,20 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -525,13 +844,20 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
          WorkerMessageBroker.registerMessage(WorkerMessageType.ACCOUNT_PROBE, () => true);
          WorkerMessageBroker.registerMessage(WorkerMessageType.ACCOUNT_PROBE_2, handleAccountProbe);
          WorkerMessageBroker.registerMessage(WorkerMessageType.ACCOUNT_FORK, handleAccountFork);

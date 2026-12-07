@@ -74,6 +74,11 @@ Follow-up fixes for the third audit:
 - `onLogoutComplete` now awaits `storage.local.clear()`, reducing the window in which a late persist can resurrect a signed-out account.
 - The clear path still preserves `switch:sessions` and `ps` while switching, so the next account can be written without racing the teardown.
 
+Follow-up fixes for the fourth audit:
+
+- `onSessionRefresh` no longer trusts a post-await `ps` read: it binds to the refresh event UID, patches the registry only after the UID is still active, and sets a one-shot `skipRefreshSetSessionForUID` flag so the core cannot write a stale refresh result into another account's session.
+- `onSessionPersist` uses the same active/known-account guard before writing `ps`.
+
 The exact adversarial-case list is in the release notes for `fork-1.45.0-r3`.
 
 ## Residual risk
