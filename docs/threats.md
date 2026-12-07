@@ -39,22 +39,34 @@ Out of scope:
 
 | Category | Threat | Control in this fork | Status |
 | --- | --- | --- | --- |
-| Session isolation | One account's tokens leak into another account's session | `authStore` is cleared before every switch; `onSessionRefresh` and `onSessionPersist` are UID/account-epoch guarded; `setSession` only writes truthy fields | Implemented, audited, residual races fixed through r18 |
-| Session isolation | A signed-out account is restored | `clear()`/`remove()` are serialized; `blocked` prevents in-flight writes; `onLogoutComplete` preserves only what switching needs | Implemented and regression-tested |
+| Session isolation | One account's tokens leak into another account's session | `authStore` is cleared before every switch; `onSessionRefresh` and `onSessionPersist` are UID/account-epoch guarded; `setSession` only writes truthy fields | Implemented; audited through r18 |
+| Session isolation | A signed-out account is restored | `clear()`/`remove()` are serialized; `blocked` prevents in-flight writes; `onLogoutComplete` preserves only what switching needs | Implemented; audited through r18 |
 | Authentication boundary | A second account is added without authorization | `AUTH_ACCOUNT_ADD` creates a one-shot intent bound to fork state, tab ID and a five-minute expiry; `onForkConsumeStart` only relaxes `CONFLICT` for that exact intent | Implemented; selector binding is a documented residual risk |
-| Authentication boundary | Reuse of an add intent | Intent is nulled before consumption; cancel, failure, reauth and error all clear it | Implemented |
-| Token lifecycle | Rotated refresh tokens are lost for parked accounts | `onSessionRefresh` patches the registry before writing `ps`; both writes are guarded by UID and account epoch | Implemented |
-| Token lifecycle | A revoked account remains usable | Failed resume with an invalid session removes the entry and notifies; `signOutAccount` revokes with that account's own tokens | Implemented |
-| Session lifecycle | Interrupted switch leaves half-switched state | Operations are serialized; `switchAccount` rolls back to the previous account; both accounts' blobs are restored on failure | Implemented |
-| Worker restart | In-memory state is lost | Registry and active `ps` live in `storage.local`; `hydrate()` and `sync()` run on init | Implemented |
-| UI state | Cached vault data survives an account switch | Worker reboots its store on a switch; `AUTH_CHANGED` re-initializes clients on a real UID change | Implemented |
-| UI state | UI acts on a session the worker has not activated | The switcher only calls worker messages; worker validates the target before activating | Implemented |
-| Storage safety | Saved accounts are lost or duplicated | Registry is keyed by `UserID`; duplicate entries collapse on load; persist writes are serialized | Implemented and tested |
-| Manifest and permissions | New permissions or capabilities are introduced | No patch touches `manifest.json`, permissions, CSP or `externally_connectable` | Implemented |
-| Crypto boundaries | Weaker encryption or key reuse | No change to `sessionBlobCryptoHelper`, `digestSession` or lock adapters; entries reuse upstream's envelope | Implemented |
+| Authentication boundary | Reuse of an add intent | Intent is nulled before consumption; cancel, failure, reauth and error all clear it | Implemented; audited through r18 |
+| Token lifecycle | Rotated refresh tokens are lost for parked accounts | `onSessionRefresh` patches the registry before writing `ps`; both writes are guarded by UID and account epoch | Implemented; audited through r18 |
+| Token lifecycle | A revoked account remains usable | Failed resume with an invalid session removes the entry and notifies; `signOutAccount` revokes with that account's own tokens | Implemented; audited through r18 |
+| Session lifecycle | Interrupted switch leaves half-switched state | Operations are serialized; `switchAccount` rolls back to the previous account; both accounts' blobs are restored on failure | Implemented; audited through r18 |
+| Worker restart | In-memory state is lost | Registry and active `ps` live in `storage.local`; `hydrate()` and `sync()` run on init | Implemented; audited through r18 |
+| UI state integrity | Cached vault data survives an account switch | Worker reboots its store on a switch; `AUTH_CHANGED` re-initializes clients on a real UID change | Implemented; audited through r18 |
+| UI state integrity | UI acts on a session the worker has not activated | The switcher only calls worker messages; worker validates the target before activating | Implemented; audited through r18 |
+| Storage safety | Saved accounts are lost or duplicated | Registry is keyed by `UserID`; duplicate entries collapse on load; persist writes are serialized | Implemented; audited through r18 |
+| Manifest and permissions | New permissions or capabilities are introduced | No patch touches `manifest.json`, permissions, CSP or `externally_connectable` | Verified by seam anchors and build |
+| Crypto boundaries | Weaker encryption or key reuse | No change to `sessionBlobCryptoHelper`, `digestSession` or lock adapters; entries reuse upstream's envelope | Implemented; unchanged upstream |
 | Supply chain | Unreviewed source is built or attested | Catalog pins upstream commit and patch hashes; source tree is hash-checked; CI reproduces from a clean checkout | Implemented; ignored-path attestation is a residual gap |
 | Supply chain | Upstream drift silently ships | `git apply --3way` and semantic anchors fail the build before it starts | Implemented |
+| Switch logic safety | ForkType switch activated correctly | Worker creates the fork with `ForkType.LOGIN` plus a `switch` marker | Implemented; audited through r18 |
+| Switch logic safety | Auth switch service wired correctly | `createAuthSwitchService` is instantiated and bound to the registry | Implemented; audited through r18 |
+| Switch logic safety | Sessions provider correctness | `SessionsProvider` is mounted in `ExtensionCore` and fed from `AUTH_SESSIONS` | Implemented; audited through r18 |
+| Switch logic safety | No unintended side effects | Account operations are serialized and roll back on failure | Implemented; audited through r18 |
+| Switch logic safety | Correct current account pointer | `authStore` and `ps` are updated together on switch | Implemented; audited through r18 |
+| Switch logic safety | No stale session pointer | `getPersistedSession`, `onSessionRefresh` and `onSessionPersist` are UID/account-epoch guarded | Implemented; audited through r18 |
+| Passkey coexistence | Correct WebAuthn routing | Not modified; relies on upstream per-session routing | Unchanged upstream behavior |
+| Passkey coexistence | Correct RP ID mapping | Not modified; relies on upstream | Unchanged upstream behavior |
+| Passkey coexistence | No shared passkey store | Not modified; relies on upstream | Unchanged upstream behavior |
+| Passkey coexistence | No passkey overwrite across accounts | Not modified; relies on upstream | Unchanged upstream behavior |
+| Passkey coexistence | No passkey autofill bleed-through | Not modified; relies on upstream | Unchanged upstream behavior |
 
+## Assumptions
 ## Assumptions
 
 - The browser profile and extension storage are protected by the operating system and browser.
