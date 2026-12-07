@@ -33,3 +33,5 @@ applications/pass-extension/src/app/worker/services/auth/auth.service.ts	authSto
 packages/pass/lib/auth/multiSessions.ts	hydrating = \(async
 applications/pass-extension/src/app/worker/services/auth/auth.service.ts	revokeStoredSessions
 applications/pass-extension/src/app/worker/services/auth/auth.service.ts	authStore.getUID\(\) !== UID
+packages/pass/lib/auth/multiSessions.ts	if \(hydrating\) await hydrating
+packages/pass/lib/auth/multiSessions.spec.ts	clears even when a hydrate

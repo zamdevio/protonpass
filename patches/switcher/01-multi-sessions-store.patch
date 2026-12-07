@@ -1,9 +1,9 @@
 diff --git a/packages/pass/lib/auth/multiSessions.spec.ts b/packages/pass/lib/auth/multiSessions.spec.ts
 new file mode 100644
-index 00000000..f1541b7c
+index 00000000..aed287bd
 --- /dev/null
 +++ b/packages/pass/lib/auth/multiSessions.spec.ts
-@@ -0,0 +1,114 @@
+@@ -0,0 +1,134 @@
 +import { LockMode } from './lock/types';
 +import { MULTI_SESSIONS_KEY, createMultiSessionsStore } from './multiSessions';
 +import type { EncryptedAuthSession } from './session';
@@ -103,6 +103,26 @@ index 00000000..f1541b7c
 +        });
 +    });
 +
++    it('clears even when a hydrate is still waiting on storage', async () => {
++        let resolveRead: ((value: string) => void) | undefined;
++        const deferredStorage = {
++            getItem: () => new Promise<string>((resolve) => { resolveRead = resolve; }),
++            setItem: async () => undefined,
++        };
++        const deferredStore = createMultiSessionsStore(deferredStorage);
++        const staleEntry = {
++            session: '{}',
++            metadata: { UserID: 'user-a', UID: 'uid-a', LocalID: 1, lastUsedAt: 1, PrimaryEmail: 'a@example.com', DisplayName: 'A' },
++        };
++        const hydratePromise = deferredStore.hydrate();
++        setTimeout(() => resolveRead!(JSON.stringify({ version: 1, entries: [staleEntry] })), 0);
++
++        await deferredStore.clear();
++        await hydratePromise;
++
++        expect(deferredStore.list()).toEqual([]);
++    });
++
 +    it('removes a single account or clears all of them', async () => {
 +        const storage = createStorage();
 +        const store = createMultiSessionsStore(storage);
@@ -120,10 +140,10 @@ index 00000000..f1541b7c
 +});
 diff --git a/packages/pass/lib/auth/multiSessions.ts b/packages/pass/lib/auth/multiSessions.ts
 new file mode 100644
-index 00000000..6531f5de
+index 00000000..5c4cafd1
 --- /dev/null
 +++ b/packages/pass/lib/auth/multiSessions.ts
-@@ -0,0 +1,135 @@
+@@ -0,0 +1,138 @@
 +import type { MaybeNull } from '../../types/utils';
 +import type { StorageInterface } from '../../types/worker/storage';
 +import { isObject } from '../../utils/object/is-object';
@@ -253,6 +273,9 @@ index 00000000..6531f5de
 +        },
 +
 +        clear: async (): Promise<void> => {
++            /** A hydrate started before this clear may still be waiting on storage.
++             * Await it before emptying, otherwise it can overwrite the result. */
++            if (hydrating) await hydrating.catch(() => undefined);
 +            entries = [];
 +            hydrated = true;
 +            await persist();

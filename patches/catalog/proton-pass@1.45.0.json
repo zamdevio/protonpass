@@ -10,7 +10,7 @@
     },
     {
       "file": "01-multi-sessions-store.patch",
-      "sha256": "e8b41aa8a53d053e7d8699cf28abd43ad57f2fad56b627b2486bcf4d2d74c3e7"
+      "sha256": "6d6f4ff480cd09192057932e1556d616171a96cd4d6dcda49d85d96e644a11b2"
     },
     {
       "file": "02-switch-service.patch",
@@ -56,8 +56,8 @@
     "packages/pass/components/Core/SessionsProvider.tsx": "8791e3161ad16528db6ca8142430075be235a40c028a6e870bd2537156a2f2c6",
     "packages/pass/components/Menu/Dropdown/MenuDropdown.tsx": "2f4d2088bf44f3d978970de10b11ac12d9d00b4557b25ca151ec65c3b50b39ae",
     "packages/pass/components/Menu/Sidebar/MenuUserPanel.tsx": "bafdcc88bb0b83366e801ffc8785739e2e42a3ef3f829407dce13ab4b57247bb",
-    "packages/pass/lib/auth/multiSessions.spec.ts": "3ff55f22224570e92c36da67f21a500ce840f2cfecdd9b9b2025b87721e62eb9",
-    "packages/pass/lib/auth/multiSessions.ts": "99ff30e824d7c471a3e4db184f00c2a5213e277b4b89a3fd0c333d5cface24da",
+    "packages/pass/lib/auth/multiSessions.spec.ts": "60610b70bf6eda5fbbff3fa09987a3f3ff4c5eed1f9554742944519ce75b76f5",
+    "packages/pass/lib/auth/multiSessions.ts": "5020f5daf93783f72b00ab1e96a212ff4fc2c788dabb1bd90adaf15ba4d13268",
     "packages/pass/package.json": "555180c087d3f006520667d11a88d66b8045bf45ebc45b1227b917c2c186d8a9",
     "packages/pass/types/worker/state.ts": "8187bc85241a15ae77afe6c7e2635709c71f68d8aaed22437591a66355f9d41a"
   }

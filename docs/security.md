@@ -59,6 +59,8 @@ Three independent read-only audits were run against authentication, lifecycle/co
 
 Follow-up fixes for the second audit:
 
+- `clear()` now awaits an in-flight `hydrate()` before emptying the registry, so a stale snapshot cannot resurrect signed-out accounts. A regression test covers the race.
+
 - Cancelled login tabs now invalidate the pending authorization immediately.
 - Account removal no longer leaves `ps` pointing at the removed account.
 - `clear()` waits for an in-flight `hydrate()` before emptying the registry, so a stale snapshot cannot resurrect removed accounts.
