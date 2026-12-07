@@ -25,9 +25,7 @@
 
 ---
 
-**Keywords:** Proton Pass multiple accounts, Proton Pass account switcher, Proton Pass browser extension multi-account, switch between Proton Pass accounts without signing out.
-
-Proton Pass can switch accounts on web, Android, and iOS — but the browser extension still signs you out first. The capability is already in the upstream source (`ForkType.SWITCH`, `createAuthSwitchService`, `SessionsProvider`) and simply never wired up. This fork wires it, stores each account's session separately, and keeps one global lock policy.
+Proton Pass can switch accounts on web, Android, and iOS — but the browser extension still signs you out first. Upstream left the capability unfinished. This fork implements switching in the worker and popup, stores each account's session separately, and keeps one global lock policy.
 
 | Guarantee | How |
 | --- | --- |
@@ -35,7 +33,8 @@ Proton Pass can switch accounts on web, Android, and iOS — but the browser ext
 | **No full git needed** | `--depth=1 --filter=blob:none --sparse`, 1 tag, one app cone |
 | **Disposable checkout** | `up/` can be deleted; patches and scripts live outside it |
 | **Drift fails loudly** | `git apply --3way` + semantic anchor grep before any build |
-| **Version gate** | `config/fork.conf` caps the newest auto-picked patchable release |
+| **Version gate** | `config/fork.conf` caps the newest validated release; support itself comes from the catalog |
+| **Security guarantee** | Multi-account support does not weaken upstream's session, fork, storage or manifest protections — see [docs/security.md](./docs/security.md) |
 | **Smoke before snapshot** | verify → unit tests → production build → manifest assertions |
 
 ## Install
@@ -82,7 +81,7 @@ Load `up/applications/pass-extension/dist` unpacked, or point your existing exte
 | `scripts/` | `patcher.sh` CLI plus setup, install, patch, verify, smoke, revert; shared helpers in `lib/` |
 | `patches/switcher/` | Numbered, one-concern patches + `seams.list` semantic anchors |
 | `patches/catalog/` | Per-tag JSON pinning upstream SHA and every patch hash |
-| `config/fork.conf` | `PROTON_MAX_REF` and supported-ref allowlist |
+| `config/fork.conf` | `PROTON_MAX_REF`, the newest validated release |
 | `up/` | Disposable shallow checkout of `ProtonMail/WebClients` |
 | `versions/<tag>/` | Flat built extension + `build-info.json` for instant rollback |
 | `docs/` | Overview, seams, setup, scripts, security, decisions, troubleshooting, and the origin story (`dual-instance.md`) |
@@ -116,7 +115,7 @@ Applied in order by `scripts/apply.sh`:
 
 Full evidence, exact anchors and design notes are in [`docs/seams.md`](./docs/seams.md).
 
-Read [`docs/security.md`](./docs/security.md) before using saved accounts with important vaults.
+Read [`docs/security.md`](./docs/security.md) for the security guarantee and residual risks, and [`SECURITY.md`](./SECURITY.md) to report a vulnerability.
 
 Why this repository exists, and what it replaces, is in [`docs/dual-instance.md`](./docs/dual-instance.md).
 

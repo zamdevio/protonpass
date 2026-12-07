@@ -21,4 +21,4 @@ Proton Pass browser extension source published by Proton AG in
 
 Full background on why the repository exists: [`docs/dual-instance.md`](./docs/dual-instance.md).
 
-Session storage and the add-account authorization are explained in [`docs/security.md`](./docs/security.md).
+The security guarantee, evidence and residual risks are in [`docs/security.md`](./docs/security.md). Vulnerabilities can be reported as described in [`SECURITY.md`](./SECURITY.md).

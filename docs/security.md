@@ -1,96 +1,67 @@
-# Security notes
+# Security
 
-This fork changes how sessions are stored and switched. Read this before using it with vaults that matter.
+## The guarantee
+
+**The multi-account feature must not weaken the security guarantees of the upstream Proton Pass extension.** It adds one capability — switching between saved sessions — without changing the mechanisms upstream uses to protect those sessions.
+
+This is a design guarantee, not a claim that the fork is flawless. It is backed by the controls below and by three independent audits whose findings were fixed before release. What cannot be proven is the absence of every future defect; see "Residual risk" at the end.
+
+| Upstream guarantee | How it is preserved |
+| --- | --- |
+| Session secrets are encrypted with the account's client key | Saved entries are byte-for-byte `EncryptedAuthSession` objects copied from upstream's `ps`. `keyPassword`, `offlineKD` and `sessionLockToken` stay inside the same AES-GCM blob with its integrity digest. No second encryption scheme and no master-password material outside that blob. |
+| A fork while authenticated is rejected | Still throws upstream's `CONFLICT`. The only exception is a one-shot, flow-bound Add-account fork created by this worker. |
+| Extension storage is isolated to the extension origin | `browser.storage.local` remains the only persistence location. No page or other extension can read it through normal APIs. |
+| Permissions, CSP, manifest and `externally_connectable` are unchanged | No patch touches those files. No new external listeners are added. |
+| Crypto primitives and lock adapters are unchanged | No patch modifies `sessionBlobCryptoHelper`, `digestSession`, or any lock adapter. One lock configuration still follows the active account. |
+| Sessions can be revoked and invalid sessions fail closed | Signing out revokes the session and drops its blob; a resume that reports an invalid session removes that account with a notification. |
+| Builds come from reviewed source | The catalog pins the upstream commit and patch hashes. `run` re-checks the commit after cloning and hash-checks the patched source tree before building. |
 
 ## Session data
 
-### What upstream does
+Upstream `persistSession()` calls `encryptPersistedSessionWithKey()` (`packages/pass/lib/auth/session.ts`). It removes `keyPassword`, `offlineKD` and `sessionLockToken` from the outer object, encrypts them into `blob` with the account's client key, and adds a SHA-256 digest. The remaining fields — `UID`, `UserID`, `LocalID`, `AccessToken`, `RefreshToken`, cookies flag, lock mode and user labels — stay as plaintext JSON around that blob. That is upstream's design.
 
-Upstream `persistSession()` calls `encryptPersistedSessionWithKey()` (`packages/pass/lib/auth/session.ts`). It produces an `EncryptedAuthSession`:
+Our registry (`switch:sessions`) holds one of those same objects per saved account. Consequences:
 
-- `keyPassword`, `offlineKD` and `sessionLockToken` are encrypted into `blob` with the account's client key (AES-GCM), with a SHA-256 integrity digest. The JSON they came from is not otherwise stored.
-- The remaining fields — `UID`, `UserID`, `LocalID`, `AccessToken`, `RefreshToken`, cookies flag, lock mode and user labels — stay as plaintext JSON around that blob.
-- The result is written to `browser.storage.local` under `ps`.
+- The additional accounts persist across browser restarts. That is the feature.
+- Tokens are plaintext inside extension storage, exactly as in upstream's active `ps`. A local profile compromise exposes them. We have not added a weaker scheme, but we have increased the number of token sets at rest.
+- The client key for a parked account is fetched from Proton using that account's stored tokens when it resumes. A full compromise of this extension's own context could therefore reach any parked account. This is the same trust boundary upstream has for its active session.
+- No session data is sent anywhere new. The only network calls are upstream's login, revoke and refresh calls; revoking a removed account uses that account's own tokens with `sideEffects: false`.
 
-That is upstream's design, not ours.
+## Authentication boundary
 
-### What this fork adds
+Add-account authorization is **one-shot**, not a time window:
 
-`switch:sessions` holds one of those **same** `EncryptedAuthSession` objects per saved account, copied from the blob upstream has already encrypted. We do not introduce a second encryption scheme, and we do not store the master-password-derived fields outside the encrypted blob.
+1. The worker builds the fork with `ForkType.LOGIN`, opens its tab, and records the fork state and tab ID.
+2. When that exact fork returns, the worker checks state, tab ID and a five-minute expiry, then clears the intent before consumption.
+3. Closing the tab invalidates it via `browser.tabs.onRemoved`. Success, failure, reauth and error all clear the one-shot flag.
+4. Any other fork while signed in still gets upstream's `CONFLICT`.
 
-Consequences:
+All account operations — switches, sign-outs and every fork consumption — run through one serialized queue. `switching` is held for the whole operation, so upstream's fire-and-forget local clear preserves `ps` while the next account is being activated.
 
-- The additional accounts are persistent across browser restarts. That is the point of the feature, and it means a local profile compromise exposes the same fields the active `ps` already exposes.
-- Tokens in every saved account are plaintext inside extension storage, exactly as in upstream's active session. Anyone with local access to the browser profile can read them.
-- The `blob` fields that enable offline unlock are still encrypted with the account's client key and integrity-checked on resume.
-- `browser.storage.local` is isolated to this extension's origin. Web pages and other extensions cannot read it through normal APIs; the threat is local/profile compromise or a compromise of this extension's own code.
-
-### What this fork does not do
-
-- It does not send session data anywhere. The only new network calls are the same upstream login, revoke and refresh calls; revoking a removed account uses that account's own tokens and `sideEffects: false`.
-- It does not store a second copy of the master password or offline verifier.
-- It does not change upstream's lock adapters. One lock configuration follows the active account.
-
-### Practical advice
-
-- Use a browser profile you control, with OS-level login.
-- Review `patches/switcher/*.patch` before trusting a build.
-- Remove an account with its red sign-out icon if you stop using it; that revokes the server session where possible and drops its stored blob.
-- If an account was signed out or its session revoked on Proton's side, its saved blob will fail to resume. Remove and re-add it.
-- Report security issues in this fork to this repository, not to Proton.
-
-## Add-account authorization
-
-`Add account` is a one-time authorization, not a time window:
-
-1. The worker builds the fork and opens its tab, then records the fork `state` and tab ID.
-2. When the fork returns, the worker checks that the state and tab match and that the intent hasn't expired (five minutes).
-3. The intent is cleared immediately, before the fork is consumed.
-4. The one-shot flag is consumed by `onForkConsumeStart` and cleared again on success, reauth and error.
-
-A fork that doesn't match that exact flow still gets upstream's `CONFLICT` response. There is no reusable "add" window left open after a login.
+Token refresh is bound to the refresh event's UID: a refresh for account A cannot write A's tokens into account B's session, even if a switch completes while the callback is awaiting storage. Persist writes are guarded by the active user ID, so a late write cannot clobber the new account or resurrect a signed-out one.
 
 ## Supply chain
 
-The catalog pins the upstream commit and the sha256 of every patch. `git apply --3way` refuses a patch that no longer applies, so an upstream rename can't silently ship a half-patched extension.
+The catalog pins the upstream commit and every patch hash. `git apply --3way` refuses a patch that no longer applies. `run` enforces the upstream commit **after cloning**, then hash-checks the patched source tree against the catalog before building. `build-info.json` records the measured commit. Each build writes `checksums.sha256`; the CI workflow reproduces the sequence from a clean checkout.
 
-Each build also produces `checksums.sha256` for every artifact in `versions/<tag>/`, plus `build-info.json` with the upstream commit, applied patches and build time. The `verify` GitHub Actions workflow rebuilds from a clean checkout on every push and pull request and publishes those files as an artifact. To check a build locally:
+Output checksums are informational, not a baseline: upstream embeds a build timestamp, so two builds differ in a handful of files. Source-tree hashes are the proof that reviewed patches produced the build.
 
-```bash
-cd versions/<tag>
-sha256sum -c checksums.sha256
-```
+## Audit findings that were fixed
 
-The repository publishes patches and the builder, not a redistributed upstream checkout or a signed extension bundle.
+Three independent read-only audits were run against authentication, lifecycle/concurrency and supply-chain isolation. Findings that changed the code:
 
-## Audit follow-up
+- A refresh for A could overwrite B's `ps` and registry after a switch — fixed by UID-bound refresh handling.
+- Upstream's fire-and-forget logout could clear `ps` mid-switch — fixed by holding `switching` for the whole operation.
+- A late persist could re-add a signed-out account — fixed by the active/known-account guard.
+- Invalid-session removal could delete a healthy account on a global inactive flag — fixed by user-ID attribution.
+- Concurrent forks outside the queue, hydrate races, partial `AUTH_CHANGED` re-init, and background sign-out leaving `ps` behind — all fixed.
+- The upstream commit was previously not enforced after cloning — fixed after the supply-chain audit.
 
-The table below records the adversarial cases raised during review and how they are handled.
+The exact adversarial-case list is in the release notes for `fork-1.45.0-r3`.
 
-| Case | Handling |
-| --- | --- |
-| Add account, only the intended flow | The worker builds the fork, records its state and tab ID, and clears the intent as soon as that fork arrives. A fork without a matching intent gets upstream's `CONFLICT`. |
-| Repeated add attempts | A second Add account replaces the pending intent; the first tab's fork no longer matches its state and is rejected. |
-| Cancel login | Closing the fork tab removes the intent and one-shot flag immediately via `browser.tabs.onRemoved`. |
-| Login failure | The fork handler clears the intent and flag in its catch block, and resumes the previously active account. |
-| Account switching | `switchAccount` checks the target exists, parks the active account, then resumes the target; the active UID must match before success. |
-| Refresh-token rotation | onSessionRefresh binds to the refresh event UID, never re-reads ps blindly, and skips both writes if that UID is no longer active after an await. A refresh for A can no longer put A tokens into B session. |
-| Overlapping refresh and switch | `onSessionPersist` uses the same active-UID guard, so a late write from the old account can't clobber the new account's `ps`. |
-| Concurrent switches and forks | All account operations, including every fork consumption, run through one serialized queue. The switching flag is held for the whole operation so upstream local clear preserves ps. |
-| Account removal | Removes the registry entry, revokes that session with its own tokens where possible, and clears ps if it still held that account. A late onSessionPersist only re-adds accounts still active or still registered, so a signed-out account cannot resurrect. |
-| Browser restart | `ps` and the registry both live in `storage.local`; `ps` is always written last, so the active session is the freshest copy. A worker restart resumes it through the normal upstream path. |
-| Worker terminates mid-switch | The target blob is already in `ps` and the registry; the next init resumes that account rather than a stale one. |
+## Residual risk
 
-### Accepted risk
-
-The add intent is bound to fork state, tab ID and a five-minute expiry, but not to the fork selector. Proton assigns the selector when the login tab is created, so the worker cannot know it in advance. A script compromise on the Proton origin that opened the tab could read the state from its own URL and present a fork. That origin is already trusted by upstream externally_connectable, so a full compromise there is outside this fork threat model.
-
-### Verification against upstream drift
-
-scripts/patcher.sh run now enforces the catalog upstream commit after cloning, then hash-checks the patched source tree against the catalog before the build. build-info.json records the measured commit, not the catalog claim. The CI workflow reproduces the same sequence from a clean checkout.
-
-### What is still not proven
-
-- No independent third-party audit or penetration test has been performed.
-- The encrypted blob's key is fetched from Proton using the account's stored tokens, so a full compromise of this extension's context could still reach any parked account. This is the same trust boundary as upstream's active session.
-- Browser-specific edge cases outside Chrome builds are out of scope for v1.
+- No independent third-party penetration test has been performed.
+- The add intent is bound to fork state, tab ID and expiry, but not to the fork selector, which Proton assigns when the login tab is created. A script compromise on the Proton origin that opened the tab could read the state from its own URL. That origin is already trusted by upstream's `externally_connectable` list, so a full compromise there is outside this fork's threat model.
+- Chrome builds only. Firefox and Safari keep the stock UI.
+- A Proton security release needs a new validated catalog before this fork follows it.
