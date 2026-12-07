@@ -137,6 +137,7 @@ The shared `useAvailableSessions` filter now compares `UserID` instead of `Local
 
 Follow-up fixes from the next audit:
 
+- While a switch or add is in progress, `onLogoutComplete` preserves the `forceLock` flag together with `ps`, so a worker restart in that window resumes the old account under the same lock state it had before the operation.
 - The failed Add-account rollback resumes the previous account with `forceLock` too, so a locked account cannot be reopened without its secret by making the add fail.
 - Add-account no longer copies the previous account's lock fields onto the new account; the new account keeps its own lock like a fresh upstream login.
 - Switching to a saved account resumes it with `forceLock`, so an account with a PIN or password stays locked until the user authenticates it. Previously a switch could open a locked parked account without its secret.

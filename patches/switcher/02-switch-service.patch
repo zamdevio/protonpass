@@ -23,7 +23,7 @@ index 04b4e335..b0740646 100644
                  expect(ctx.setBooted).toHaveBeenCalledWith(false);
              });
 diff --git a/applications/pass-extension/src/app/worker/services/auth/auth.service.ts b/applications/pass-extension/src/app/worker/services/auth/auth.service.ts
-index ec440110..9b0c744f 100644
+index ec440110..72338249 100644
 --- a/applications/pass-extension/src/app/worker/services/auth/auth.service.ts
 +++ b/applications/pass-extension/src/app/worker/services/auth/auth.service.ts
 @@ -1,11 +1,15 @@
@@ -140,7 +140,7 @@ index ec440110..9b0c744f 100644
              /* important to call setStatus before dispatching the
               * the `stateDestroy` action : we might have active
               * clients currently consuming the store data */
-@@ -164,8 +211,10 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -164,8 +211,15 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
              ctx.service.logger.clear().catch(noop);
  
              void ctx.service.settings.clear();
@@ -148,12 +148,17 @@ index ec440110..9b0c744f 100644
 -            void ctx.service.storage.local.clear({ preserve: ['features', 'pass::qa'] });
 +            await ctx.service.storage.session.clear();
 +            await ctx.service.storage.local.clear({
-+                preserve: ['features', 'pass::qa', MULTI_SESSIONS_KEY, ...(switching ? (['ps'] as const) : [])],
++                preserve: [
++                    'features',
++                    'pass::qa',
++                    MULTI_SESSIONS_KEY,
++                    ...(switching ? (['ps', 'forceLock'] as const) : []),
++                ],
 +            });
              void fileStorage.clearAll();
              void alarms.clearAutoLock();
              void alarms.clearAutoResume();
-@@ -176,9 +225,19 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -176,9 +230,19 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
          }),
  
          onForkConsumeStart: async () => {
@@ -176,7 +181,7 @@ index ec440110..9b0c744f 100644
          },
  
          onForkReauth: withContext(async (ctx, data, state, blob) => {
-@@ -209,10 +268,12 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -209,10 +273,12 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
  
          onSessionInvalid: withContext(async (ctx, error, _data) => {
              if (error instanceof InvalidPersistentSessionError) {
@@ -190,7 +195,7 @@ index ec440110..9b0c744f 100644
              }
  
              throw error;
-@@ -316,7 +377,31 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -316,7 +382,31 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
          }),
  
          onSessionPersist: withContext(async (ctx, encryptedSession) => {
@@ -222,7 +227,7 @@ index ec440110..9b0c744f 100644
              await ctx.service.storage.session.setItems(authStore.getSession());
          }),
  
-@@ -369,28 +454,355 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -369,28 +459,355 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
  
          onMissingScope: withContext((ctx) => ctx.setStatus(AppStatus.MISSING_SCOPE)),
  
@@ -593,7 +598,7 @@ index ec440110..9b0c744f 100644
      const handleInit = withContext<MessageHandlerCallback<WorkerMessageType.AUTH_INIT>>(async (ctx, { options }) => {
          options.forceLock = await shouldForceLock();
          await ctx.service.auth.init(options);
-@@ -398,20 +810,74 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -398,20 +815,74 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
      });
  
      const handleAccountFork = withContext<MessageHandlerCallback<WorkerMessageType.ACCOUNT_FORK>>(
@@ -672,7 +677,7 @@ index ec440110..9b0c744f 100644
                  if (result.reauth) {
                      /** On fork reauth remove the account tab to  avoid `/auth-ext`
                       * onboarding redirection. At this point, the extension may be
-@@ -423,6 +889,8 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -423,6 +894,8 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
                  if (clientSessionLocked(status)) await service.storage.session.setItems(authStore.getSession());
                  return getAccountForkResponsePayload(AccountForkResponse.SUCCESS);
              } catch (error: unknown) {
@@ -681,7 +686,7 @@ index ec440110..9b0c744f 100644
                  if (!(error instanceof Error)) throw error;
                  throw getAccountForkResponsePayload(AccountForkResponse.ERROR, error);
              }
-@@ -525,13 +993,20 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -525,13 +998,20 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
          WorkerMessageBroker.registerMessage(WorkerMessageType.ACCOUNT_PROBE, () => true);
          WorkerMessageBroker.registerMessage(WorkerMessageType.ACCOUNT_PROBE_2, handleAccountProbe);
          WorkerMessageBroker.registerMessage(WorkerMessageType.ACCOUNT_FORK, handleAccountFork);
