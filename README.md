@@ -39,7 +39,7 @@ Proton Pass can switch accounts on web, Android, and iOS — but the browser ext
 
 ## Install
 
-Requires **Node.js 26**, **pnpm 12**, **git**, and network access to GitHub and the public npm registry. No `mise` required.
+Requires **Node.js 26**, **pnpm 12**, **git**, and network access to GitHub and the public npm registry.
 
 ```bash
 git clone <this-repo> protonpass
@@ -86,6 +86,12 @@ Load `up/applications/pass-extension/dist` unpacked, or point your existing exte
 | `versions/<tag>/` | Flat built extension + `build-info.json` for instant rollback |
 | `docs/` | Overview, seams, setup, scripts, security, decisions, troubleshooting, and the origin story (`dual-instance.md`) |
 | `assets/` | Proton Pass icon/wordmark used by this README |
+
+## Releases
+
+Release tags use the `fork-1.45.0-rN` pattern. The latest is [`fork-1.45.0-r3`](https://github.com/zamdevio/protonpass/releases/tag/fork-1.45.0-r3), which contains the security fixes from the independent audits. Earlier releases are kept as history rather than rewritten.
+
+Every release is built by `scripts/patcher.sh` from the pinned upstream commit. [docs/scripts.md](./docs/scripts.md) describes the catalog, source hashes and CI verification.
 
 ## Compatibility gate
 

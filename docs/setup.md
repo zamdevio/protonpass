@@ -33,6 +33,10 @@ scripts/revert.sh [--dry-run]                # restore tracked files in up/
 
 Every script accepts `-h/--help`. `scripts/update.sh` is a backward-compatible alias for `patcher.sh run`.
 
+## Releases
+
+Use a release tag from [the releases page](https://github.com/zamdevio/protonpass/releases) as the baseline. The latest validated release is `fork-1.45.0-r3`; older tags remain available as history. Each release notes the upstream commit it was built from.
+
 ## Loading the extension
 
 Load `up/applications/pass-extension/dist` unpacked, or point your existing extension folder at it. Keep the Web Store copy uninstalled to avoid ID conflicts. The immutable built copy for a tag is `versions/<tag>/` (flat, with `build-info.json`).
