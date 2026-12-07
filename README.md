@@ -25,6 +25,8 @@
 
 ---
 
+**Keywords:** Proton Pass multiple accounts, Proton Pass account switcher, Proton Pass browser extension multi-account, switch between Proton Pass accounts without signing out.
+
 Proton Pass can switch accounts on web, Android, and iOS — but the browser extension still signs you out first. The capability is already in the upstream source (`ForkType.SWITCH`, `createAuthSwitchService`, `SessionsProvider`) and simply never wired up. This fork wires it, stores each account's session separately, and keeps one global lock policy.
 
 | Guarantee | How |
