@@ -68,6 +68,12 @@ Follow-up fixes for the second audit:
 - Invalid-session removal is attributed to a specific user ID instead of global API state.
 - The add intent is still one-shot and bound to fork state and tab ID.
 
+Follow-up fixes for the third audit:
+
+- `clear()` now runs through the same serialized queue as `put`, `patch`, `remove` and `get`, so an in-flight write can no longer overwrite a cleared registry. A regression test covers the race.
+- `onLogoutComplete` now awaits `storage.local.clear()`, reducing the window in which a late persist can resurrect a signed-out account.
+- The clear path still preserves `switch:sessions` and `ps` while switching, so the next account can be written without racing the teardown.
+
 The exact adversarial-case list is in the release notes for `fork-1.45.0-r3`.
 
 ## Residual risk
