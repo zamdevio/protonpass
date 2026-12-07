@@ -181,6 +181,8 @@ const untracked = cp
     .execFileSync('git', ['-C', upDir, 'ls-files', '--others', '--exclude-standard'], { encoding: 'utf8' })
     .trim().split('\n').filter(Boolean)
     .filter((name) => name !== '.fork-ref' && name !== '.fork-applied');
+const suspiciousUntracked = untracked.filter((name) => /^(applications|packages|patches|src|lib)\//.test(name));
+if (suspiciousUntracked.length) bad.push('untracked source files: ' + suspiciousUntracked.join(','));
 const actual = [...new Set([...tracked, ...untracked])].sort();
 const bad = [];
 if (JSON.stringify(actual) !== JSON.stringify(expected)) {

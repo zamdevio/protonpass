@@ -1,5 +1,5 @@
 diff --git a/applications/pass-extension/src/app/worker/services/auth/auth.service.ts b/applications/pass-extension/src/app/worker/services/auth/auth.service.ts
-index ec440110..4cdb4c67 100644
+index ec440110..4fa51b20 100644
 --- a/applications/pass-extension/src/app/worker/services/auth/auth.service.ts
 +++ b/applications/pass-extension/src/app/worker/services/auth/auth.service.ts
 @@ -1,11 +1,15 @@
@@ -160,7 +160,7 @@ index ec440110..4cdb4c67 100644
              await ctx.service.storage.local.setItem('ps', encryptedSession);
              await ctx.service.storage.session.setItems(authStore.getSession());
          }),
-@@ -369,28 +440,276 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -369,28 +440,278 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
  
          onMissingScope: withContext((ctx) => ctx.setStatus(AppStatus.MISSING_SCOPE)),
  
@@ -176,6 +176,7 @@ index ec440110..4cdb4c67 100644
 +                skipRefreshSetSessionForUID = UID;
 +                return;
 +            }
++            await multiSessions.hydrate();
 +            const target = multiSessions.list().find(({ UID: sessionUID }) => sessionUID === UID);
 +            if (!target) {
 +                skipRefreshSetSessionForUID = UID;
@@ -427,7 +428,8 @@ index ec440110..4cdb4c67 100644
 +        // Set only after the tab exists, so the intent can be tied to it.
 +        if (addTabListener) browser.tabs.onRemoved.removeListener(addTabListener);
 +        const tab = await browser.tabs.create({ url });
-+        addIntent = { state, tabId: tab?.id, expires: Date.now() + ADD_INTENT_TTL };
++        if (!tab?.id) return { ok: false, error: 'Could not open the login tab' };
++        addIntent = { state, tabId: tab.id, expires: Date.now() + ADD_INTENT_TTL };
 +
 +        /** Cancelling the login tab invalidates the pending authorization at once. */
 +        addTabListener = (tabId) => {
@@ -452,7 +454,7 @@ index ec440110..4cdb4c67 100644
      const handleInit = withContext<MessageHandlerCallback<WorkerMessageType.AUTH_INIT>>(async (ctx, { options }) => {
          options.forceLock = await shouldForceLock();
          await ctx.service.auth.init(options);
-@@ -407,11 +726,44 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -407,11 +728,44 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
  
                  if (!validateExtensionForkPayload(payload)) throw new Error('Invalid `ExtensionForkPayload`');
  
@@ -500,7 +502,7 @@ index ec440110..4cdb4c67 100644
                  if (result.reauth) {
                      /** On fork reauth remove the account tab to  avoid `/auth-ext`
                       * onboarding redirection. At this point, the extension may be
-@@ -423,6 +775,8 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -423,6 +777,8 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
                  if (clientSessionLocked(status)) await service.storage.session.setItems(authStore.getSession());
                  return getAccountForkResponsePayload(AccountForkResponse.SUCCESS);
              } catch (error: unknown) {
@@ -509,7 +511,7 @@ index ec440110..4cdb4c67 100644
                  if (!(error instanceof Error)) throw error;
                  throw getAccountForkResponsePayload(AccountForkResponse.ERROR, error);
              }
-@@ -525,13 +879,20 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -525,13 +881,20 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
          WorkerMessageBroker.registerMessage(WorkerMessageType.ACCOUNT_PROBE, () => true);
          WorkerMessageBroker.registerMessage(WorkerMessageType.ACCOUNT_PROBE_2, handleAccountProbe);
          WorkerMessageBroker.registerMessage(WorkerMessageType.ACCOUNT_FORK, handleAccountFork);
