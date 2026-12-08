@@ -50,7 +50,7 @@ index 25e5d61b..1f551795 100644
  
 diff --git a/applications/pass-extension/src/app/pages/settings/Views/Accounts.tsx b/applications/pass-extension/src/app/pages/settings/Views/Accounts.tsx
 new file mode 100644
-index 00000000..a3ee1a58
+index 00000000..8c65eb4e
 --- /dev/null
 +++ b/applications/pass-extension/src/app/pages/settings/Views/Accounts.tsx
 @@ -0,0 +1,102 @@
@@ -92,7 +92,7 @@ index 00000000..a3ee1a58
 +            if (parsed?.UserID === userID) session = parsed;
 +        }
 +        if (!session?.AccessToken) return;
-+        const text = `AccessToken=${session.AccessToken}\nRefreshToken=${session.RefreshToken ?? ''}\n`;
++        const text = `UID=${session.UID ?? ''}\nUserID=${session.UserID ?? userID}\nAccessToken=${session.AccessToken}\nRefreshToken=${session.RefreshToken ?? ''}\n`;
 +        await navigator.clipboard.writeText(text);
 +        setCopied(userID);
 +        setTimeout(() => setCopied(undefined), 2000);

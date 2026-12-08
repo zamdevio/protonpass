@@ -22,7 +22,7 @@
     },
     {
       "file": "04-switch-ui.patch",
-      "sha256": "20873a2f3b80653fba7105bf893c51bed41a1b5bccaae83c3de176657ac81988"
+      "sha256": "5ac47595b19c35d2490f1020f41b978270c6701bacc90902df22d0dd368b3b63"
     },
     {
       "file": "05-release-notice.patch",
@@ -59,7 +59,7 @@
   ],
   "sourceHashes": {
     "applications/pass-extension/src/app/pages/settings/SettingsTabs.tsx": "48fb7dc6564a6610bd59043e9d78b3a8faa731a3daf7bf9b1dfd404bd7cd761b",
-    "applications/pass-extension/src/app/pages/settings/Views/Accounts.tsx": "71cf21bccaeb40b3c5fac7480942f3d8bf99f6addbb97340b5a7a012c726f2e9",
+    "applications/pass-extension/src/app/pages/settings/Views/Accounts.tsx": "798ef4186dead8747ebf0f062063d7813366c4ef64d863b66b5193f00c17648b",
     "applications/pass-extension/src/app/pages/settings/Views/Releases.tsx": "bfe23f58feb515f9403d82b226e2e700c04f83bb4df5224a9a1b129f3a243fdb",
     "applications/pass-extension/src/app/popup/Views/ReleaseNotice.tsx": "0d9eeded84ab72c7c2a70111f3e6aecccfb98b0b71e3fd7b112dab0edd682bd7",
     "applications/pass-extension/src/app/popup/Views/Sidebar.tsx": "d998e5d49dbffd8ebde21a82508c0bac3285bf4bcf3261a5ecb7d1c310c1c7c8",
