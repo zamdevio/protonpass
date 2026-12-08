@@ -22,6 +22,7 @@ Only tags with a catalog entry are patchable. The catalog upstream SHA is enforc
 | `verify-seams.sh` | Grep semantic anchors from `seams.list`. |
 | `smoke.sh [--skip-tests] [--skip-build]` | verify → vitest → build → manifest assertions. |
 | `update.sh [ref]` | Alias for `patcher.sh run`. |
+| `check-upstream.sh [--newest]` | Lists upstream `proton-pass@` tags newer than `PROTON_MAX_REF` (read-only, always exits 0). Used by the `upstream-drift` workflow. |
 | `revert.sh [--dry-run]` | Restore tracked files in `up/`; patches untouched. |
 | `env.sh` | Sourced shared environment; not a CLI. |
 

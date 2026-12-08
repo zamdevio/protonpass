@@ -1,0 +1,53 @@
+name: upstream-drift
+
+on:
+  schedule:
+    # Daily. Adjust if Proton's release cadence changes.
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out this repository
+        uses: actions/checkout@v4
+
+      - name: Install Node.js 26
+        uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+
+      - name: Look for a newer upstream Pass tag
+        id: upstream
+        run: |
+          chmod +x scripts/check-upstream.sh
+          newest="$(scripts/check-upstream.sh --newest || true)"
+          if [ -n "$newest" ]; then echo "newest=$newest" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Open or update the tracking issue
+        if: steps.upstream.outputs.newest != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEWEST: ${{ steps.upstream.outputs.newest }}
+        run: |
+          title="Upstream ${NEWEST} is available"
+          body="$(printf '%s\n' \
+            "Proton published \`${NEWEST}\`, newer than this fork's validated baseline." \
+            "" \
+            "Next steps (manual - the fork patches are anchored to the pinned upstream):" \
+            "1. \`scripts/patcher.sh run ${NEWEST} --force\` and see which patches or seams drift." \
+            "2. Update \`patches/switcher/\` and \`patches/catalog/${NEWEST}.json\`." \
+            "3. Bump \`PROTON_MAX_REF\` in \`config/fork.conf\` only once the pipeline is green." \
+            "" \
+            "This issue is informational; nothing was downloaded or merged.")"
+          existing="$(gh issue list --search "$title in:title" --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "$body"
+          else
+            gh issue create --title "$title" --body "$body"
+          fi
