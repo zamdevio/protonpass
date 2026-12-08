@@ -21,7 +21,7 @@
 | [`phases/issuemap.md`](./phases/issuemap.md) | All tracked issues |
 | [`phases/questions.md`](./phases/questions.md) | Decisions waiting on the user |
 | [`systems/releases.md`](./systems/releases.md) | Release and tag proposal |
-| [`shipped/phase1fixes.md`](./shipped/phase1fixes.md) | Local, uncommitted fixes |
+| [`shipped/phase1fixes.md`](./shipped/phase1fixes.md) | Phase 1 fixes, committed, merged and pushed |
 
 ## Where the former `PLAN.md` went
 

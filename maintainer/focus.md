@@ -5,11 +5,11 @@ them and says what may run in parallel.
 
 ## Handoff (2026-12-08) — read this first
 
-- **Branch:** `fix/phase1-clear` in `/workspace/review/protonpass`, uncommitted working tree on top of `main` @ `39658e8`. Nothing is committed, pushed, tagged or released. Commit author: `zamdevio <me@zamdev.io>`.
+- **Branch:** `main` in `/workspace/review/protonpass` @ `b1ac4e1`, the signed merge commit of `fix/phase1-clear`, pushed to GitHub. `fix/phase1-clear` is deleted locally and on GitHub. Nothing is tagged or released. Commit author: `zamdevio <me@zamdev.io>`.
 - **Phase index (order, status, slices):** [`phases/README.md`](./phases/README.md).
-- **Past results:** [`shipped/status20261208.md`](./shipped/status20261208.md) (released through `fork-1.45.0-r34`) · [`shipped/phase1fixes.md`](./shipped/phase1fixes.md) (local, uncommitted) · run records [`smoke/runs/README.md`](./smoke/runs/README.md).
+- **Past results:** [`shipped/status20261208.md`](./shipped/status20261208.md) (released through `fork-1.45.0-r34`) · [`shipped/phase1fixes.md`](./shipped/phase1fixes.md) (committed, merged and pushed) · run records [`smoke/runs/README.md`](./smoke/runs/README.md).
 - **Top priority:** revocation stability, planned in full and not yet coded ([`phases/revocationstability.md`](./phases/revocationstability.md)).
-- **In progress:** the documentation restructure (root `AGENT.md`, `maintainer/agents/`, hyphen-free file names, this file, separate phase docs).
+- **Restructure (done):** it landed in the merge `b1ac4e1` (root `AGENT.md`, `maintainer/agents/`, hyphen-free file names, this file, separate phase docs).
 - **Holds:** every release waits for the user green light. Q1 to Q13 are open ([`phases/questions.md`](./phases/questions.md)).
 - **Build:** `COREPACK_HOME=$HOME/.corepack scripts/patcher.sh run proton-pass@1.45.0` (add `-t firefox`). Cheap checks: `bash -n scripts/*.sh scripts/lib/*.sh` and `shellcheck`.
 
@@ -23,6 +23,7 @@ them and says what may run in parallel.
 - Landed → [`shipped/README.md`](./shipped/README.md). Design → [`systems/`](./systems/README.md).
 - **No commit, push, tag, merge or release unless the user explicitly asks for that exact action** ([`agents/git.md`](./agents/git.md)).
 - Every phase doc and slice in [`phases/`](./phases/README.md) is worked through with nothing missed or skipped. Update the status in the phase doc and in this file in the same change.
+- **Exception:** if any phase changes something security-relevant that the README already claims, fix that claim in the same commit; do not wait for the docs refresh ([`phases/docsrefresh.md`](./phases/docsrefresh.md)).
 
 ### Post-merge workflow (official)
 
@@ -35,10 +36,10 @@ them and says what may run in parallel.
 | Slot | Vertical | Status | Plan |
 |------|----------|--------|------|
 | 1 | Revocation stability | **Active, planned, not coded** — slices RS-1 to RS-7 | [`phases/revocationstability.md`](./phases/revocationstability.md) |
-| 2 | Fix and release of `fix/phase1-clear` (`fork-dev`) | **Local, uncommitted** — fixes implemented; commit, merge and push wait for the user | [`phases/fixrelease.md`](./phases/fixrelease.md) |
+| 2 | Fix and release of `fix/phase1-clear` (`fork-dev`) | **Committed, merged and pushed** — five signed commits and the signed merge `b1ac4e1` on `main`; no pull request was opened; release `fork-1.45.0-r35` (FR-7) is still open | [`phases/fixrelease.md`](./phases/fixrelease.md) |
 | 3 | Decision-free fixes | **Queued** — items that need no open decision | [`phases/decisionfree.md`](./phases/decisionfree.md) |
 
-**Next up after the slots:** per-account security (draft, [`phases/peraccountsecurity.md`](./phases/peraccountsecurity.md)), Firefox build ([`phases/firefox.md`](./phases/firefox.md)). **Blocked on the user:** Q1 to Q13 ([`phases/questions.md`](./phases/questions.md)).
+**Next up after the slots:** per-account security (draft, [`phases/peraccountsecurity.md`](./phases/peraccountsecurity.md)), Firefox build ([`phases/firefox.md`](./phases/firefox.md)). **Last:** docs refresh ([`phases/docsrefresh.md`](./phases/docsrefresh.md)). **Blocked on the user:** Q1 to Q13 ([`phases/questions.md`](./phases/questions.md)).
 
 ---
 

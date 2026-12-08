@@ -1,11 +1,11 @@
-# Phase 1 fixes: implemented in the working tree
+# Phase 1 fixes: committed, merged and pushed
 
-> **Skim:** What is done on `fix/phase1-clear` and not yet committed. **Local and uncommitted:** nothing here is pushed, tagged or released.
+> **Skim:** What landed from `fix/phase1-clear`. **Committed, merged and pushed:** five signed commits merged into `main` by the signed merge commit `b1ac4e1` and pushed to GitHub. `fix/phase1-clear` is deleted. Nothing here is tagged or released.
 
 **Source:** the implementation record kept next to the plan drafts, copied on 2026-12-08 (one sentence adjusted: the diff file is not in the repository). The former root `PLAN.md` was split into [`../phases/`](../phases/README.md), [`../systems/`](../systems/README.md) and [`../smoke/`](../smoke/README.md); issue IDs below are defined in [`../phases/issuemap.md`](../phases/issuemap.md).
 
 
-Branch `fix/phase1-clear` in `/workspace/review/protonpass` (from `main` @ 39658e8). Nothing is committed, pushed, tagged or released. The full diff is not part of the repository.
+Work started on branch `fix/phase1-clear` in `/workspace/review/protonpass` (from `main` @ 39658e8); it is now on `main` at the signed merge commit `b1ac4e1`, pushed to GitHub. Nothing is tagged or released. The full diff is not part of the repository.
 
 ## Implemented
 

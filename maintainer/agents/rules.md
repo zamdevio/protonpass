@@ -30,6 +30,7 @@
 - Edit patches under `patches/switcher/`, never `up/` (generated). After a patch edit, update `patches/catalog/<tag>.json` hashes only after a green `scripts/patcher.sh run`.
 - Never print, log or commit a token. `scripts/revocation.sh` takes tokens as input and never echoes them.
 - User-facing text (`README.md`, `docs/`, `SECURITY.md`, `NOTICE.md`) is written in the present tense, with no `v1` or "later" labels, no slice IDs, and no "placeholder" wording. The 🚧 banner is the only not-ready signal. Slice IDs (C-1, B-9, Q4 and so on) live under `maintainer/`.
+- **Exception:** if any phase changes something security-relevant that the README already claims, fix that claim in the same commit; do not wait for the docs refresh ([`../phases/docsrefresh.md`](../phases/docsrefresh.md)).
 - Keep `maintainer/` as the control plane: plans in [`../phases/`](../phases/README.md), system maps in [`../systems/`](../systems/README.md), landed records in [`../shipped/`](../shipped/README.md), run records in [`../smoke/`](../smoke/README.md).
 - When behaviour or a path changes, update the doc that describes it in the same change.
 

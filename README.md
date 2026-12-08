@@ -1,3 +1,5 @@
+> 🚧 Under active development. This fork can be ready in 3 to 7 days starting December 8, 2026. Behaviour may change between builds; see [maintainer/focus.md](maintainer/focus.md) for what's being worked on now.
+
 <div align="center">
   <img src="./assets/proton-pass.svg" width="72" height="72" alt="Proton Pass logo" />
 

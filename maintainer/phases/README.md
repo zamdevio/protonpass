@@ -7,7 +7,7 @@
 | Order | Phase doc | Covers | Slices | Status |
 |-------|-----------|--------|--------|--------|
 | 1 | [`revocationstability.md`](./revocationstability.md) | Revocation stability: every sign-out records and retries its server revoke; Recent sign-outs | RS-1 to RS-7 (7) | Active. Planned, not coded |
-| 2 | [`fixrelease.md`](./fixrelease.md) | Fix and release of `fix/phase1-clear` (`fork-dev`): commits, pull request, merge, push, release r35 | FR-1 to FR-7 (7) | Fixes implemented locally, uncommitted |
+| 2 | [`fixrelease.md`](./fixrelease.md) | Fix and release of `fix/phase1-clear` (`fork-dev`): commits, pull request, merge, push, release r35 | FR-1 to FR-7 (7) | Committed, merged into `main` and pushed (`b1ac4e1`, signed); no pull request; release r35 open |
 | 3 | [`decisionfree.md`](./decisionfree.md) | Decision-free fixes: issue map items no open question blocks | DF-1 to DF-12 (12) | Open or partial |
 | 4 | [`peraccountsecurity.md`](./peraccountsecurity.md) | Per-account security settings (patch 07), draft | PAS-0 to PAS-7 (8) | Draft, not approved |
 | 5 | [`firefox.md`](./firefox.md) | Firefox build, manual smoke test, signed distribution | FF-1 to FF-4 (4) | Builds and passes tests; manual test pending |
@@ -18,6 +18,7 @@
 | 10 | [`longtail.md`](./longtail.md) | Long tail (rollout Phase 6) | LT-1 to LT-4 (4) | Open |
 | 11 | [`ci.md`](./ci.md) | CI hardening | CI-1 to CI-5 (5) | Partial |
 | — | [`decisionblocked.md`](./decisionblocked.md) | Decision-blocked fixes: items waiting on Q1 to Q13 | DC-1 to DC-11 (11) | Blocked on the user |
+| 12 (last) | [`docsrefresh.md`](./docsrefresh.md) | Docs refresh: README and `docs/` checked against shipped behaviour, stale-name and link checks, remove the 🚧 banner | DR-1 to DR-5 (5) | Not started |
 
 The order follows the workstream order in [`../focus.md`](../focus.md): revocation stability first, then everything else. The rollout numbering (Phase 0 to Phase 6) is in [`rollout.md`](./rollout.md).
 

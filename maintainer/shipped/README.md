@@ -6,7 +6,7 @@
 
 | Date | Record | State |
 |------|--------|-------|
-| 2026-12-08 | [`phase1fixes.md`](./phase1fixes.md) — C-1 to C-6, B-4, B-11, R-1, S-1, S-2, D-2, D-3 and the partial B-9/B-10, R-2/R-3, S-2 items | Local and uncommitted on `fix/phase1-clear` |
+| 2026-12-08 | [`phase1fixes.md`](./phase1fixes.md) — C-1 to C-6, B-4, B-11, R-1, S-1, S-2, D-2, D-3 and the partial B-9/B-10, R-2/R-3, S-2 items | Committed, merged into `main` (`b1ac4e1`, signed) and pushed; not released |
 | 2026-12-08 | [`status20261208.md`](./status20261208.md) — everything through `fork-1.45.0-r34` | Released |
 
 ## Maintainer workflow
