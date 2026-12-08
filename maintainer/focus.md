@@ -9,8 +9,9 @@ them and says what may run in parallel.
 - **Phase index (order, status, slices):** [`phases/README.md`](./phases/README.md).
 - **Past results:** [`shipped/status20261208.md`](./shipped/status20261208.md) (released through `fork-1.45.0-r34`) · [`shipped/phase1fixes.md`](./shipped/phase1fixes.md) (committed, merged and pushed) · run records [`smoke/runs/README.md`](./smoke/runs/README.md).
 - **Top priority:** revocation stability, planned in full and not yet coded ([`phases/revocationstability.md`](./phases/revocationstability.md)).
+- **Settled decisions:** [`decisions.md`](./decisions.md) lists every decision the owner has settled, with its date and source.
 - **Restructure (done):** it landed in the merge `b1ac4e1` (root `AGENT.md`, `maintainer/agents/`, hyphen-free file names, this file, separate phase docs).
-- **Holds:** every release waits for the user green light. Q1 to Q13 are open ([`phases/questions.md`](./phases/questions.md)).
+- **Holds:** every release waits for the user green light. Of Q1 to Q13, Q4 is decided (2026-12-08) and the other twelve are open ([`phases/questions.md`](./phases/questions.md)).
 - **Build:** `COREPACK_HOME=$HOME/.corepack scripts/patcher.sh run proton-pass@1.45.0` (add `-t firefox`). Cheap checks: `bash -n scripts/*.sh scripts/lib/*.sh` and `shellcheck`.
 
 ---
@@ -41,7 +42,7 @@ them and says what may run in parallel.
 
 Revocation slice order (reordered 2026-12-08): RS-1 record and sign-out path, RS-2 worker retries, RS-3 7-day flip to failed, RS-4 manual revoke (worker side, 3 per rolling 24 hours), RS-5 settings UI built once, RS-6 explainer, RS-7 Recent sign-outs, RS-8 close the offline bug end to end, RS-9 package patch 07.
 
-**Next up after the slots:** per-account security (draft, [`phases/peraccountsecurity.md`](./phases/peraccountsecurity.md)), Firefox build ([`phases/firefox.md`](./phases/firefox.md)). **Last:** the one-time release checklist ([`phases/checklist.md`](./phases/checklist.md)): stale docs, refreshed docs, link and filename checks, the 🚧 banner, and hard checks of every patch against the pinned upstream. Every later upstream version uses the permanent checklist in [`systems/upstream.md`](./systems/upstream.md). **Blocked on the user:** Q1 to Q13 ([`phases/questions.md`](./phases/questions.md)).
+**Next up after the slots:** per-account security (draft, [`phases/peraccountsecurity.md`](./phases/peraccountsecurity.md)), Firefox build ([`phases/firefox.md`](./phases/firefox.md)). **Last:** the one-time release checklist ([`phases/checklist.md`](./phases/checklist.md)): stale docs, refreshed docs, link and filename checks, the 🚧 banner, and hard checks of every patch against the pinned upstream. Every later upstream version uses the permanent checklist in [`systems/upstream.md`](./systems/upstream.md). **Blocked on the user:** Q1 to Q3 and Q5 to Q13 ([`phases/questions.md`](./phases/questions.md); Q4 is decided).
 
 ---
 

@@ -2,13 +2,13 @@
 
 > **Skim:** Issue-map items that wait on an open question (Q1 to Q13). Decide first, then implement.
 
-**Status:** blocked on the user. **Related:** [`questions.md`](./questions.md) · [`issuemap.md`](./issuemap.md) · [`behaviour.md`](./behaviour.md)
+**Status:** blocked on the user, except DC-1 (B-1, Copy token): its question Q4 is decided on 2026-12-08, so DC-1 is no longer blocked and is not started. **Related:** [`questions.md`](./questions.md) · [`issuemap.md`](./issuemap.md) · [`behaviour.md`](./behaviour.md)
 
 ## Slices
 
 | Slice | Goal | Status |
 |-------|------|--------|
-| **DC-1** | "Copy token" copies UID, access and refresh token of any saved account, including PIN-locked ones, in one click: no lock check, no reauth, no clipboard auto-clear; `JSON.parse` is unguarded. It shipped in r31/r32 for manual revocation checks and is in public releases. | Blocked on Q4. |
+| **DC-1** | "Copy token" copies UID, access and refresh token of any saved account, including PIN-locked ones, in one click: no lock check, no reauth, no clipboard auto-clear; `JSON.parse` is unguarded. It shipped in r31/r32 for manual revocation checks and is in public releases. | Q4 decided 2026-12-08; no longer blocked, not started. |
 | **DC-2** | After sign-in "Unlock with" is None (upstream default). With several accounts the vault of every saved account is one click from open, and N token sets sit in storage. Auto-lock never runs without a lock. | Blocked on Q7. |
 | **DC-3** | The update and security check is off by default, so the compromised-build banner never reaches users who did not find the toggle. Also three unauthenticated GitHub API calls per check (60 requests/hour/IP shared limit). | Blocked on Q5. |
 | **DC-4** | Clipboard auto-clear default is "Never" (upstream default). | Blocked on Q7 (lock prompt mentions the clipboard default); PAS-Q3. |
@@ -26,7 +26,7 @@
 - **Scope:** Issue-map fix: Remove it from release builds. Keep revocation verification as a dev-only build flag (`FORK_DEV_TOOLS=1`, separate artifact name, never attached to a release) or a documented DevTools snippet. Smoke test asserts the string is absent from release dist.
 - **Files touched:** Touches: 04, `smoke.sh`
 - **Acceptance / verify:** Tests: Dist grep test; spec that the Accounts view renders no token action in release mode Acceptance: `grep -r "Copy token" dist` is empty on release builds; changelog records a `Security` entry
-- **Status:** Blocked on Q4.
+- **Status:** Q4 decided 2026-12-08; no longer blocked, not started.
 
 ### DC-2: B-2
 

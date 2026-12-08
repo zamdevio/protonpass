@@ -2,7 +2,7 @@
 
 > **Skim:** The one-time checklist for the first proper release, done after every other phase is finished: clear out stale docs, refresh the docs and the root `README.md`, run the stale-name, link and filename checks, confirm the docs match the behaviour, remove the 🚧 banner, and run hard checks of every patch against the pinned upstream version. The permanent per-version checklist for later releases is [`../systems/upstream.md`](../systems/upstream.md).
 
-**Status:** not started. Runs last, after every other phase doc. **Related:** [`README.md`](./README.md) (phase order) · [`fixrelease.md`](./fixrelease.md) (release, FR-7) · [`../systems/upstream.md`](../systems/upstream.md) (per-patch and whole-set checklist) · [`../systems/releases.md`](../systems/releases.md) · [`../agents/rules.md`](../agents/rules.md) (README rules) · [`../../AGENT.md`](../../AGENT.md#readme-rules) · [`../focus.md`](../focus.md)
+**Status:** not started. Runs last, after every other phase doc. **Related:** [`README.md`](./README.md) (phase order) · [`fixrelease.md`](./fixrelease.md) (release, FR-7) · [`../systems/upstream.md`](../systems/upstream.md) (per-patch and whole-set checklist) · [`../systems/releases.md`](../systems/releases.md) · [`../agents/rules.md`](../agents/rules.md) (README rules) · [`../../AGENT.md`](../../AGENT.md#readme-rules) · [`../focus.md`](../focus.md) · [`../decisions.md`](../decisions.md) (settled decisions)
 
 This phase happens once, for the first proper release. Later releases and every new upstream version use [`../systems/upstream.md`](../systems/upstream.md) instead, which stays in place.
 

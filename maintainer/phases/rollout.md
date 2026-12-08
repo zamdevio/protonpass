@@ -19,7 +19,7 @@ first, then the phases below. See
 - **Phase 1 - Critical fixes (one release, `fork-1.45.0-r35`).** C-2, B-1, R-1, and C-1
   (targeted worker-level test first; the fix is small, so it ships here either way) plus
   their tests (T-1 for those paths), `release.conf`, README row for 05, D-2/D-3 doc fixes.
-  Depends on Phase 0 decisions Q4 and Q12. First release under the new tag rules; changelog starts.
+  Depends on Phase 0 decisions Q4 (decided 2026-12-08) and Q12. First release under the new tag rules; changelog starts.
 - **Phase 2 - Build and release plumbing.** R-2, R-3, V-1 enforcement, V-3 workflow (draft
   pre-release + attestation + `release` environment), S-1, S-2, signed tags (V-2) and the
   user-side ruleset (Q11). Depends on Phase 1. The next extension change is released

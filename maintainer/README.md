@@ -20,6 +20,7 @@
 | [`phases/revocationstability.md`](./phases/revocationstability.md) | Current workstream |
 | [`phases/issuemap.md`](./phases/issuemap.md) | All tracked issues |
 | [`phases/questions.md`](./phases/questions.md) | Decisions waiting on the user |
+| [`decisions.md`](./decisions.md) | Settled decisions, with date, status and source |
 | [`systems/releases.md`](./systems/releases.md) | Release and tag proposal |
 | [`shipped/phase1fixes.md`](./shipped/phase1fixes.md) | Phase 1 fixes, committed, merged and pushed |
 | [`phases/checklist.md`](./phases/checklist.md) | One-time checklist for the first proper release |

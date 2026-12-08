@@ -26,7 +26,7 @@ An unofficial, GPL-3.0, **patches-only** fork of the Proton Pass browser extensi
 - **Local branch:** `fix/phase1-clear` carries uncommitted Phase 1 fixes (C-1 to C-6, B-4, B-11, R-1, S-1, S-2, D-2, D-3 and parts of B-9/B-10, R-2/R-3), patch `06-reproducible-build.patch` and `config/release.conf`. Nothing is committed, pushed, tagged or released: [`maintainer/shipped/phase1fixes.md`](maintainer/shipped/phase1fixes.md).
 - **Next workstream:** revocation stability, planned in full and not yet coded ([`maintainer/phases/revocationstability.md`](maintainer/phases/revocationstability.md)).
 - **After that:** per-account security settings, a draft ([`maintainer/phases/peraccountsecurity.md`](maintainer/phases/peraccountsecurity.md)); the Firefox smoke test; then commits and a PR.
-- **Decisions:** Q1 to Q13 are all open ([`maintainer/phases/questions.md`](maintainer/phases/questions.md)). No release tag until Q2, Q3 and Q12 are decided and the user gives the green light.
+- **Decisions:** Of Q1 to Q13, Q4 is decided (2026-12-08) and the other twelve are open ([`maintainer/phases/questions.md`](maintainer/phases/questions.md)). No release tag until Q2, Q3 and Q12 are decided and the user gives the green light.
 
 Do not re-litigate closed items. Prefer a fresh chat over replaying a long thread.
 
