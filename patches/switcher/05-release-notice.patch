@@ -1,9 +1,9 @@
 diff --git a/applications/pass-extension/src/app/pages/settings/Views/Releases.tsx b/applications/pass-extension/src/app/pages/settings/Views/Releases.tsx
 new file mode 100644
-index 00000000..0613a046
+index 00000000..3413ce07
 --- /dev/null
 +++ b/applications/pass-extension/src/app/pages/settings/Views/Releases.tsx
-@@ -0,0 +1,176 @@
+@@ -0,0 +1,191 @@
 +import { type FC, useEffect, useState } from 'react';
 +
 +import { c } from 'ttag';
@@ -18,6 +18,7 @@ index 00000000..0613a046
 +    setReleaseState,
 +    checkForkRelease,
 +    type ForkReleaseState,
++    getCurrentRelease,
 +    isForkUpdateAvailable,
 +    isSecurityFlagged,
 +    isUpstreamNewer,
@@ -55,6 +56,8 @@ index 00000000..0613a046
 +    const flagged = isSecurityFlagged(state.status);
 +    const upstream = state.upstream;
 +    const sunset = state.status?.sunset;
++    const current = getCurrentRelease();
++    const currentTag = current.tag ?? 'no tag';
 +
 +    return (
 +        <SettingsPanel
@@ -77,6 +80,18 @@ index 00000000..0613a046
 +                        if (enabled) void checkNow();
 +                    }}
 +                />
++            </div>
++
++            <div className="py-2" data-testid="fork-current-build">
++                <strong>{c('Label').t`This build`}</strong>{' '}
++                {current.dev ? (
++                    <span className="color-warning">
++                        {c('Info')
++                            .t`Development build (${currentTag}): not a release, so update and security notices do not apply to it.`}
++                    </span>
++                ) : (
++                    <span>{current.tag}</span>
++                )}
 +            </div>
 +
 +            <div className="flex gap-2 flex-wrap py-2">
@@ -284,14 +299,17 @@ index 7c1e9f98..61b6982a 100644
                  onLogout={logout}
 diff --git a/applications/pass-extension/src/lib/forkReleases.spec.ts b/applications/pass-extension/src/lib/forkReleases.spec.ts
 new file mode 100644
-index 00000000..adcb279f
+index 00000000..bd9a0c02
 --- /dev/null
 +++ b/applications/pass-extension/src/lib/forkReleases.spec.ts
-@@ -0,0 +1,62 @@
-+import { describe, expect, it } from 'vitest';
+@@ -0,0 +1,157 @@
++import { afterEach, describe, expect, it } from 'vitest';
 +
 +import {
++    DEV_RELEASE_TAG,
 +    compareReleases,
++    getCurrentRelease,
++    parseForkStatus,
 +    isForkUpdateAvailable,
 +    isSecurityFlagged,
 +    isUpstreamNewer,
@@ -330,7 +348,10 @@ index 00000000..adcb279f
 +describe('update notice', () => {
 +    const state = (patch: Partial<ForkReleaseState>): ForkReleaseState => ({ enabled: true, ...patch });
 +
++    afterEach(() => delete (globalThis as any).FORK_RELEASE_TAG);
++
 +    it('is hidden unless enabled and not dismissed', () => {
++        (globalThis as any).FORK_RELEASE_TAG = 'fork-1.45.0-r34';
 +        const latest = release('fork-9.9.9-stable');
 +        expect(isForkUpdateAvailable(state({ enabled: false, latest }))).toBe(false);
 +        expect(isForkUpdateAvailable(state({ latest, dismissedFor: 'fork-9.9.9-stable' }))).toBe(false);
@@ -338,10 +359,62 @@ index 00000000..adcb279f
 +    });
 +});
 +
++/** Simulates the webpack `define` of the baked release tag. */
++const bakeTag = (tag?: string) => {
++    if (tag === undefined) delete (globalThis as any).FORK_RELEASE_TAG;
++    else (globalThis as any).FORK_RELEASE_TAG = tag;
++};
++
++describe('baked release tag (R-1)', () => {
++    afterEach(() => bakeTag(undefined));
++
++    it('reads a release tag', () => {
++        bakeTag('fork-1.45.0-r34');
++        expect(getCurrentRelease()).toMatchObject({
++            tag: 'fork-1.45.0-r34',
++            upstream: '1.45.0',
++            build: 34,
++            dev: false,
++        });
++    });
++
++    it('labels fork-dev and non-fork tags as development builds', () => {
++        bakeTag(DEV_RELEASE_TAG);
++        expect(getCurrentRelease()).toMatchObject({ tag: 'fork-dev', dev: true });
++        bakeTag('proton-pass@1.45.0');
++        expect(getCurrentRelease()).toMatchObject({ tag: 'proton-pass@1.45.0', dev: true });
++        bakeTag('');
++        expect(getCurrentRelease()).toMatchObject({ tag: undefined, dev: true });
++    });
++
++    it('flags a release build at or below the advisory threshold', () => {
++        const status = { version: 1, security: { blockAtOrBelow: 'fork-1.45.0-r33' } };
++        bakeTag('fork-1.45.0-r33');
++        expect(isSecurityFlagged(status)).toBe(true);
++        bakeTag('fork-1.45.0-r20');
++        expect(isSecurityFlagged(status)).toBe(true);
++        bakeTag('fork-1.45.0-r34');
++        expect(isSecurityFlagged(status)).toBe(false);
++    });
++
++    it('does not report an update or a flag for a development build', () => {
++        bakeTag(DEV_RELEASE_TAG);
++        expect(isSecurityFlagged({ version: 1, security: { blockAtOrBelow: 'fork-9.9.9-r1' } })).toBe(false);
++        expect(isForkUpdateAvailable({ enabled: true, latest: release('fork-1.45.0-r34') })).toBe(false);
++    });
++
++    it('reports an update only when the release is newer than the baked one', () => {
++        bakeTag('fork-1.45.0-r34');
++        expect(isForkUpdateAvailable({ enabled: true, latest: release('fork-1.45.0-r34') })).toBe(false);
++        expect(isForkUpdateAvailable({ enabled: true, latest: release('fork-1.45.0-r35') })).toBe(true);
++    });
++});
++
 +describe('status file', () => {
-+    it('never flags a build with an unknown tag', () => {
-+        expect(isSecurityFlagged({ version: 1, security: { blockAtOrBelow: 'fork-1.45.0-r1' } })).toBe(false);
++    it('never flags without a threshold', () => {
++        bakeTag('fork-1.45.0-r1');
 +        expect(isSecurityFlagged({ version: 1 })).toBe(false);
++        bakeTag(undefined);
 +    });
 +
 +    it('compares upstream versions', () => {
@@ -350,12 +423,49 @@ index 00000000..adcb279f
 +        expect(isUpstreamNewer(undefined)).toBe(false);
 +    });
 +});
++
++describe('status file validation (C-3)', () => {
++    const valid = {
++        version: 1,
++        security: {
++            blockAtOrBelow: 'fork-1.45.0-r33',
++            message: 'Update now.',
++            url: 'https://github.com/zamdevio/protonpass/releases/tag/fork-1.45.0-r34',
++        },
++        sunset: { message: 'Use upstream.', upstreamUrl: 'https://github.com/ProtonMail/WebClients/releases' },
++    };
++
++    it('accepts the current file and a full valid file', () => {
++        expect(parseForkStatus({ version: 1 })).toEqual({ version: 1 });
++        expect(parseForkStatus(valid)).toEqual(valid);
++    });
++
++    it.each([
++        ['wrong version', { version: 2 }],
++        ['not an object', ['version', 1]],
++        ['unknown top-level key', { version: 1, banner: 'x' }],
++        ['unknown security key', { version: 1, security: { blockAtOrBelow: 'fork-1.45.0-r1', html: '<b>' } }],
++        ['object message', { version: 1, security: { message: { text: 'x' } } }],
++        ['oversize message', { version: 1, security: { message: 'x'.repeat(501) } }],
++        ['control characters', { version: 1, security: { message: 'a\u0000b' } }],
++        ['javascript: url', { version: 1, security: { url: 'javascript:alert(1)' } }],
++        ['http url', { version: 1, security: { url: 'http://github.com/zamdevio/protonpass/releases' } }],
++        ['other host', { version: 1, security: { url: 'https://evil.example/zamdevio/protonpass/' } }],
++        ['lookalike repo', { version: 1, security: { url: 'https://github.com/zamdevio/protonpass-evil/releases' } }],
++        ['credentials in url', { version: 1, security: { url: 'https://x@github.com/zamdevio/protonpass/' } }],
++        ['invalid threshold tag', { version: 1, security: { blockAtOrBelow: 'proton-pass@1.45.0' } }],
++        ['sunset link elsewhere', { version: 1, sunset: { upstreamUrl: 'https://evil.example/' } }],
++        ['non-object security', { version: 1, security: 'compromised' }],
++    ])('rejects %s', (_, data) => {
++        expect(() => parseForkStatus(data)).toThrow('bad status file');
++    });
++});
 diff --git a/applications/pass-extension/src/lib/forkReleases.ts b/applications/pass-extension/src/lib/forkReleases.ts
 new file mode 100644
-index 00000000..1412c18e
+index 00000000..4f392bab
 --- /dev/null
 +++ b/applications/pass-extension/src/lib/forkReleases.ts
-@@ -0,0 +1,223 @@
+@@ -0,0 +1,349 @@
 +/**
 + * Opt-in check for new fork releases. Notice only: this module never downloads
 + * or installs anything, and it only contacts GitHub when the user enabled the
@@ -440,13 +550,116 @@ index 00000000..1412c18e
 +export const compareReleases = (a: ForkRelease, b: ForkRelease): number =>
 +    compareVersions(a.upstream, b.upstream) || Number(a.stable) - Number(b.stable) || a.build - b.build;
 +
-+export type CurrentRelease = { tag?: string; upstream: string; stable: boolean; build: number };
++/** Tag baked into builds that are not a release (`config/release.conf`). */
++export const DEV_RELEASE_TAG = 'fork-dev';
++
++/** `dev` is true for `fork-dev` and for any tag that is not a fork release tag:
++ * such a build is not a release, so release and advisory comparisons do not
++ * apply to it and the Releases tab says so instead of reporting an update. */
++export type CurrentRelease = { tag?: string; upstream: string; stable: boolean; build: number; dev: boolean };
 +
 +export const getCurrentRelease = (): CurrentRelease => {
 +    const tag = typeof FORK_RELEASE_TAG !== 'undefined' ? FORK_RELEASE_TAG : '';
 +    const parsed = tag ? parseForkTag(tag) : null;
-+    if (parsed) return { tag: parsed.tag, upstream: parsed.upstream, stable: parsed.stable, build: parsed.build };
-+    return { upstream: typeof VERSION !== 'undefined' ? VERSION : '0.0.0', stable: false, build: -1 };
++    if (parsed) {
++        return { tag: parsed.tag, upstream: parsed.upstream, stable: parsed.stable, build: parsed.build, dev: false };
++    }
++    return {
++        tag: tag || undefined,
++        upstream: typeof VERSION !== 'undefined' ? VERSION : '0.0.0',
++        stable: false,
++        build: -1,
++        dev: true,
++    };
++};
++
++/** Limits for `fork-status.json` text. */
++const STATUS_TEXT_MAX = 500;
++const FORK_URL_PREFIX = `https://github.com/${FORK_REPO}/`;
++const UPSTREAM_URL_PREFIX = `https://github.com/${UPSTREAM_REPO}/`;
++
++const isPlainObject = (value: unknown): value is Record<string, unknown> =>
++    Boolean(value) && typeof value === 'object' && !Array.isArray(value);
++
++const onlyKeys = (value: Record<string, unknown>, allowed: string[]) =>
++    Object.keys(value).every((key) => allowed.includes(key));
++
++const statusText = (value: unknown): string | undefined => {
++    if (value === undefined) return undefined;
++    if (
++        typeof value !== 'string' ||
++        value.length > STATUS_TEXT_MAX ||
++        /[\u0000-\u0008\u000b-\u001f\u007f]/.test(value)
++    ) {
++        throw new Error('bad status file');
++    }
++    return value;
++};
++
++/** Only https links into the fork repository (or upstream, for `sunset`). */
++const statusUrl = (value: unknown, prefixes: string[]): string | undefined => {
++    if (value === undefined) return undefined;
++    if (typeof value !== 'string' || value.length > STATUS_TEXT_MAX) throw new Error('bad status file');
++    let url: URL;
++    try {
++        url = new URL(value);
++    } catch {
++        throw new Error('bad status file');
++    }
++    const normalized = url.href;
++    if (
++        url.protocol !== 'https:' ||
++        url.username ||
++        url.password ||
++        !prefixes.some((prefix) => normalized.startsWith(prefix))
++    ) {
++        throw new Error('bad status file');
++    }
++    return normalized;
++};
++
++/** Strict parse of `fork-status.json`. Any unknown key, wrong type, oversize
++ * text, non-fork link or invalid tag rejects the whole file. */
++export const parseForkStatus = (data: unknown): ForkStatus => {
++    if (!isPlainObject(data) || data.version !== 1 || !onlyKeys(data, ['version', 'security', 'sunset'])) {
++        throw new Error('bad status file');
++    }
++    const status: ForkStatus = { version: 1 };
++
++    if (data.security !== undefined) {
++        const security = data.security;
++        if (!isPlainObject(security) || !onlyKeys(security, ['blockAtOrBelow', 'message', 'url'])) {
++            throw new Error('bad status file');
++        }
++        const blockAtOrBelow = statusText(security.blockAtOrBelow);
++        if (blockAtOrBelow !== undefined && !parseForkTag(blockAtOrBelow)) throw new Error('bad status file');
++        status.security = {
++            ...(blockAtOrBelow !== undefined ? { blockAtOrBelow } : {}),
++            ...(security.message !== undefined ? { message: statusText(security.message) } : {}),
++            ...(security.url !== undefined ? { url: statusUrl(security.url, [FORK_URL_PREFIX]) } : {}),
++        };
++    }
++
++    if (data.sunset !== undefined) {
++        const sunset = data.sunset;
++        if (!isPlainObject(sunset) || !onlyKeys(sunset, ['message', 'upstreamUrl'])) throw new Error('bad status file');
++        status.sunset = {
++            ...(sunset.message !== undefined ? { message: statusText(sunset.message) } : {}),
++            ...(sunset.upstreamUrl !== undefined
++                ? { upstreamUrl: statusUrl(sunset.upstreamUrl, [UPSTREAM_URL_PREFIX, FORK_URL_PREFIX]) }
++                : {}),
++        };
++    }
++
++    return status;
++};
++
++const safeParseForkStatus = (data: unknown): ForkStatus | undefined => {
++    try {
++        return parseForkStatus(data);
++    } catch {
++        return undefined;
++    }
 +};
 +
 +export const getReleaseState = (): ForkReleaseState => {
@@ -454,7 +667,14 @@ index 00000000..1412c18e
 +        const raw = localStorage.getItem(STORAGE_KEY);
 +        const parsed: unknown = raw ? JSON.parse(raw) : null;
 +        if (parsed && typeof parsed === 'object' && typeof (parsed as ForkReleaseState).enabled === 'boolean') {
-+            return parsed as ForkReleaseState;
++            const state = parsed as ForkReleaseState;
++            /** A status stored by an older build was not validated: re-check it. */
++            if (state.status !== undefined) {
++                const status = safeParseForkStatus(state.status);
++                if (status) state.status = status;
++                else delete state.status;
++            }
++            return state;
 +        }
 +    } catch {
 +        /* corrupted or unavailable storage: fall back to disabled */
@@ -472,15 +692,25 @@ index 00000000..1412c18e
 +    return next;
 +};
 +
-+/** Fetches the maintainer status file. A malformed file is rejected. */
++export class ForkStatusRejectedError extends Error {}
++
++/** Fetches the maintainer status file. A malformed file is rejected as a whole. */
 +export const fetchForkStatus = async (): Promise<ForkStatus> => {
 +    const response = await fetch(`https://api.github.com/repos/${FORK_REPO}/contents/fork-status.json`, {
 +        headers: { Accept: 'application/vnd.github.raw' },
 +    });
 +    if (!response.ok) throw new Error(`status responded ${response.status}`);
-+    const data: unknown = await response.json();
-+    if (!data || typeof data !== 'object' || (data as ForkStatus).version !== 1) throw new Error('bad status file');
-+    return data as ForkStatus;
++    let data: unknown;
++    try {
++        data = await response.json();
++    } catch {
++        throw new ForkStatusRejectedError('bad status file');
++    }
++    try {
++        return parseForkStatus(data);
++    } catch {
++        throw new ForkStatusRejectedError('bad status file');
++    }
 +};
 +
 +/** Fetches the newest upstream `proton-pass@` tag. */
@@ -539,7 +769,12 @@ index 00000000..1412c18e
 +    if (latest.status === 'fulfilled') patch.latest = latest.value;
 +    else errors.push(latest.reason instanceof Error ? latest.reason.message : String(latest.reason));
 +    if (status.status === 'fulfilled') patch.status = status.value;
-+    else errors.push(status.reason instanceof Error ? status.reason.message : String(status.reason));
++    else {
++        /** A rejected file replaces what was stored ("status unavailable"); a
++         * network failure keeps the last valid status, including a security flag. */
++        if (status.reason instanceof ForkStatusRejectedError) patch.status = undefined;
++        errors.push(status.reason instanceof Error ? status.reason.message : String(status.reason));
++    }
 +    if (upstream.status === 'fulfilled') patch.upstream = upstream.value;
 +    else errors.push(upstream.reason instanceof Error ? upstream.reason.message : String(upstream.reason));
 +    return setReleaseState({ ...patch, error: errors.length ? errors.join('; ') : undefined });
@@ -554,11 +789,11 @@ index 00000000..1412c18e
 +    );
 +};
 +
-+/** True when this build is at or below a flagged security threshold. Builds with
-+ * an unknown tag (development) are never flagged. */
++/** True when this release build is at or below a flagged security threshold.
++ * Development builds (`dev`) are not releases; the Releases tab labels them. */
 +export const isSecurityFlagged = (status?: ForkStatus): boolean => {
 +    const threshold = status?.security?.blockAtOrBelow ? parseForkTag(status.security.blockAtOrBelow) : null;
-+    if (!threshold || !getCurrentRelease().tag) return false;
++    if (!threshold || getCurrentRelease().dev) return false;
 +    return compareCurrent(threshold) <= 0;
 +};
 +
@@ -572,6 +807,7 @@ index 00000000..1412c18e
 +export const isForkUpdateAvailable = (state: ForkReleaseState): state is ForkReleaseState & { latest: ForkRelease } => {
 +    if (!state.enabled || !state.latest || state.dismissedFor === state.latest.tag) return false;
 +    const current = getCurrentRelease();
++    if (current.dev) return false;
 +    return (
 +        compareVersions(state.latest.upstream, current.upstream) > 0 ||
 +        (state.latest.upstream === current.upstream &&

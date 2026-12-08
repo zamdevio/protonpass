@@ -1,11 +1,87 @@
+diff --git a/packages/pass/lib/auth/accountLabel.spec.ts b/packages/pass/lib/auth/accountLabel.spec.ts
+new file mode 100644
+index 00000000..b4750486
+--- /dev/null
++++ b/packages/pass/lib/auth/accountLabel.spec.ts
+@@ -0,0 +1,31 @@
++import { formatAccountLabel, getAccountLabel } from './accountLabel';
++
++const session = (PrimaryEmail: string, DisplayName: string, UserID = 'user') => ({ PrimaryEmail, DisplayName, UserID });
++
++describe('account labels (B-11)', () => {
++    it('leads with the email and keeps the display name second', () => {
++        expect(getAccountLabel(session('a@proton.me', 'Same Name'))).toEqual({
++            primary: 'a@proton.me',
++            secondary: 'Same Name',
++        });
++        expect(formatAccountLabel(session('a@proton.me', 'Same Name'))).toBe('a@proton.me — Same Name');
++    });
++
++    it('keeps two accounts with the same display name distinguishable', () => {
++        const a = formatAccountLabel(session('a@proton.me', 'Same Name', 'user-a'));
++        const b = formatAccountLabel(session('b@proton.me', 'Same Name', 'user-b'));
++        expect(a).not.toBe(b);
++    });
++
++    it('does not repeat the email when the display name is the email', () => {
++        expect(getAccountLabel(session('a@proton.me', 'a@proton.me'))).toEqual({
++            primary: 'a@proton.me',
++            secondary: undefined,
++        });
++    });
++
++    it('falls back to the display name, then the user id', () => {
++        expect(getAccountLabel(session('', 'Name'))).toEqual({ primary: 'Name', secondary: undefined });
++        expect(getAccountLabel(session('', '', 'user-x'))).toEqual({ primary: 'user-x', secondary: undefined });
++    });
++});
+diff --git a/packages/pass/lib/auth/accountLabel.ts b/packages/pass/lib/auth/accountLabel.ts
+new file mode 100644
+index 00000000..16d7a5ed
+--- /dev/null
++++ b/packages/pass/lib/auth/accountLabel.ts
+@@ -0,0 +1,28 @@
++import type { SwitchableSession } from './switch';
++
++export type AccountLabel = {
++    /** Shown first: the email, which is unique per account. */
++    primary: string;
++    /** The display name when it adds information, otherwise undefined. */
++    secondary?: string;
++};
++
++/** Saved accounts often share a display name (same person, several addresses),
++ * so every account list leads with the email and shows the name second. */
++export const getAccountLabel = ({
++    PrimaryEmail,
++    DisplayName,
++    UserID,
++}: Pick<SwitchableSession, 'PrimaryEmail' | 'DisplayName' | 'UserID'>): AccountLabel => {
++    const email = PrimaryEmail?.trim() ?? '';
++    const name = DisplayName?.trim() ?? '';
++    const primary = email || name || UserID;
++    const secondary = name && name !== primary ? name : undefined;
++    return { primary, secondary };
++};
++
++/** One-line form for menus: `email — name`. */
++export const formatAccountLabel = (session: Pick<SwitchableSession, 'PrimaryEmail' | 'DisplayName' | 'UserID'>) => {
++    const { primary, secondary } = getAccountLabel(session);
++    return secondary ? `${primary} — ${secondary}` : primary;
++};
 diff --git a/packages/pass/lib/auth/multiSessions.spec.ts b/packages/pass/lib/auth/multiSessions.spec.ts
 new file mode 100644
-index 00000000..aa79bc94
+index 00000000..b0d25b02
 --- /dev/null
 +++ b/packages/pass/lib/auth/multiSessions.spec.ts
-@@ -0,0 +1,149 @@
+@@ -0,0 +1,341 @@
 +import { LockMode } from './lock/types';
-+import { MULTI_SESSIONS_KEY, createMultiSessionsStore } from './multiSessions';
++import {
++    MULTI_SESSIONS_CORRUPT_KEY,
++    MULTI_SESSIONS_KEY,
++    createMultiSessionsStore,
++    parseSwitchProgress,
++} from './multiSessions';
 +import type { EncryptedAuthSession } from './session';
 +import { encodeUserData } from './store.utils';
 +
@@ -30,14 +106,24 @@ index 00000000..aa79bc94
 +    ...overrides,
 +});
 +
-+const createStorage = () => {
++const createStorage = (delay = 0) => {
 +    const data = new Map<string, any>();
++    const wait = () => (delay ? new Promise((resolve) => setTimeout(resolve, delay)) : Promise.resolve());
 +    return {
-+        getItem: async (key: string) => data.get(key) ?? null,
-+        setItem: async (key: string, value: any) => void data.set(key, value),
++        getItem: async (key: string) => {
++            await wait();
++            return data.get(key) ?? null;
++        },
++        setItem: async (key: string, value: any) => {
++            await wait();
++            data.set(key, value);
++        },
 +        data,
 +    };
 +};
++
++const readEntries = (storage: ReturnType<typeof createStorage>) =>
++    JSON.parse(storage.data.get(MULTI_SESSIONS_KEY)).entries.map(({ session }: { session: string }) => JSON.parse(session));
 +
 +describe('createMultiSessionsStore', () => {
 +    it('stores, lists and retrieves accounts by UserID', async () => {
@@ -152,13 +238,190 @@ index 00000000..aa79bc94
 +
 +        expect(store.list()).toEqual([]);
 +    });
++
++    describe('queued writes (C-1)', () => {
++        it('keeps both accounts when two puts are queued back to back', async () => {
++            const storage = createStorage(5);
++            const store = createMultiSessionsStore(storage);
++
++            await Promise.all([store.put(makeSession('user-a', 'a@example.com')), store.put(makeSession('user-b', 'b@example.com'))]);
++
++            expect(store.list().map(({ UserID }) => UserID)).toEqual(['user-a', 'user-b']);
++            expect(readEntries(storage).map(({ UserID }: EncryptedAuthSession) => UserID)).toEqual(['user-a', 'user-b']);
++        });
++
++        it('applies a patch queued right after the put of the same account', async () => {
++            const storage = createStorage(5);
++            const store = createMultiSessionsStore(storage);
++
++            await Promise.all([
++                store.put(makeSession('user-c', 'c@example.com')),
++                store.patch('user-c', { AccessToken: 'rotated', RefreshToken: 'rotated-refresh' }),
++            ]);
++
++            expect(store.list().map(({ UserID }) => UserID)).toEqual(['user-c']);
++            expect(readEntries(storage)[0]).toMatchObject({ AccessToken: 'rotated', RefreshToken: 'rotated-refresh', blob: 'blob-user-c' });
++        });
++
++        it('runs every queued write in call order', async () => {
++            const store = createMultiSessionsStore(createStorage(1));
++
++            await Promise.all([
++                store.put(makeSession('user-a', 'a@example.com', { AccessToken: 'one' })),
++                store.patch('user-a', { AccessToken: 'two' }),
++                store.put(makeSession('user-b', 'b@example.com')),
++                store.patch('user-a', { AccessToken: 'three' }),
++            ]);
++
++            expect(await store.get('user-a')).toMatchObject({ AccessToken: 'three' });
++            expect(store.list().map(({ UserID }) => UserID)).toEqual(['user-a', 'user-b']);
++        });
++
++        it('lets a remove win over writes called before it, but not over later ones', async () => {
++            const store = createMultiSessionsStore(createStorage(1));
++            await store.put(makeSession('user-a', 'a@example.com'));
++
++            const stale = store.patch('user-a', { AccessToken: 'stale' });
++            const removing = store.remove('user-a');
++            await Promise.all([stale, removing]);
++            expect(store.list()).toEqual([]);
++
++            await store.put(makeSession('user-a', 'a@example.com', { AccessToken: 'signed-in-again' }));
++            expect(await store.get('user-a')).toMatchObject({ AccessToken: 'signed-in-again' });
++        });
++
++        it('cancels a put that was called before a remove even if it runs after it started', async () => {
++            const store = createMultiSessionsStore(createStorage(1));
++            const put = store.put(makeSession('user-a', 'a@example.com'));
++            const removing = store.remove('user-a');
++            await Promise.all([put, removing]);
++
++            expect(store.list()).toEqual([]);
++        });
++
++        it('keeps overlapping removes of the same account consistent', async () => {
++            const store = createMultiSessionsStore(createStorage(1));
++            await store.put(makeSession('user-a', 'a@example.com'));
++
++            const first = store.remove('user-a');
++            const stalePut = store.put(makeSession('user-a', 'a@example.com'));
++            const second = store.remove('user-a');
++            await Promise.all([first, stalePut, second]);
++
++            expect(store.list()).toEqual([]);
++        });
++
++        it('lets a clear win over every earlier queued write', async () => {
++            const store = createMultiSessionsStore(createStorage(1));
++            const writes = [
++                store.put(makeSession('user-a', 'a@example.com')),
++                store.put(makeSession('user-b', 'b@example.com')),
++                store.patch('user-a', { AccessToken: 'x' }),
++            ];
++            const clearing = store.clear();
++            await Promise.all([...writes, clearing]);
++
++            expect(store.list()).toEqual([]);
++            await store.put(makeSession('user-c', 'c@example.com'));
++            expect(store.list().map(({ UserID }) => UserID)).toEqual(['user-c']);
++        });
++    });
++
++    describe('unreadable registry (C-5)', () => {
++        it('keeps a corrupt value instead of overwriting every saved account', async () => {
++            const storage = createStorage();
++            storage.data.set(MULTI_SESSIONS_KEY, '{"version":1,"entries":[{"sess');
++            const store = createMultiSessionsStore(storage);
++
++            await store.put(makeSession('user-a', 'a@example.com'));
++
++            expect(storage.data.get(MULTI_SESSIONS_CORRUPT_KEY)).toBe('{"version":1,"entries":[{"sess');
++            expect(store.list().map(({ UserID }) => UserID)).toEqual(['user-a']);
++            expect(store.takeCorruption()).toBe(true);
++            expect(store.takeCorruption()).toBe(false);
++        });
++
++        it('quarantines a value with the wrong shape', async () => {
++            const storage = createStorage();
++            storage.data.set(MULTI_SESSIONS_KEY, JSON.stringify({ version: 9, entries: 'nope' }));
++            const store = createMultiSessionsStore(storage);
++            await store.hydrate();
++
++            expect(JSON.parse(storage.data.get(MULTI_SESSIONS_CORRUPT_KEY))).toEqual({ version: 9, entries: 'nope' });
++            expect(store.takeCorruption()).toBe(true);
++        });
++
++        it('does not quarantine an empty registry', async () => {
++            const storage = createStorage();
++            const store = createMultiSessionsStore(storage);
++            await store.hydrate();
++
++            expect(storage.data.has(MULTI_SESSIONS_CORRUPT_KEY)).toBe(false);
++            expect(store.takeCorruption()).toBe(false);
++        });
++    });
++
++    describe('pending revokes (C-4)', () => {
++        const pending = (UID: string, queuedAt = 1) => ({
++            UID,
++            UserID: `user-${UID}`,
++            AccessToken: 'a',
++            RefreshToken: 'r',
++            PrimaryEmail: `${UID}@example.com`,
++            queuedAt,
++        });
++
++        it('persists pending revokes without listing them as accounts', async () => {
++            const storage = createStorage();
++            const store = createMultiSessionsStore(storage);
++            await store.put(makeSession('user-a', 'a@example.com'));
++            await store.queueRevoke(pending('x'));
++
++            expect(store.list().map(({ UserID }) => UserID)).toEqual(['user-a']);
++            const reloaded = createMultiSessionsStore(storage);
++            await reloaded.hydrate();
++            expect(await reloaded.pendingRevokes()).toEqual([pending('x')]);
++        });
++
++        it('keeps the first queued time when a revoke is queued again', async () => {
++            const store = createMultiSessionsStore(createStorage());
++            await store.queueRevoke(pending('x', 10));
++            await store.queueRevoke(pending('x', 99));
++
++            expect(await store.pendingRevokes()).toEqual([pending('x', 10)]);
++        });
++
++        it('survives a clear and is removed with dropRevoke', async () => {
++            const store = createMultiSessionsStore(createStorage());
++            await store.queueRevoke(pending('x'));
++            await store.clear();
++            expect(await store.pendingRevokes()).toHaveLength(1);
++
++            await store.dropRevoke('x');
++            expect(await store.pendingRevokes()).toEqual([]);
++        });
++    });
++});
++
++describe('parseSwitchProgress', () => {
++    const now = 1_000_000;
++    it('reads a fresh progress value', () => {
++        const raw = JSON.stringify({ userID: 'u', email: 'a@example.com', startedAt: now - 1000 });
++        expect(parseSwitchProgress(raw, now)).toEqual({ userID: 'u', email: 'a@example.com', startedAt: now - 1000 });
++    });
++    it('ignores stale, malformed or missing values', () => {
++        expect(parseSwitchProgress(JSON.stringify({ userID: 'u', email: '', startedAt: now - 61_000 }), now)).toBeNull();
++        expect(parseSwitchProgress('{', now)).toBeNull();
++        expect(parseSwitchProgress(JSON.stringify({ userID: 1, email: '', startedAt: now }), now)).toBeNull();
++        expect(parseSwitchProgress(undefined, now)).toBeNull();
++    });
 +});
 diff --git a/packages/pass/lib/auth/multiSessions.ts b/packages/pass/lib/auth/multiSessions.ts
 new file mode 100644
-index 00000000..cc4d8255
+index 00000000..51a565fc
 --- /dev/null
 +++ b/packages/pass/lib/auth/multiSessions.ts
-@@ -0,0 +1,181 @@
+@@ -0,0 +1,290 @@
 +import type { MaybeNull } from '../../types/utils';
 +import type { StorageInterface } from '../../types/worker/storage';
 +import { isObject } from '../../utils/object/is-object';
@@ -170,6 +433,30 @@ index 00000000..cc4d8255
 + * still lives in `ps`; entries here are keyed by `UserID` because both `UID`
 + * and `LocalID` change every time the same account signs in again. */
 +export const MULTI_SESSIONS_KEY = 'switch:sessions';
++/** Raw copy of an unreadable registry, kept before the first write replaces it. */
++export const MULTI_SESSIONS_CORRUPT_KEY = 'switch:sessions:corrupt';
++/** Set by the worker while an account switch runs (see `switch-progress.ts`). */
++export const SWITCH_PROGRESS_KEY = 'switch:progress';
++
++/** Value under `SWITCH_PROGRESS_KEY`. */
++export type SwitchProgress = { userID: string; email: string; startedAt: number };
++
++/** A switch normally takes seconds; anything older is a leftover from a worker
++ * that stopped mid-switch and must not keep pages on the progress screen. */
++export const SWITCH_PROGRESS_TTL = 60_000;
++
++export const parseSwitchProgress = (raw: unknown, now: number = Date.now()): SwitchProgress | null => {
++    try {
++        const value: unknown = typeof raw === 'string' ? JSON.parse(raw) : raw;
++        if (!isObject(value)) return null;
++        const { userID, email, startedAt } = value as Partial<SwitchProgress>;
++        if (typeof userID !== 'string' || typeof email !== 'string' || typeof startedAt !== 'number') return null;
++        if (now - startedAt > SWITCH_PROGRESS_TTL || startedAt - now > SWITCH_PROGRESS_TTL) return null;
++        return { userID, email, startedAt };
++    } catch {
++        return null;
++    }
++};
 +
 +type MultiSessionEntry = {
 +    /** JSON.stringify(EncryptedAuthSession) — same encryption envelope as `ps` */
@@ -177,7 +464,21 @@ index 00000000..cc4d8255
 +    metadata: SwitchableSession;
 +};
 +
-+type MultiSessionsPayload = { version: 1; entries: MultiSessionEntry[] };
++/** A signed-out account whose server-side revoke has not succeeded yet. It is
++ * not an account any more: it never appears in `list()` and cannot be switched to. */
++export type PendingRevoke = {
++    UID: string;
++    UserID: string;
++    AccessToken?: string;
++    RefreshToken?: string;
++    RefreshTime?: number;
++    cookies?: boolean;
++    PrimaryEmail: string;
++    /** First failed attempt (ms since epoch). */
++    queuedAt: number;
++};
++
++type MultiSessionsPayload = { version: 1; entries: MultiSessionEntry[]; revokes?: PendingRevoke[] };
 +
 +/** Keeps the most recently used entry per `UserID`, preserving first-seen order. */
 +const uniqueEntries = (entries: MultiSessionEntry[]): MultiSessionEntry[] => {
@@ -205,40 +506,85 @@ index 00000000..cc4d8255
 +
 +export type MultiSessionsStore = ReturnType<typeof createMultiSessionsStore>;
 +
++const isPendingRevoke = (value: unknown): value is PendingRevoke =>
++    isObject(value) &&
++    typeof (value as PendingRevoke).UID === 'string' &&
++    typeof (value as PendingRevoke).UserID === 'string' &&
++    typeof (value as PendingRevoke).queuedAt === 'number';
++
 +/** Dependency-injected so it can be unit-tested without a browser storage global. */
 +export const createMultiSessionsStore = (storage: Pick<StorageInterface, 'getItem' | 'setItem'>) => {
 +    let entries: MultiSessionEntry[] = [];
++    let revokes: PendingRevoke[] = [];
 +    let hydrated = false;
 +    let hydrating: Promise<void> | null = null;
 +    let queue: Promise<void> = Promise.resolve();
-+    const blocked = new Set<string>();
-+    let generation = 0;
++    /** Set once when an unreadable registry was quarantined; read with `takeCorruption()`. */
++    let corruption = false;
++
++    /** Writes run strictly in call order. A remove/clear wins over every write
++     * that was *called before it*, even if that write is still queued; a write
++     * called after a remove/clear runs normally. Each call takes a ticket at
++     * call time so the comparison never depends on scheduling. */
++    let ticket = 0;
++    let clearedAt = 0;
++    const removedAt = new Map<string, number>();
++    const cancelled = (userID: string, at: number) => clearedAt > at || (removedAt.get(userID) ?? 0) > at;
 +
 +    /** Run one task at a time. Every public mutating/reading operation goes
 +     * through this, so a clear can never race an in-flight put/patch/remove. */
 +    const run = <T,>(task: () => Promise<T>): Promise<T> => {
 +        const result = queue.then(task);
-+        queue = result.then(() => undefined, () => undefined);
++        queue = result.then(
++            () => undefined,
++            () => undefined
++        );
 +        return result;
 +    };
 +
 +    const persist = () =>
-+        storage.setItem(MULTI_SESSIONS_KEY, JSON.stringify({ version: 1, entries } satisfies MultiSessionsPayload));
++        storage.setItem(
++            MULTI_SESSIONS_KEY,
++            JSON.stringify({ version: 1, entries, ...(revokes.length ? { revokes } : {}) } satisfies MultiSessionsPayload)
++        );
++
++    /** Keep an unreadable value instead of letting the next persist overwrite it. */
++    const quarantine = async (raw: unknown) => {
++        corruption = true;
++        try {
++            await storage.setItem(MULTI_SESSIONS_CORRUPT_KEY, typeof raw === 'string' ? raw : JSON.stringify(raw));
++        } catch {
++            /* best effort: the registry still starts empty */
++        }
++    };
 +
 +    /** Internal hydration. Must only be called from inside a queued task. */
 +    const hydrateNow = async () => {
 +        if (hydrated) return;
 +        if (hydrating) return hydrating;
 +        hydrating = (async () => {
++            let raw: unknown = null;
 +            try {
-+                const raw = await storage.getItem(MULTI_SESSIONS_KEY);
-+                const parsed: unknown = typeof raw === 'string' ? JSON.parse(raw) : null;
++                raw = await storage.getItem(MULTI_SESSIONS_KEY);
++            } catch {
++                raw = null;
++            }
++            if (raw !== null && raw !== undefined) {
++                let parsed: unknown;
++                try {
++                    parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
++                } catch {
++                    parsed = undefined;
++                }
 +                const candidate = parsed as MultiSessionsPayload;
 +                if (isObject(parsed) && candidate.version === 1 && Array.isArray(candidate.entries)) {
 +                    entries = uniqueEntries(candidate.entries.filter((entry) => entry?.metadata?.UserID));
++                    revokes = Array.isArray(candidate.revokes) ? candidate.revokes.filter(isPendingRevoke) : [];
++                } else {
++                    entries = [];
++                    revokes = [];
++                    await quarantine(raw);
 +                }
-+            } catch {
-+                entries = [];
 +            }
 +            hydrated = true;
 +        })();
@@ -260,12 +606,12 @@ index 00000000..cc4d8255
 +
 +        /** Insert or replace the account's entry (one row per `UserID`). */
 +        put: (session: EncryptedAuthSession, guard?: () => boolean): Promise<void> => {
-+            const putGeneration = ++generation;
++            const at = ++ticket;
 +            return run(async () => {
 +                await hydrateNow();
 +                if (!session.UserID) return;
-+                /** A remove/clear queued ahead of this put must win. */
-+                if (blocked.has('*') || blocked.has(session.UserID) || generation !== putGeneration) return;
++                /** A remove/clear called after this put must win. */
++                if (cancelled(session.UserID, at)) return;
 +                /** Evaluated when the write actually runs, not when it was queued. */
 +                if (guard && !guard()) return;
 +                const entry = { session: JSON.stringify(session), metadata: toMetadata(session) };
@@ -278,10 +624,10 @@ index 00000000..cc4d8255
 +
 +        /** Update token fields on a saved session without touching its encrypted blob. */
 +        patch: (userID: string, update: Partial<EncryptedAuthSession>): Promise<void> => {
-+            const patchGeneration = ++generation;
++            const at = ++ticket;
 +            return run(async () => {
 +                await hydrateNow();
-+                if (blocked.has('*') || blocked.has(userID) || generation !== patchGeneration) return;
++                if (cancelled(userID, at)) return;
 +                const entry = entries.find(({ metadata }) => metadata.UserID === userID);
 +                if (!entry) return;
 +                try {
@@ -309,42 +655,76 @@ index 00000000..cc4d8255
 +            }),
 +
 +        remove: (userID: string): Promise<void> => {
-+            const removeGeneration = ++generation;
-+            blocked.add(userID);
++            const at = ++ticket;
++            removedAt.set(userID, at);
 +            return run(async () => {
 +                await hydrateNow();
-+                try {
-+                    entries = entries.filter(({ metadata }) => metadata.UserID !== userID);
-+                    await persist();
-+                } finally {
-+                    blocked.delete(userID);
-+                }
-+                void removeGeneration;
++                entries = entries.filter(({ metadata }) => metadata.UserID !== userID);
++                await persist();
 +            });
 +        },
 +
++        /** Removes every account. Pending revokes are kept: they still hold live tokens. */
 +        clear: (): Promise<void> => {
-+            const clearGeneration = ++generation;
-+            blocked.add('*');
++            const at = ++ticket;
++            clearedAt = at;
 +            return run(async () => {
 +                await hydrateNow();
-+                try {
-+                    entries = [];
-+                    hydrated = true;
-+                    await persist();
-+                } finally {
-+                    blocked.delete('*');
-+                }
-+                void clearGeneration;
++                entries = [];
++                hydrated = true;
++                await persist();
 +            });
++        },
++
++        /** Records a revoke that has to be retried. One entry per `UID`. */
++        queueRevoke: (revoke: PendingRevoke): Promise<void> =>
++            run(async () => {
++                await hydrateNow();
++                if (!revoke.UID) return;
++                const existing = revokes.find(({ UID }) => UID === revoke.UID);
++                revokes = [
++                    ...revokes.filter(({ UID }) => UID !== revoke.UID),
++                    existing ? { ...revoke, queuedAt: existing.queuedAt } : revoke,
++                ];
++                await persist();
++            }),
++
++        pendingRevokes: (): Promise<PendingRevoke[]> =>
++            run(async () => {
++                await hydrateNow();
++                return revokes.map((revoke) => ({ ...revoke }));
++            }),
++
++        dropRevoke: (UID: string): Promise<void> =>
++            run(async () => {
++                await hydrateNow();
++                const next = revokes.filter((revoke) => revoke.UID !== UID);
++                if (next.length === revokes.length) return;
++                revokes = next;
++                await persist();
++            }),
++
++        /** True once after hydration quarantined an unreadable registry. */
++        takeCorruption: (): boolean => {
++            const value = corruption;
++            corruption = false;
++            return value;
 +        },
 +    };
 +};
 diff --git a/packages/pass/package.json b/packages/pass/package.json
-index 045dba42..af0f47e7 100644
+index 045dba42..fbc83df2 100644
 --- a/packages/pass/package.json
 +++ b/packages/pass/package.json
-@@ -193,6 +193,7 @@
+@@ -183,6 +183,7 @@
+         "./lib/api/images": "./lib/api/images.ts",
+         "./lib/api/refresh": "./lib/api/refresh.ts",
+         "./lib/api/utils": "./lib/api/utils.ts",
++        "./lib/auth/accountLabel": "./lib/auth/accountLabel.ts",
+         "./lib/auth/device-fork": "./lib/auth/device-fork.ts",
+         "./lib/auth/fork": "./lib/auth/fork.ts",
+         "./lib/auth/lock/biometrics/adapter": "./lib/auth/lock/biometrics/adapter.ts",
+@@ -193,6 +194,7 @@
          "./lib/auth/lock/password/adapter": "./lib/auth/lock/password/adapter.ts",
          "./lib/auth/lock/session/adapter": "./lib/auth/lock/session/adapter.ts",
          "./lib/auth/lock/types": "./lib/auth/lock/types.ts",
@@ -353,15 +733,19 @@ index 045dba42..af0f47e7 100644
          "./lib/auth/reauth": "./lib/auth/reauth.ts",
          "./lib/auth/scheduler": "./lib/auth/scheduler.ts",
 diff --git a/packages/pass/types/worker/state.ts b/packages/pass/types/worker/state.ts
-index fa6f1703..14ffbbbd 100644
+index fa6f1703..698bcf71 100644
 --- a/packages/pass/types/worker/state.ts
 +++ b/packages/pass/types/worker/state.ts
-@@ -72,6 +72,8 @@ export type LocalStoreData = {
+@@ -72,6 +72,12 @@ export type LocalStoreData = {
      settings: string;
      snapshot: string;
      state: string;
 +    /** Multi-account registry (see `packages/pass/lib/auth/multiSessions.ts`) */
 +    'switch:sessions': string;
++    /** Unreadable registry value kept for recovery instead of being overwritten */
++    'switch:sessions:corrupt': string;
++    /** Account switch in progress, read by open extension pages */
++    'switch:progress': string;
      telemetry: string;
      version: string;
      websiteRules: string;

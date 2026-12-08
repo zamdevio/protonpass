@@ -50,13 +50,13 @@ index 25e5d61b..1f551795 100644
  
 diff --git a/applications/pass-extension/src/app/pages/settings/Views/Accounts.tsx b/applications/pass-extension/src/app/pages/settings/Views/Accounts.tsx
 new file mode 100644
-index 00000000..8c65eb4e
+index 00000000..d7ae685c
 --- /dev/null
 +++ b/applications/pass-extension/src/app/pages/settings/Views/Accounts.tsx
-@@ -0,0 +1,102 @@
-+import { type FC, useState } from 'react';
+@@ -0,0 +1,143 @@
++import { type FC, useEffect, useState } from 'react';
 +
-+import { c } from 'ttag';
++import { c, msgid } from 'ttag';
 +
 +import { Button } from '@proton/atoms/Button/Button';
 +import { IcArrowOutFromRectangle } from '@proton/icons/icons/IcArrowOutFromRectangle';
@@ -65,7 +65,11 @@ index 00000000..8c65eb4e
 +import { useAuthStore } from '@proton/pass/components/Core/AuthStoreProvider';
 +import { usePassCore } from '@proton/pass/components/Core/PassCoreProvider';
 +import { useAllSessions } from '@proton/pass/components/Core/SessionsProvider';
++import { ConfirmationPrompt } from '@proton/pass/components/Confirmation/ConfirmationPrompt';
++import { getAccountLabel } from '@proton/pass/lib/auth/accountLabel';
++import type { SwitchableSession } from '@proton/pass/lib/auth/switch';
 +import { canSwitchAccounts } from '@proton/pass/lib/auth/switch';
++import noop from '@proton/utils/noop';
 +import { SettingsPanel } from '@proton/pass/components/Settings/SettingsPanel';
 +import { useNavigateToAccountHome } from '@proton/pass/hooks/useNavigateToAccount';
 +
@@ -75,7 +79,15 @@ index 00000000..8c65eb4e
 +    const { addAccount, switchAccount, signOutAccount } = usePassCore();
 +    const navigateToAccount = useNavigateToAccountHome();
 +    const [confirmAll, setConfirmAll] = useState(false);
++    const [confirmSignOut, setConfirmSignOut] = useState<SwitchableSession>();
 +    const [copied, setCopied] = useState<string>();
++
++    /** The "Sign out all" confirmation step expires instead of staying armed. */
++    useEffect(() => {
++        if (!confirmAll) return;
++        const timer = setTimeout(() => setConfirmAll(false), 5_000);
++        return () => clearTimeout(timer);
++    }, [confirmAll]);
 +
 +    /** Copies the saved token set so revocation can be checked by hand: copy,
 +     * sign the account out, then try the token against the API. */
@@ -101,19 +113,22 @@ index 00000000..8c65eb4e
 +    if (!canSwitchAccounts) return null;
 +
 +    const currentUserID = authStore?.getUserID();
++    const confirmLabel = confirmSignOut ? getAccountLabel(confirmSignOut).primary : '';
 +
 +    return (
 +        <SettingsPanel
 +            title={c('Title').t`Accounts`}
 +            subTitle={c('Info').t`Switch between saved accounts without signing out.`}
 +        >
-+            {sessions.map(({ UserID, DisplayName, PrimaryEmail }) => {
++            {sessions.map((session) => {
++                const { UserID } = session;
 +                const active = UserID === currentUserID;
++                const label = getAccountLabel(session);
 +                return (
 +                    <div key={UserID} className="flex items-center justify-space-between gap-2 py-2">
-+                        <span className="text-ellipsis">
-+                            <strong>{DisplayName}</strong>
-+                            {PrimaryEmail && PrimaryEmail !== DisplayName ? ` — ${PrimaryEmail}` : ''}
++                        <span className="text-ellipsis" data-testid="account-row-label">
++                            <strong>{label.primary}</strong>
++                            {label.secondary ? ` — ${label.secondary}` : ''}
 +                            {active ? ` (${c('Label').t`current`})` : ''}
 +                        </span>
 +                        <div className="flex gap-2 shrink-0">
@@ -131,8 +146,8 @@ index 00000000..8c65eb4e
 +                                icon
 +                                color="danger"
 +                                shape="ghost"
-+                                title={c('Action').t`Sign out ${PrimaryEmail || DisplayName}`}
-+                                onClick={() => void signOutAccount?.({ userID: UserID })}
++                                title={c('Action').t`Sign out ${label.primary}`}
++                                onClick={() => setConfirmSignOut(session)}
 +                            >
 +                                <IcArrowOutFromRectangle />
 +                            </Button>
@@ -150,9 +165,35 @@ index 00000000..8c65eb4e
 +                    shape={confirmAll ? 'solid' : 'outline'}
 +                    onClick={() => (confirmAll ? void signOutAccount?.({ all: true }) : setConfirmAll(true))}
 +                >
-+                    {confirmAll ? c('Action').t`Confirm sign out of all accounts` : c('Action').t`Sign out all`}
++                    {confirmAll
++                        ? c('Action').ngettext(
++                              msgid`Confirm sign out of ${sessions.length} account`,
++                              `Confirm sign out of all ${sessions.length} accounts`,
++                              sessions.length
++                          )
++                        : c('Action').t`Sign out all`}
 +                </Button>
 +            </div>
++
++            {confirmSignOut && (
++                <ConfirmationPrompt
++                    danger
++                    title={c('Title').t`Sign out ${confirmLabel}?`}
++                    message={
++                        confirmSignOut.UserID === currentUserID
++                            ? c('Info')
++                                  .t`This account is removed from this device and its session is revoked. The next saved account takes over.`
++                            : c('Info').t`This account is removed from this device and its session is revoked.`
++                    }
++                    confirmText={c('Action').t`Sign out`}
++                    onCancel={() => setConfirmSignOut(undefined)}
++                    onConfirm={() => {
++                        const { UserID } = confirmSignOut;
++                        setConfirmSignOut(undefined);
++                        signOutAccount?.({ userID: UserID })?.catch(noop);
++                    }}
++                />
++            )}
 +        </SettingsPanel>
 +    );
 +};
@@ -173,7 +214,7 @@ index 67b11acc..c29990b1 100644
              sync: () => dispatch(syncIntent()),
          }),
 diff --git a/applications/pass-extension/src/lib/components/Extension/ExtensionCore.tsx b/applications/pass-extension/src/lib/components/Extension/ExtensionCore.tsx
-index c489b2aa..0e69007e 100644
+index c489b2aa..a9651ef7 100644
 --- a/applications/pass-extension/src/lib/components/Extension/ExtensionCore.tsx
 +++ b/applications/pass-extension/src/lib/components/Extension/ExtensionCore.tsx
 @@ -1,11 +1,12 @@
@@ -200,7 +241,15 @@ index c489b2aa..0e69007e 100644
  import { textareaCopy } from '@proton/pass/lib/clipboard/utils';
  import { createPassCoreProxy } from '@proton/pass/lib/core/core.proxy';
  import { getExtensionLocalStorage } from '@proton/pass/lib/extension/storage';
-@@ -77,8 +80,19 @@ const getPassCoreProviderProps = (
+@@ -45,6 +48,7 @@ import { createPopupController } from '../../utils/popup';
+ import { reloadManager } from '../../utils/reload';
+ import { sendSafariMessage } from '../../utils/safari';
+ import { assertTabsAPIAvailable } from '../../utils/tabs';
++import { SwitchProgressOverlay } from './SwitchProgressOverlay';
+ 
+ export type ExtensionCoreProps = {
+     endpoint: ClientEndpoint;
+@@ -77,8 +81,19 @@ const getPassCoreProviderProps = (
          getTheme: async () => theme ?? (await settings.resolve().catch(noop))?.theme,
      });
  
@@ -220,7 +269,7 @@ index c489b2aa..0e69007e 100644
          connectivity: createConnectivityProxy(endpoint),
          core: createPassCoreProxy(createCoreServiceBridge(messageFactory)),
          endpoint,
-@@ -260,6 +274,31 @@ export const ExtensionCore: FC<PropsWithChildren<ExtensionCoreProps>> = ({ child
+@@ -260,6 +275,31 @@ export const ExtensionCore: FC<PropsWithChildren<ExtensionCoreProps>> = ({ child
      const coreProps = useInstance(() => getPassCoreProviderProps(endpoint, config, theme));
      const authStore = useInstance(() => exposeAuthStore(createAuthStore(createMemoryStore())));
      const message = resolveMessageFactory(endpoint);
@@ -252,17 +301,95 @@ index c489b2aa..0e69007e 100644
  
      const unlock = useCallback(
          async (payload: UnlockDTO): Promise<void> =>
-@@ -286,7 +325,9 @@ export const ExtensionCore: FC<PropsWithChildren<ExtensionCoreProps>> = ({ child
+@@ -286,7 +326,12 @@ export const ExtensionCore: FC<PropsWithChildren<ExtensionCoreProps>> = ({ child
          >
              <ConnectivityProvider service={coreProps.connectivity}>
                  <AuthStoreProvider store={authStore}>
 -                    <UnlockProvider unlock={unlock}>{children}</UnlockProvider>
 +                    <SessionsProvider value={sessions}>
-+                        <UnlockProvider unlock={unlock}>{children}</UnlockProvider>
++                        <UnlockProvider unlock={unlock}>
++                            {children}
++                            <SwitchProgressOverlay />
++                        </UnlockProvider>
 +                    </SessionsProvider>
                  </AuthStoreProvider>
              </ConnectivityProvider>
          </PassCoreProvider>
+diff --git a/applications/pass-extension/src/lib/components/Extension/SwitchProgressOverlay.tsx b/applications/pass-extension/src/lib/components/Extension/SwitchProgressOverlay.tsx
+new file mode 100644
+index 00000000..8c29faf6
+--- /dev/null
++++ b/applications/pass-extension/src/lib/components/Extension/SwitchProgressOverlay.tsx
+@@ -0,0 +1,69 @@
++import { type FC, useEffect, useState } from 'react';
++
++import { c } from 'ttag';
++
++import { CircleLoader } from '@proton/atoms/CircleLoader/CircleLoader';
++import {
++    SWITCH_PROGRESS_KEY,
++    SWITCH_PROGRESS_TTL,
++    type SwitchProgress,
++    parseSwitchProgress,
++} from '@proton/pass/lib/auth/multiSessions';
++import { getExtensionLocalStorage } from '@proton/pass/lib/extension/storage';
++import browser from '@proton/pass/lib/globals/browser';
++import noop from '@proton/utils/noop';
++
++/** Follows the worker's `switch:progress` flag, so every open popup and
++ * settings page shows the same state while an account switch runs. */
++export const useSwitchProgress = (): SwitchProgress | null => {
++    const [progress, setProgress] = useState<SwitchProgress | null>(null);
++
++    useEffect(() => {
++        let active = true;
++        const apply = (raw: unknown) => active && setProgress(parseSwitchProgress(raw));
++
++        const onStorage = (changes: Record<string, { newValue?: unknown }>, area: string) => {
++            if (area === 'local' && SWITCH_PROGRESS_KEY in changes) apply(changes[SWITCH_PROGRESS_KEY]?.newValue);
++        };
++
++        getExtensionLocalStorage().getItem(SWITCH_PROGRESS_KEY).then(apply).catch(noop);
++        browser.storage.onChanged.addListener(onStorage);
++
++        return () => {
++            active = false;
++            browser.storage.onChanged.removeListener(onStorage);
++        };
++    }, []);
++
++    /** Never stay on the progress screen past the TTL, even if the worker died. */
++    useEffect(() => {
++        if (!progress) return;
++        const remaining = Math.max(0, progress.startedAt + SWITCH_PROGRESS_TTL - Date.now());
++        const timer = setTimeout(() => setProgress(null), remaining);
++        return () => clearTimeout(timer);
++    }, [progress]);
++
++    return progress;
++};
++
++export const SwitchProgressOverlay: FC = () => {
++    const progress = useSwitchProgress();
++    if (!progress) return null;
++
++    const { email } = progress;
++
++    return (
++        <div
++            className="fixed inset-0 flex flex-column flex-nowrap items-center justify-center gap-4 p-4 bg-norm text-center"
++            style={{ zIndex: 10_000 }}
++            role="status"
++            aria-live="polite"
++            data-testid="switch-progress"
++        >
++            <CircleLoader size="medium" />
++            <span className="text-ellipsis max-w-full">
++                {email ? c('Info').t`Switching to ${email}…` : c('Info').t`Switching account…`}
++            </span>
++        </div>
++    );
++};
 diff --git a/applications/pass-extension/src/lib/hooks/useExtensionClientInit.ts b/applications/pass-extension/src/lib/hooks/useExtensionClientInit.ts
 index 9334cd93..c91a5f69 100644
 --- a/applications/pass-extension/src/lib/hooks/useExtensionClientInit.ts
@@ -303,6 +430,167 @@ index 9334cd93..c91a5f69 100644
                  onChange(state);
                  authStore?.setSession(session);
                  options.onConnectivity(connectivity);
+diff --git a/applications/pass-extension/src/tests/fork-accounts.spec.tsx b/applications/pass-extension/src/tests/fork-accounts.spec.tsx
+new file mode 100644
+index 00000000..2b78a0d9
+--- /dev/null
++++ b/applications/pass-extension/src/tests/fork-accounts.spec.tsx
+@@ -0,0 +1,155 @@
++/** Component tests for the fork's account UI: email-first rows (B-11),
++ * sign-out confirmation (B-4) and the switch progress overlay (B-9/B-10). */
++import { act, fireEvent, screen, within } from '@testing-library/react';
++
++import { SessionsProvider } from '@proton/pass/components/Core/SessionsProvider';
++import { SWITCH_PROGRESS_KEY } from '@proton/pass/lib/auth/multiSessions';
++import { createAuthStore } from '@proton/pass/lib/auth/store';
++import type { SwitchableSession } from '@proton/pass/lib/auth/switch';
++import { createMemoryStore } from '@proton/pass/utils/store';
++import { render } from '@proton/pass/utils/tests/render';
++
++import browser from '../__mocks__/webextension-polyfill';
++import { Accounts } from '../app/pages/settings/Views/Accounts';
++import { SwitchProgressOverlay } from '../lib/components/Extension/SwitchProgressOverlay';
++
++vi.mock('../app/worker/channel');
++vi.mock('@proton/pass/lib/auth/switch', async (importOriginal) => ({
++    ...(await importOriginal<object>()),
++    canSwitchAccounts: true,
++}));
++
++const storageHoisted = vi.hoisted(() => ({ data: new Map<string, unknown>(), listeners: new Set<Function>() }));
++vi.mock('@proton/pass/lib/extension/storage', () => ({
++    getExtensionLocalStorage: () => ({
++        getItem: async (key: string) => storageHoisted.data.get(key) ?? null,
++        setItem: async () => undefined,
++    }),
++    getExtensionSessionStorage: () => ({}),
++}));
++
++const session = (id: string, overrides: Partial<SwitchableSession> = {}): SwitchableSession => ({
++    UserID: `user-${id}`,
++    UID: `uid-${id}`,
++    LocalID: 1,
++    PrimaryEmail: `${id}@proton.me`,
++    DisplayName: 'Same Name',
++    ...overrides,
++});
++
++describe('Accounts settings view', () => {
++    const signOutAccount = vi.fn().mockResolvedValue(true);
++    const switchAccount = vi.fn().mockResolvedValue(true);
++    const addAccount = vi.fn();
++
++    const renderAccounts = (sessions: SwitchableSession[], active = 'user-a') => {
++        const authStore = createAuthStore(createMemoryStore());
++        authStore.setUserID(active);
++        return render(
++            <SessionsProvider value={sessions}>
++                <Accounts />
++            </SessionsProvider>,
++            { authStore, core: { signOutAccount, switchAccount, addAccount } as any }
++        );
++    };
++
++    beforeEach(() => vi.clearAllMocks());
++
++    test('rows lead with the email when accounts share a display name', () => {
++        renderAccounts([session('a'), session('b')]);
++        const labels = screen
++            .getAllByTestId('account-row-label')
++            .map((row) => row.querySelector('strong')?.textContent);
++        expect(labels).toEqual(['a@proton.me', 'b@proton.me']);
++        expect(screen.getAllByTestId('account-row-label')[1].textContent).toContain('Same Name');
++    });
++
++    test('per-account sign-out asks for confirmation naming the email', async () => {
++        renderAccounts([session('a'), session('b')]);
++
++        fireEvent.click(screen.getByTitle('Sign out b@proton.me'));
++        expect(signOutAccount).not.toHaveBeenCalled();
++
++        const dialog = await screen.findByRole('dialog');
++        expect(dialog.textContent).toContain('Sign out b@proton.me?');
++        fireEvent.click(within(dialog).getByText('Sign out'));
++
++        expect(signOutAccount).toHaveBeenCalledWith({ userID: 'user-b' });
++    });
++
++    test('cancelling the confirmation signs nothing out', async () => {
++        renderAccounts([session('a'), session('b')]);
++
++        fireEvent.click(screen.getByTitle('Sign out a@proton.me'));
++        const dialog = await screen.findByRole('dialog');
++        fireEvent.click(within(dialog).getByText('Cancel'));
++
++        expect(signOutAccount).not.toHaveBeenCalled();
++        expect(screen.queryByRole('dialog')).toBeNull();
++    });
++
++    test('"Sign out all" shows the account count and disarms after five seconds', () => {
++        vi.useFakeTimers();
++        try {
++            renderAccounts([session('a'), session('b')]);
++            fireEvent.click(screen.getByText('Sign out all'));
++            expect(screen.getByText('Confirm sign out of all 2 accounts')).toBeTruthy();
++
++            act(() => {
++                vi.advanceTimersByTime(5_000);
++            });
++            expect(screen.getByText('Sign out all')).toBeTruthy();
++            expect(signOutAccount).not.toHaveBeenCalled();
++        } finally {
++            vi.useRealTimers();
++        }
++    });
++});
++
++describe('Switch progress overlay', () => {
++    beforeEach(() => {
++        storageHoisted.data.clear();
++        storageHoisted.listeners.clear();
++        (browser as any).storage = {
++            onChanged: {
++                addListener: (fn: Function) => storageHoisted.listeners.add(fn),
++                removeListener: (fn: Function) => storageHoisted.listeners.delete(fn),
++            },
++        };
++    });
++
++    const emit = (value?: string) =>
++        act(() =>
++            storageHoisted.listeners.forEach((fn) => fn({ [SWITCH_PROGRESS_KEY]: { newValue: value } }, 'local'))
++        );
++
++    test('shows "Switching to <email>" while the worker flag is set, then hides', async () => {
++        render(<SwitchProgressOverlay />);
++        expect(screen.queryByTestId('switch-progress')).toBeNull();
++
++        emit(JSON.stringify({ userID: 'user-b', email: 'b@proton.me', startedAt: Date.now() }));
++        expect((await screen.findByTestId('switch-progress')).textContent).toContain('Switching to b@proton.me');
++
++        emit(undefined);
++        expect(screen.queryByTestId('switch-progress')).toBeNull();
++    });
++
++    test('picks up a switch that is already running when the page opens', async () => {
++        storageHoisted.data.set(
++            SWITCH_PROGRESS_KEY,
++            JSON.stringify({ userID: 'u', email: 'a@proton.me', startedAt: Date.now() })
++        );
++        render(<SwitchProgressOverlay />);
++        expect((await screen.findByTestId('switch-progress')).textContent).toContain('a@proton.me');
++    });
++
++    test('ignores a stale flag left by a worker that stopped mid-switch', async () => {
++        storageHoisted.data.set(
++            SWITCH_PROGRESS_KEY,
++            JSON.stringify({ userID: 'u', email: 'a@proton.me', startedAt: Date.now() - 120_000 })
++        );
++        render(<SwitchProgressOverlay />);
++        await act(async () => {});
++        expect(screen.queryByTestId('switch-progress')).toBeNull();
++    });
++});
 diff --git a/packages/pass/components/Core/PassCoreContext.ts b/packages/pass/components/Core/PassCoreContext.ts
 index a45ee4fc..0c38042b 100644
 --- a/packages/pass/components/Core/PassCoreContext.ts
@@ -359,10 +647,10 @@ index 5160c5f3..b4fd8d13 100644
 +    }, [sessions, authStore]);
  };
 diff --git a/packages/pass/components/Menu/Dropdown/MenuDropdown.tsx b/packages/pass/components/Menu/Dropdown/MenuDropdown.tsx
-index 0a2715a9..f0d3ea60 100644
+index 0a2715a9..214c50e6 100644
 --- a/packages/pass/components/Menu/Dropdown/MenuDropdown.tsx
 +++ b/packages/pass/components/Menu/Dropdown/MenuDropdown.tsx
-@@ -11,15 +11,18 @@ import DropdownMenu from '@proton/components/components/dropdown/DropdownMenu';
+@@ -11,15 +11,19 @@ import DropdownMenu from '@proton/components/components/dropdown/DropdownMenu';
  import { DropdownSizeUnit } from '@proton/components/components/dropdown/utils';
  import { IcArrowOutFromRectangle } from '@proton/icons/icons/IcArrowOutFromRectangle';
  import { IcArrowWithinSquare } from '@proton/icons/icons/IcArrowWithinSquare';
@@ -377,11 +665,12 @@ index 0a2715a9..f0d3ea60 100644
  import { PASS_APP_NAME, PASS_SHORT_APP_NAME } from '@proton/shared/lib/constants';
  
  import { AccountPath } from '../../../constants';
++import { formatAccountLabel } from '../../../lib/auth/accountLabel';
 +import { canSwitchAccounts } from '../../../lib/auth/switch';
  import { useUserInitiatedLock } from '../../../hooks/auth/useUserInitiatedLock';
  import { type MenuItem, useMenuItems } from '../../../hooks/useMenuItems';
  import { useNavigateToAccount, useNavigateToAccountHome } from '../../../hooks/useNavigateToAccount';
-@@ -29,6 +32,7 @@ import { selectRequestInFlight } from '../../../store/request/selectors';
+@@ -29,6 +33,7 @@ import { selectRequestInFlight } from '../../../store/request/selectors';
  import { selectLockEnabled } from '../../../store/selectors/settings';
  import { withTap } from '../../../utils/fp/pipe';
  import { usePassCore } from '../../Core/PassCoreProvider';
@@ -389,7 +678,7 @@ index 0a2715a9..f0d3ea60 100644
  import { DropdownMenuButton } from '../../Layout/Dropdown/DropdownMenuButton';
  import { useNavigate } from '../../Navigation/NavigationActions';
  import { getLocalPath } from '../../Navigation/routing';
-@@ -55,7 +59,9 @@ type Props = {
+@@ -55,7 +60,9 @@ type Props = {
  };
  
  export const MenuDropdown: FC<Props> = ({ onLock, onLogout, interactive }) => {
@@ -400,7 +689,7 @@ index 0a2715a9..f0d3ea60 100644
      const navigate = useNavigate();
  
      const navigateToAccount = useNavigateToAccountHome();
-@@ -88,7 +94,17 @@ export const MenuDropdown: FC<Props> = ({ onLock, onLogout, interactive }) => {
+@@ -88,7 +95,17 @@ export const MenuDropdown: FC<Props> = ({ onLock, onLogout, interactive }) => {
                  icon: IcArrowOutFromRectangle,
              },
          ],
@@ -410,16 +699,16 @@ index 0a2715a9..f0d3ea60 100644
 +
 +    const switchItems: MenuItem[] = useMemo(
 +        () =>
-+            availableSessions.map(({ UserID, DisplayName, PrimaryEmail }) => ({
-+                onClick: withAppMenuClose(() => void switchAccount?.(UserID)),
-+                label: PrimaryEmail && PrimaryEmail !== DisplayName ? `${DisplayName} — ${PrimaryEmail}` : DisplayName,
++            availableSessions.map((session) => ({
++                onClick: withAppMenuClose(() => void switchAccount?.(session.UserID)),
++                label: formatAccountLabel(session),
 +                icon: IcArrowsSwitch,
 +            })),
 +        [availableSessions, switchAccount, withAppMenuClose]
      );
  
      const handleLock = useUserInitiatedLock(onLock);
-@@ -171,6 +187,24 @@ export const MenuDropdown: FC<Props> = ({ onLock, onLogout, interactive }) => {
+@@ -171,6 +188,24 @@ export const MenuDropdown: FC<Props> = ({ onLock, onLogout, interactive }) => {
                          parentClassName=""
                          className="pt-1.5 pb-1.5"
                      />
@@ -445,10 +734,10 @@ index 0a2715a9..f0d3ea60 100644
                  </DropdownMenu>
              </Dropdown>
 diff --git a/packages/pass/components/Menu/Sidebar/MenuUserPanel.tsx b/packages/pass/components/Menu/Sidebar/MenuUserPanel.tsx
-index dcf3fed2..c4140ebe 100644
+index dcf3fed2..c1911fd2 100644
 --- a/packages/pass/components/Menu/Sidebar/MenuUserPanel.tsx
 +++ b/packages/pass/components/Menu/Sidebar/MenuUserPanel.tsx
-@@ -1,8 +1,69 @@
+@@ -1,8 +1,70 @@
  import React, { memo } from 'react';
  import { useSelector } from 'react-redux';
  
@@ -464,6 +753,7 @@ index dcf3fed2..c4140ebe 100644
  import { selectPassPlan, selectPlanDisplayName, selectUser } from '../../../store/selectors/user';
  import { UserPanel } from '../../Account/UserPanel';
 +import { usePassCore } from '../../Core/PassCoreProvider';
++import { formatAccountLabel } from '../../../lib/auth/accountLabel';
 +import { canSwitchAccounts } from '../../../lib/auth/switch';
 +import { useAvailableSessions } from '../../Core/SessionsProvider';
 +import { DropdownMenuButton } from '../../Layout/Dropdown/DropdownMenuButton';
@@ -491,14 +781,14 @@ index dcf3fed2..c4140ebe 100644
 +            </Button>
 +            <Dropdown anchorRef={anchor.anchorRef} isOpen={anchor.isOpen} onClose={anchor.close}>
 +                <DropdownMenu>
-+                    {sessions.map(({ UserID, DisplayName, PrimaryEmail }) => (
++                    {sessions.map((session) => (
 +                        <DropdownMenuButton
-+                            key={UserID}
++                            key={session.UserID}
 +                            icon={IcArrowsSwitch}
-+                            label={PrimaryEmail || DisplayName}
++                            label={formatAccountLabel(session)}
 +                            onClick={() => {
 +                                anchor.close();
-+                                void switchAccount?.(UserID);
++                                void switchAccount?.(session.UserID);
 +                            }}
 +                        />
 +                    ))}
@@ -518,7 +808,7 @@ index dcf3fed2..c4140ebe 100644
  
  export const MenuUserPanel = memo(() => {
      const user = useSelector(selectUser);
-@@ -11,6 +72,7 @@ export const MenuUserPanel = memo(() => {
+@@ -11,6 +73,7 @@ export const MenuUserPanel = memo(() => {
  
      return (
          <UserPanel

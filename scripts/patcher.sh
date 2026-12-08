@@ -86,10 +86,9 @@ case "$CMD" in
                 chrome|firefox|safari)
                     if [[ "${BUILD_TARGET_NEXT:-0}" == 1 ]]; then BUILD_TARGET="$arg"; BUILD_TARGET_NEXT=0
                     else die "unknown argument: $arg (try --help)"; fi ;;
+                -h|--help) show_help; exit 0 ;;
                 *) if [[ "${BUILD_TARGET_NEXT:-0}" == 1 ]]; then die "unsupported target: $arg"; fi
                    die "unknown argument: $arg (try --help)" ;;
-                -h|--help) show_help; exit 0 ;;
-                *) die "unknown argument: $arg (try --help)" ;;
             esac
         done
         [[ -n "$TAG" ]] || die "run needs a tag — see 'scripts/patcher.sh list'"
@@ -120,10 +119,15 @@ case "$CMD" in
 
             local catalog_file_path
             catalog_file_path="$(catalog_file "$tag")"
-            node_run - "$snapshot" "$catalog_file_path" "$UP_DIR/.fork-applied" "$UP_DIR/.fork-ref" "$BUILD_TARGET" <<'NODE'
+            local fork_commit fork_dirty
+            fork_commit="$("$GIT_BIN" -C "$FORK_ROOT" rev-parse HEAD 2>/dev/null || echo unknown)"
+            fork_dirty=false
+            [[ -n "$("$GIT_BIN" -C "$FORK_ROOT" status --porcelain 2>/dev/null)" ]] && fork_dirty=true
+            node_run - "$snapshot" "$catalog_file_path" "$UP_DIR/.fork-applied" "$UP_DIR/.fork-ref" "$BUILD_TARGET" \
+                "$FORK_RELEASE_TAG" "$fork_commit" "$fork_dirty" <<'NODE'
 const fs = require('fs');
 const path = require('path');
-const [out, catalogFile, appliedFile, refFile, target] = process.argv.slice(2);
+const [out, catalogFile, appliedFile, refFile, target, forkTag, forkCommit, forkDirty] = process.argv.slice(2);
 const catalog = JSON.parse(fs.readFileSync(catalogFile, 'utf8'));
 const manifest = JSON.parse(fs.readFileSync(path.join(out, 'manifest.json'), 'utf8'));
 const measuredSha = fs.readFileSync(refFile, 'utf8').trim().split('\n')[1];
@@ -138,6 +142,10 @@ const info = {
     manifestName: manifest.name,
     manifestVersion: manifest.version,
     patches: applied,
+    /** Release identity from config/release.conf and the fork commit built. */
+    forkTag,
+    forkCommit,
+    forkDirty: forkDirty === 'true',
     builtAt: new Date().toISOString(),
 };
 fs.writeFileSync(path.join(out, 'build-info.json'), JSON.stringify(info, null, 2));
