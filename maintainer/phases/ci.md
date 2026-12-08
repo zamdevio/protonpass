@@ -1,0 +1,55 @@
+# CI hardening
+
+> **Skim:** Workflow hardening: pinned actions, permissions, scanners, reproducibility double build.
+
+**Status:** partly implemented locally. **Related:** [`../systems/ci.md`](../systems/ci.md) · [`rollout.md`](./rollout.md) · [`issuemap.md`](./issuemap.md)
+
+## Slices
+
+| Slice | Goal | Status |
+|-------|------|--------|
+| **CI-1** | Five actions on mutable tags (`@v4`); `verify.yml` has no `permissions:` block and no `persist-credentials: false`. | Implemented locally (zizmor not in CI). |
+| **CI-2** | `patcher.sh` `run` case: duplicate `-h\|--help` is unreachable; actionlint flags `if: false` in `verify.yml`. | Partial. |
+| **CI-3** | No CodeQL, zizmor, gitleaks, osv in CI; Dependabot security updates disabled; no branch protection or rulesets; secret scanning and push protection are enabled. | Blocked on Q11. |
+| **CI-4** | Upstream lockfile has 26 packages with advisories (cross-spawn CRITICAL on Windows batch spawn, dompurify HIGH not reachable, react-router ReDoS, tar, minimatch, xlsx, others in build tooling). None introduced by the fork. | Open. |
+| **CI-5** | A CI job builds twice on separate runners and compares checksums. | Open. |
+
+### CI-1: S-1
+
+- **Goal:** Five actions on mutable tags (`@v4`); `verify.yml` has no `permissions:` block and no `persist-credentials: false`.
+- **Scope:** Issue-map fix: Pin by commit SHA with a version comment; top-level `permissions: contents: read`; `persist-credentials: false`; Dependabot for `github-actions`.
+- **Files touched:** Touches: workflows
+- **Acceptance / verify:** Tests: zizmor in CI Acceptance: zizmor reports zero high
+- **Status:** Implemented locally (zizmor not in CI).
+
+### CI-2: S-2
+
+- **Goal:** `patcher.sh` `run` case: duplicate `-h\|--help` is unreachable; actionlint flags `if: false` in `verify.yml`.
+- **Scope:** Issue-map fix: Move `-h\|--help` before the catch-all; delete the Safari job (documented as on hold).
+- **Files touched:** Touches: scripts, workflows
+- **Acceptance / verify:** Tests: shellcheck and actionlint in CI Acceptance: Both clean
+- **Status:** Partial.
+
+### CI-3: N-1
+
+- **Goal:** No CodeQL, zizmor, gitleaks, osv in CI; Dependabot security updates disabled; no branch protection or rulesets; secret scanning and push protection are enabled.
+- **Scope:** Issue-map fix: Add scheduled CodeQL (JS) on the patched tree, zizmor/actionlint/gitleaks on PRs, enable Dependabot security updates, add a ruleset (see Q11).
+- **Files touched:** Touches: workflows, repo settings (user)
+- **Acceptance / verify:** Tests: - Acceptance: Jobs green
+- **Status:** Blocked on Q11.
+
+### CI-4: S-4
+
+- **Goal:** Upstream lockfile has 26 packages with advisories (cross-spawn CRITICAL on Windows batch spawn, dompurify HIGH not reachable, react-router ReDoS, tar, minimatch, xlsx, others in build tooling). None introduced by the fork.
+- **Scope:** Issue-map fix: Scheduled osv-scanner job (informational) with an allowlist note; track in the status doc.
+- **Files touched:** Touches: workflows
+- **Acceptance / verify:** Tests: - Acceptance: Weekly report
+- **Status:** Open.
+
+### CI-5: Reproducibility double build
+
+- **Goal:** A CI job builds twice on separate runners and compares checksums.
+- **Scope:** From [`../systems/build.md`](../systems/build.md) (Reproducibility).
+- **Files touched:** `.github/workflows/verify.yml`.
+- **Acceptance / verify:** Two builds produce identical checksums.
+- **Status:** Open.

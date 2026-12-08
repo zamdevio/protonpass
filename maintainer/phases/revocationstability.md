@@ -1,0 +1,575 @@
+# Revocation stability (workstream)
+
+**Status:** planning and tracking only. No code, patch, tag or GitHub change comes with this document.
+**Branch:** `fix/phase1-clear` in `/workspace/review/protonpass` (uncommitted working tree on top of `main`).
+**Related:** [`issuemap.md`](./issuemap.md), [`rollout.md`](./rollout.md) and [`questions.md`](./questions.md) (issue map, phased rollout, Q1-Q13), C-4 (revoke retry), BH-7 (revoke retry behaviour), the per-account security settings plan (patch 07).
+
+File references are relative to `up/` (the patched tree) unless they start with `scripts/`, `docs/` or `patches/`. They were read on this branch on 2026-12-08. "Verified" means read in code. "Hypothesis" means the code allows it but no test or live run confirms it yet.
+
+**Order of work:** this workstream's **Phase 1 (revocation stability) comes first**. **Phase 2** is everything else in the plan, tracked in [Phase 2](#phase-2-everything-else-in-the-plan) below so nothing is missed.
+
+The "Phase 1" and "Phase 2" labels in this document belong to this workstream. They are separate from the "Phase 0 - Plan and decisions" ... "Phase 6 - Long tail" rollout in [`rollout.md`](./rollout.md).
+
+## Decisions (2026-12-08)
+
+Recorded as decided, with the original intent preserved.
+
+**Phase 1: revocation stability, done first.**
+
+1. Finish Proton's half-built retry hook: wire `onLogoutFailure` so every sign-out, current and non-current, queues the revoke for retry when offline or when it fails.
+2. Keep the account in the local list in a "pending revocation" state instead of deleting it straight away. Hide it from the popup's account switcher, and show it only in the settings Accounts tab, with no Switch button.
+3. Retry silently in the background with backoff, without spamming the API.
+4. After 7 days of giving up, flip the pending row to a "failed" state with a manual "Revoke" button.
+5. Limit that manual Revoke button to 3 tries per day.
+6. Fix the confirmed bug where signing out the current account while offline never retries.
+
+**Phase 2:** once revocation is solid, move on to the other items in the plan. Each one is tracked in this document.
+
+## Current behaviour (verified)
+
+### Sign-out paths
+
+| Path | What happens today | Retry queued? |
+| --- | --- | --- |
+| Sign out another (non-current) account | `signOutAccount` (`applications/pass-extension/src/app/worker/services/auth/auth.service.ts` L837-852) builds a `PendingRevoke` with `toPendingRevoke` (L593), stores it with `multiSessions.queueRevoke` (L841), removes the registry entry (L842), clears `ps` if it holds that account, then fires `retryPendingRevokes()` without awaiting it (L850). | Yes, recorded before the request goes out. |
+| Sign out the current account | L854-863: `++accountEpoch`, `multiSessions.remove(target)` (L858), then upstream `authService.logout({ soft: false, broadcast: false })` (L860), then the next saved account is resumed with `forceLock`. | **No. Confirmed bug (item 6).** |
+| Sign out all | L820-830: `revokeStoredSessions()` (L634-645) queues a pending revoke for every registry entry and tries it, `multiSessions.clear()` removes the entries but keeps `revokes`, then upstream `logout` revokes the active session. | Only for entries in the registry. If the active account is missing from the registry, its revoke depends on upstream `logout` and is not retried (hypothesis, not tested). |
+
+### Upstream `logout` and the unused hook
+
+`logout` in `packages/pass/lib/auth/service.ts` (L280-304):
+
+- For a hard logout (`soft: false`) it awaits the revoke. If the revoke fails with an offline error, it calls the optional `config.onLogoutFailure?.(UID)` (L293). Any other error is swallowed.
+- It then calls `api.reset()`, `authStore.clear()` and `onLogoutComplete` regardless of the revoke result.
+- Upstream's own comment on the hook (L120-122): "Only the session `UID` is passed (should be stored to revoke after)".
+- Neither upstream nor the fork sets `onLogoutFailure`. The only references in the tree are the declaration and the call.
+
+Consequences:
+
+- An offline revoke of the current account is dropped: no queue entry, no retry, no notice. The token stays valid on Proton's servers until it expires or is revoked from the account's security page.
+- Because `onLogoutFailure` only fires on **offline** errors, wiring the hook alone does not cover other failures (5xx, timeouts that are not classified as offline). Item 1 asks for retry "when offline **or when it fails**", so the fork records the revoke **before** the request (see item 1).
+- The official upstream extension removes the account locally right away and never retries. Item 2 deliberately differs from this (see [Risks](#risks)).
+
+### Pending-revoke storage and retry triggers
+
+- `packages/pass/lib/auth/multiSessions.ts`: the `switch:sessions` payload is `{ version: 1, entries, revokes? }` (L57). `PendingRevoke` (L45-55) holds `UID`, `UserID`, `AccessToken`/`RefreshToken` or `cookies` + `RefreshTime`, `PrimaryEmail`, `queuedAt`. The comment on it: "It is not an account any more: it never appears in `list()` and cannot be switched to."
+- `queueRevoke` (L256-266) keeps one entry per `UID` and preserves the original `queuedAt`. `clear()` (L243-252) removes accounts but keeps `revokes`. All store operations run through one serialized queue with the C-1 ticket design.
+- `retryPendingRevokes` (`auth.service.ts` L647-675) is single-flight. For each pending revoke it calls `attemptRevoke` (L608-623), which treats success and "session invalid" (401, `getIsSessionInvalid`) as done and drops the entry. Otherwise, after `REVOKE_RETRY_TTL` = 7 days (L137) it **drops the entry** and sends the `auth-revoke-expired` warning (L662-667). That notice has no `endpoint: 'page'`, and the worker's notification router defaults to `popup` (`worker/store/index.ts` L194-196), so it never reaches the settings page.
+- Triggers: worker start (`authService.listen`, L1126) and connectivity turning `ONLINE` (L1228-1234). There is no timer between triggers, so a worker that stays alive and online does not retry until one of those happens.
+
+### Other confirmed bugs that affect this workstream
+
+- **Resurrect (medium).** `saveAccount` (L572-583) writes a session when the registry knows the account **or** `authStore.getUserID() === session.UserID` (L579-580). During current-account sign-out the entry is removed first (L858) while `authStore` still holds the account until upstream `logout` clears it, so a persist (`onSessionPersist`, L474) that starts in that window re-adds the signed-out account.
+- **Stale list (medium).** `ExtensionCore.tsx` L282-300 reloads the account list on every `switch:sessions` change and on auth-store changes, with no ordering. Replies to `AUTH_SESSIONS` can arrive out of order, so an older list can overwrite a newer one. One sign-out writes the registry up to 3 times (hypothesis on the count).
+- **No sign-out feedback (low).** After confirming sign-out, nothing tells the user whether the server revoke succeeded or is pending.
+
+### Account lists in the UI
+
+- `handleAuthSessions` (`auth.service.ts` L915-926) returns `{ sessions: multiSessions.list() }`, which is the `entries` metadata only.
+- `packages/pass/components/Core/SessionsProvider.tsx`: `useAllSessions` returns everything; `useAvailableSessions` filters out the current account.
+- Popup switcher: `MenuDropdown.tsx` "Switch account" submenu (L199-205) and `MenuUserPanel.tsx` switcher use `useAvailableSessions`.
+- Settings Accounts tab: `applications/pass-extension/src/app/pages/settings/Views/Accounts.tsx` uses `useAllSessions` and renders each row with Copy token, Switch / Account settings and the sign-out icon (L67-103).
+
+## Target design
+
+### Storage: pending state on the existing `revokes` queue (recommended)
+
+Two options were considered:
+
+| Option | Description | Assessment |
+| --- | --- | --- |
+| A. Pending state on the registry entry | Keep the `entries` record and add `state: 'pending' \| 'failed'`. | The entry holds the full encrypted session (`EncryptedAuthSession`), including the encrypted `blob` with `keyPassword` (the vault key password), `offlineKD` and `sessionLockToken`, plus lock fields and `userData` (`packages/pass/lib/auth/session.ts` L57-86). Keeping it keeps vault key material on the device after sign-out. Rejected. |
+| **B. The existing `revokes` queue, shown as rows** | Keep the account out of `entries`, keep its minimal `PendingRevoke` record in `revokes`, and add a revocation state to that record. `AUTH_SESSIONS` returns the revoke records as extra rows with a `revocation` field, and only the settings Accounts tab renders them. | Keeps only what the revoke needs. Reuses the C-4 queue, its ticket ordering and `clear()` keeping revokes. **Recommended.** |
+
+**Security requirement (item 2):** a pending or failed row keeps **only** what is needed to revoke the session on the server: `UID`, `UserID`, `AccessToken` and `RefreshToken` (or `cookies` + `RefreshTime` for cookie sessions), plus `PrimaryEmail` for the label. The registry entry with the vault key material (`keyPassword`, `offlineKD`, lock tokens) is removed at sign-out as today, and the logout teardown clears cached vault data (`storage.local.clear` with the preserve list, `fileStorage.clearAll`, `auth.service.ts` L304-314). Nothing in the pending row can decrypt the vault.
+
+Proposed fields added to `PendingRevoke` (all optional, validated on read like `isPendingRevoke`, L85-90):
+
+| Field | Meaning |
+| --- | --- |
+| `state` | `'pending'` (automatic retries running) or `'failed'` (7 days passed, automatic retries stopped, manual Revoke offered). Missing means `'pending'` for records written before this change. |
+| `attempts` | Number of automatic attempts so far (retry or probe). |
+| `lastAttemptAt` | Time of the last automatic attempt. |
+| `nextAttemptAt` | Earliest time for the next automatic attempt (backoff). |
+| `manualAttempts` | Timestamps of manual Revoke presses, pruned to the last 24 hours. |
+| `failedAt` | Time the row flipped to `failed`. |
+
+The payload stays `version: 1`; unknown fields are ignored by older readers, and the fork has no backward-compat layer.
+
+### State machine of a signed-out account
+
+```
+signed in (entries) --sign out--> pending (revokes)
+pending --revoke succeeds or probe/revoke returns 401--> removed (done)
+pending --7 days since queuedAt--> failed (revokes, automatic retries stop)
+failed --manual Revoke succeeds or returns 401--> removed (done)
+failed --manual Revoke fails--> failed (counts toward the 3-per-day limit)
+```
+
+### Patch placement
+
+A new `patches/switcher/08-revocation-stability.patch`, applied after 07. The per-account security settings plan reserves `07-account-security.patch`, and revocation ships first, so 08 depends on 07 only by order. If 07 is not built first, this patch takes the next free number instead (see open questions). Patches 01-06 keep their hashes.
+
+| File | Patch | Change |
+| --- | --- | --- |
+| `packages/pass/lib/auth/multiSessions.ts` | 01 owns it | `PendingRevoke` fields, validation, `markRevokeFailed`, manual-attempt counter, revoke records exposed for `AUTH_SESSIONS`. `revokeHistory` list next to `revokes`, append, prune and cap; `trackRevokeHistory` flag; clear-history (visibility gap). |
+| `packages/pass/lib/auth/service.ts` (upstream) | new hunk | None planned if the fork records before calling `logout` (item 1). If the hook is wired upstream, it is a small fork hunk that calls `config.onLogoutFailure`. |
+| `applications/pass-extension/src/app/worker/services/auth/auth.service.ts` (+ `auth.switch.spec.ts`) | 02 owns it | Record-before-logout for the current account and sign out all, `onLogoutFailure` wiring, backoff scheduler, alarm, 7-day flip, manual revoke handler, resurrect fix, status probe. |
+| `applications/pass-extension/src/app/worker/services/auth/auth.alarms.ts` | 02 owns it | A `switch::revoke-retry` alarm built with the existing browser-alarm helper. Each tick also prunes expired `revokeHistory` entries (visibility gap). |
+| `applications/pass-extension/src/types/messages.ts`, `worker/channel.ts` | 03 owns them | `AUTH_SESSIONS` response gains revocation rows; new `AUTH_REVOKE_RETRY` message added to `FORK_SWITCHER_MESSAGES` (strict origin check). Recent sign-outs entries and the unseen-notice flag carried to settings and the popup; the `trackRevokeHistory` flag, a message to set it and a message to clear history (visibility gap). |
+| `packages/pass/lib/auth/switch.ts` | 05 owns it | `SwitchableSession` gains optional `revocation?: { state; queuedAt; manualRemaining; retryAfter? }`. |
+| `packages/pass/components/Core/SessionsProvider.tsx` | 04 owns it | Popup-facing hooks exclude revocation rows. |
+| `applications/pass-extension/src/lib/components/Extension/ExtensionCore.tsx` | 04 owns it | Ordered `AUTH_SESSIONS` reloads (stale-list fix). |
+| `applications/pass-extension/src/app/pages/settings/Views/Accounts.tsx` | 04 owns it | Pending and failed rows, manual Revoke button, limit text, sign-out feedback. "Recent sign-outs" section for revocations completed in the last 48 hours, with a "Clear" button, an inline confirm and the "Track recent sign-outs" toggle (visibility gap). |
+| Popup notification channel (existing worker notification router, `worker/store/index.ts` L194-196) | | One-time, dismissible popup notice "N sign-outs finished on Proton while you were away" with a link to settings, not shown when tracking is off (visibility gap). |
+| `patches/switcher/seams.list` | | Semantic anchors for the new hunks (no line numbers). |
+
+---
+
+## Phase 1: revocation stability
+
+## Slices
+
+Added 2026-12-08. The slices are the items below, unchanged; the table only numbers them. Each item already has **Intent**, **Implementation notes**, **Acceptance criteria** and a **Checklist**.
+
+| Slice | Item | Goal | Status |
+|-------|------|------|--------|
+| **RS-1** | [Item 1](#item-1-finish-protons-retry-hook-so-every-sign-out-queues-the-revoke) | Every sign-out queues the revoke for retry | Not started |
+| **RS-2** | [Item 2](#item-2-keep-the-account-visible-as-pending-revocation-in-settings-only) | Signed-out account stays visible as "pending revocation" in settings only | Not started |
+| **RS-3** | [Item 3](#item-3-silent-background-retries-with-backoff) | Silent background retries with backoff | Not started |
+| **RS-4** | [Item 4](#item-4-7-day-give-up-flips-the-row-to-failed-with-a-manual-revoke-button) | After 7 days the row turns "failed" with a manual Revoke button | Not started |
+| **RS-5** | [Item 5](#item-5-manual-revoke-limited-to-3-tries-per-day) | Manual Revoke limited to 3 tries per day | Not started |
+| **RS-6** | [Item 6](#item-6-fix-the-confirmed-bug-current-account-offline-sign-out-never-retries) | Fix the current-account offline sign-out that never retries | Not started |
+| **RS-7** | [Visibility gap](#visibility-gap-revocations-that-finish-unseen) | Recent sign-outs, with opt-out, Clear and expiry | Not started; question 10 (48 hours, 24 hours or 7 days) is open |
+
+Verify with the [real offline test procedure](#real-offline-test-procedure) and [`scripts/revocation.sh`](../../scripts/revocation.sh).
+
+### Item 1: finish Proton's retry hook so every sign-out queues the revoke
+
+**Intent:** wire `onLogoutFailure` so every sign-out, current and non-current, queues the revoke for retry when offline or when it fails.
+
+**Implementation notes**
+
+- **Record before the request.** Non-current sign-out already does this (L840-841). The current-account path and sign out all record a `PendingRevoke` for the active session **before** calling upstream `logout`. If the process dies or the network fails during `logout`, the record already exists.
+- **Wire `onLogoutFailure`.** The fork passes an `onLogoutFailure(UID)` callback in the core auth-service config. When it fires, it makes sure a `PendingRevoke` exists for that `UID` (it builds one from the in-memory session if the record-before step was skipped) and schedules a retry. This is the safety net for every hard-logout path that goes through upstream `logout`, including lock-adapter logouts (`lock/session/adapter.ts` L170, `lock/password/adapter.ts` L137, `lock/desktop/adapter.ts` L58). The hook runs before `authStore.clear()`, so the session fields are still readable there.
+- **Drop on success.** After upstream `logout` returns, the recorded revoke is resolved by the retry pass: `attemptRevoke` returns true on success or 401, so an already-revoked session is dropped on the first retry. This costs at most one extra revoke request per successful sign-out, and only when the immediate retry runs.
+- Upstream `logout` itself is not changed (ground rule: never weaken an upstream path). The fork records around it.
+
+**Acceptance criteria**
+
+- Every sign-out path (current, non-current, sign out all, lock-driven hard logout) leaves a pending revoke record when the server revoke does not succeed, whatever the error type.
+- No path records a revoke for a session that upstream signed out with `soft: true`.
+
+**Checklist**
+
+- [ ] Record the active session's `PendingRevoke` before upstream `logout` in current-account sign-out.
+- [ ] Record it in sign out all, including when the active account is not in the registry.
+- [ ] Wire `onLogoutFailure` as a safety net that ensures the record exists and schedules a retry.
+- [ ] Worker test: current-account sign-out with an offline error leaves one pending record.
+- [ ] Worker test: current-account sign-out with a 500 leaves one pending record.
+- [ ] Worker test: non-current sign-out still leaves exactly one pending record (no duplicates per `UID`).
+- [ ] Worker test: lock-driven hard logout while offline leaves a pending record.
+
+### Item 2: keep the account visible as "pending revocation" in settings only
+
+**Intent:** keep the account in the local list in a "pending revocation" state instead of deleting it straight away; hide it from the popup account switcher; show it only in the settings Accounts tab, with no Switch button.
+
+**Implementation notes**
+
+- Storage is the `revokes` queue (option B above). The registry entry is removed at sign-out, as today; only the minimal revoke record remains.
+- **Security requirement:** the pending row holds only `UID`, `UserID`, tokens (or cookie fields) and `PrimaryEmail`. Vault key material and cached vault data are wiped at sign-out. A pending or failed row can never be resumed or switched to: `switchAccount` and `resumeAccount` only read `entries`.
+- **Data to the UI.** `handleAuthSessions` appends the revoke records as rows with `revocation: { state, queuedAt, manualRemaining }`. The response never contains tokens.
+- **Popup filtering.** In `SessionsProvider`, `useAvailableSessions` (used by the popup `MenuDropdown` submenu and `MenuUserPanel`) excludes rows with `revocation`. The popup "Switch account" submenu is unchanged when no other usable account exists.
+- **Settings.** `useAllSessions` returns all rows; `Accounts.tsx` renders revocation rows after the signed-in accounts, with:
+  - pending: label "<email> — Pending revocation", no Switch, no Copy token (open question), no sign-out icon.
+  - failed: label "<email> — Revocation failed", a **Revoke** button (item 5), no Switch.
+- The "Sign out all" count counts signed-in accounts only.
+- **Sign-out feedback:** after confirming sign-out, the row turns into "Pending revocation" in place, which is the visible feedback that was missing.
+
+**Acceptance criteria**
+
+- After any sign-out whose revoke has not succeeded, the settings Accounts tab shows the account as "Pending revocation"; the popup switcher does not list it.
+- A pending or failed row has no Switch button, and no message can resume it.
+- The stored pending record contains no vault key material (`keyPassword`, `blob`, `offlineKD`, lock tokens).
+
+**Checklist**
+
+- [ ] Extend `PendingRevoke` with `state` and retry fields; validate on read.
+- [ ] Return revocation rows from `AUTH_SESSIONS` without tokens.
+- [ ] Exclude revocation rows from `useAvailableSessions`.
+- [ ] Render pending rows in the settings Accounts tab without Switch.
+- [ ] Unit test (`multiSessions.spec.ts`): a revoke record never appears in `list()`; its stored JSON has no session blob or key fields.
+- [ ] UI test (`fork-accounts.spec.tsx`): pending row shows in settings with no Switch; popup submenu omits it.
+- [ ] Worker test: `AUTH_ACCOUNT_SWITCH` to a pending account's `UserID` fails and changes nothing.
+- [ ] Real offline test (service-worker DevTools, see [Real offline test](#real-offline-test-procedure)): sign out, see the pending row in settings, confirm it is absent from the popup.
+
+### Item 3: silent background retries with backoff
+
+**Intent:** retry silently in the background with backoff, without spamming the API.
+
+**Implementation notes**
+
+- **Scheduler.** One `switch::revoke-retry` alarm, built with the existing browser-alarm helper (`applications/pass-extension/src/lib/utils/alarm.ts`), is set to the earliest `nextAttemptAt` among pending rows. The `alarms` permission is already in both manifests.
+- **Triggers:** the alarm, worker start (L1126), connectivity `ONLINE` (L1234), a sign-out, and the manual button. All go through the existing single-flight `retryPendingRevokes`, which skips rows whose `nextAttemptAt` is in the future. An `ONLINE` event therefore retries at once only if the backoff has elapsed.
+- **Backoff (proposed):** exponential with full jitter.
+  - `delay = random(0, min(cap, base * 2^attempts))`, with `base` = 1 minute and `cap` = 6 hours.
+  - The first automatic attempt right after sign-out stays immediate (as today, L850).
+  - The floor is 1 minute because Chrome enforces a minimum alarm period on older versions and `minimum_chrome_version` is 102.
+  - `attempts`, `lastAttemptAt` and `nextAttemptAt` are persisted on the revoke record, so a worker restart keeps the backoff.
+- **Silent:** automatic retries send no notification. Only the row state in settings changes.
+- **Probe instead of blind revoke:** an automatic attempt can be the read-only status probe from [Verification tool](#verification-tool). A probe counts toward the backoff budget.
+
+**Acceptance criteria**
+
+- Automatic retries never send more than one request per pending row per backoff interval, across worker restarts.
+- No notification appears for automatic retries.
+- Delays grow exponentially up to the 6-hour cap, with jitter.
+
+**Checklist**
+
+- [ ] Add persisted `attempts`, `lastAttemptAt`, `nextAttemptAt` and the `switch::revoke-retry` alarm.
+- [ ] Make every trigger respect `nextAttemptAt` and single-flight.
+- [ ] Unit test: backoff sequence and cap with a seeded random source; persisted across re-hydration.
+- [ ] Worker test: repeated `ONLINE` events within the backoff interval cause no extra request.
+- [ ] Worker test: worker restart before `nextAttemptAt` does not retry early.
+- [ ] Real offline test: offline sign-out, bring the worker back online, observe one retry, then growing intervals.
+
+### Item 4: 7-day give-up flips the row to "failed" with a manual Revoke button
+
+**Intent:** after 7 days of giving up, flip the pending row to a "failed" state with a manual "Revoke" button.
+
+**Implementation notes**
+
+- Today the 7-day check **drops** the record (L659-660). The new behaviour sets `state: 'failed'` and `failedAt`, keeps the record (still only the revoke data), stops automatic retries and the alarm for that row, and shows the manual **Revoke** button in settings.
+- The `auth-revoke-expired` notice is kept, reworded to point to the settings Accounts tab, and sent with `endpoint: 'page'` so the settings page can show it. The settings row itself is the durable signal.
+- A failed row is removed only when a manual Revoke succeeds (or the server answers 401).
+
+**Acceptance criteria**
+
+- A pending row older than 7 days becomes "Revocation failed" with a Revoke button and is not deleted.
+- Automatic retries stop for failed rows.
+- The give-up notice reaches the settings page.
+
+**Checklist**
+
+- [ ] Replace the drop at expiry with the flip to `failed`.
+- [ ] Exclude failed rows from the alarm schedule.
+- [ ] Send the expiry notice with `endpoint: 'page'`.
+- [ ] Unit test: a record with `queuedAt` 7 days + 1 ms ago becomes `failed`, is kept, and survives `clear()`.
+- [ ] UI test: failed row shows "Revocation failed" and a Revoke button.
+- [ ] Real offline test: with a shortened TTL in a dev build, confirm the flip and the notice in settings.
+
+### Item 5: manual Revoke limited to 3 tries per day
+
+**Intent:** the manual Revoke button is limited to 3 tries per day to prevent spam.
+
+**Implementation notes**
+
+- **Rate-limit storage:** `manualAttempts: number[]` on the revoke record (timestamps). Before a manual attempt, timestamps older than 24 hours are pruned. If 3 remain, the request is refused without an API call.
+- **Rolling 24 hours** (proposed) rather than a calendar day, so the limit cannot be doubled around midnight. Open question.
+- **Message:** new `AUTH_REVOKE_RETRY { UID }`, added to `FORK_SWITCHER_MESSAGES` so the strict origin check applies (C-2). The worker checks the limit, records the timestamp, runs the revoke (or the probe first), and returns `{ ok, state, manualRemaining, retryAfter }`.
+- **UI:** the button shows "Revoke (2 left today)"; when exhausted it is disabled with "Try again after <time>".
+- The counter is stored in `switch:sessions`, so a UI reload does not reset it.
+
+**Acceptance criteria**
+
+- At most 3 manual revoke requests per row per rolling 24 hours, enforced in the worker, not only in the UI.
+- A refused manual attempt sends no API request.
+
+**Checklist**
+
+- [ ] Add `manualAttempts` to the record and the prune/check logic in the store.
+- [ ] Add `AUTH_REVOKE_RETRY` and its handler; add it to `FORK_SWITCHER_MESSAGES`.
+- [ ] UI: button state, remaining count, retry-after time.
+- [ ] Unit test: 4th manual attempt within 24 hours is refused; after 24 hours it is allowed.
+- [ ] Worker test: a refused attempt makes no API call; a content-script origin gets `unauthorized`.
+- [ ] UI test: button disabled with retry-after text when exhausted.
+- [ ] Real offline test: press Revoke while the worker is offline 3 times, confirm the 4th is refused.
+
+### Item 6: fix the confirmed bug (current-account offline sign-out never retries)
+
+**Intent:** fix the confirmed bug where signing out the current account while offline never retries.
+
+**Implementation notes**
+
+- Covered by item 1's record-before-logout in the current-account path (L854-863) plus the `onLogoutFailure` safety net. It is tracked separately because it is the confirmed bug.
+- Also fixed here, because the pending state must be reliable:
+  - **Resurrect:** `saveAccount` (L579-580) accepts a persist when `authStore.getUserID()` matches even though the registry no longer knows the account. Fix: a persist for an account whose sign-out started (the `accountEpoch` captured by `onSessionPersist` is stale, or the account has a revoke record) is refused. The store's ticket rule only cancels puts called **before** a `remove`, so a put started after the remove still needs this guard.
+  - **Stale list:** `ExtensionCore.tsx` L284-287 applies every `AUTH_SESSIONS` reply. Fix: number each request and ignore replies older than the last applied one (or have the worker attach a registry revision).
+
+**Acceptance criteria**
+
+- Signing out the current account while the worker is offline leaves a pending record that is retried when the worker is back online.
+- A signed-out account never reappears as a signed-in row.
+- The settings list and popup never show an older account list after a newer one.
+
+**Checklist**
+
+- [ ] Current-account path records the pending revoke before upstream `logout`.
+- [ ] Guard `saveAccount` against re-adding a signed-out account.
+- [ ] Order `AUTH_SESSIONS` replies in `ExtensionCore`.
+- [ ] Worker test: current-account offline sign-out, then `ONLINE`, the pending record is revoked and removed.
+- [ ] Worker test: a persist started during current-account sign-out does not resurrect the account.
+- [ ] UI test: out-of-order `AUTH_SESSIONS` replies keep the newest list.
+- [ ] Real offline test: current-account offline sign-out (service-worker DevTools offline), confirm the pending row, go online, confirm it is revoked with `scripts/revocation.sh`.
+
+### Visibility gap: revocations that finish unseen
+
+**Gap.** After an offline sign out all, or an offline sign-out of the last account, the user lands on the sign-in screen. Upstream `logout` clears the local session (`authStore.clear()`), while the pending revoke records survive separately, because `clear()` keeps `revokes`. The user then signs in to an account and opens settings. By that time the background retry, which runs on connectivity `ONLINE`, on worker start and on the `switch::revoke-retry` alarm, has often already succeeded and dropped the record. The pending row in the settings Accounts tab is therefore never seen. The only way to observe it is a rare race: the user signs in while still offline, and the network returns during that session. Today only the logs show it.
+
+**Outcome.** The user never learns whether their sessions were actually ended on Proton. For a security-sensitive multi-account tool, where users trust the fork with live Proton sessions, that is a trust gap.
+
+**Options considered**
+
+| Option | Trade-off |
+| --- | --- |
+| a. Logs only (status quo) | Invisible to users. Nothing to check after the fact. |
+| b. Transient toast or banner on the next sign-in: "N sessions were signed out on Proton while you were offline" | Visible, but easy to miss, only in the popup, and lost once dismissed. |
+| c. Compact revocation history in settings, kept for 24-48 hours after completion | Durable and checkable, low noise, but the user has to go to settings to see it. |
+
+**Chosen approach (proposed): c as the source of truth, plus a narrow one-time notice.**
+
+- **Recent sign-outs in settings.** The settings Accounts tab gets a compact "Recent sign-outs" section listing revocations completed in the last 48 hours: email, outcome ("Ended on Proton", "Already ended", "Removed from this device without ending") and completion time. Pending and failed rows stay where they already are (item 2, item 4). Completed entries move into this list.
+- **Storage.** A small `revokeHistory` list in the `switch:sessions` payload, next to `revokes`, holding only the email, an outcome with no `UID`, `queuedAt` and `completedAt`. No tokens, no `UID`, no vault data. Capped at 20 entries. Automatic expiry is described under [User controls](#user-controls-for-recent-sign-outs).
+- **One-time notice.** On the next popup open after one or more revokes that had been queued (not resolved by the immediate attempt) complete, the popup shows a single aggregated, dismissible notice: "N sign-outs finished on Proton while you were away", with a link to settings. It is shown once, marked seen and never repeated.
+- **Silent normal sign-outs.** The notice is not shown for revokes that succeed immediately while online. Normal online sign-outs stay silent.
+- **Failures.** Failures already notify through the 7-day failed state (item 4), and that notice is sent with `endpoint: 'page'` as in the existing fix.
+- **"Removed from this device without ending".** This outcome exists only if open question 5 (Remove from this device on failed rows) is decided yes.
+
+#### User controls for recent sign-outs
+
+Three controls act on the completed history only: an opt-out, a manual Clear and automatic expiry. None of them touches the pending or failed revocation rows.
+
+**1. Opt-out: "Track recent sign-outs" (default ON).**
+
+- **UI.** A toggle in the settings Accounts tab, next to "Recent sign-outs". Label: "Track recent sign-outs". Description: "Turning this off means you won't see which sign-outs finished on Proton. The list only keeps the email, the outcome and the times, so turning it off adds little privacy."
+- **Default:** on, tracking enabled.
+- **When off:** no new `revokeHistory` entries are written, the existing history is wiped at the moment the toggle is switched off, and the one-time popup notice is not shown. A pending unseen-notice flag is cleared too, so the notice does not appear later.
+- **When turned back on:** tracking starts again with an empty list. Nothing is backfilled.
+- **Design boundary.** The opt-out does **not** hide pending or failed revocation rows, and does not stop the 7-day failed notice (item 4). Those are safety state, not history, and always stay visible. It also does not change the retry behaviour: queued revokes still retry in the background exactly as before.
+- **Privacy trade-off.** Turning it off means the user loses visibility into completed revocations, and with it the confirmation that sessions ended on Proton. The history only holds the email, the outcome and the times, so the privacy gain is small. The label says this honestly instead of presenting the toggle as a privacy feature.
+- **Storage.** `trackRevokeHistory: boolean` in the `switch:sessions` payload, next to `revokes` and `revokeHistory`. Missing means on. `switch:sessions` (`MULTI_SESSIONS_KEY`) is on the preserve list of the logout teardown's `storage.local.clear` (`auth.service.ts` L304-312), so the choice survives sign-out, including sign out all. It is **not** stored in the global `settings` key, which `onLogoutComplete` wipes (`void ctx.service.settings.clear()`, L302). It is not stored in the per-account `switch:settings` either, because the flag is global (one choice for the device), not per account.
+
+**2. Manual Clear.**
+
+- A "Clear" button on the "Recent sign-outs" list wipes all completed entries on demand.
+- **Confirm:** a lightweight inline confirm in place of the button ("Clear recent sign-outs? Clear / Cancel"), with no undo. Reason: the data is only labels and times, capped at 20 entries and gone after 48 hours anyway, so a modal dialog is out of proportion. An inline confirm still stops a stray click from deleting the confirmation the user was looking for, and no undo state has to be kept.
+- Clearing removes completed history only, never pending or failed rows. It also clears a pending unseen-notice flag.
+- The button is disabled or hidden when the list is empty.
+
+**3. Automatic expiry.**
+
+- Each entry is removed 48 hours after its `completedAt`.
+- Pruning runs on every read and every write of the `switch:sessions` payload, and on each tick of the existing `switch::revoke-retry` alarm, so expired entries vanish even if settings is never opened.
+- The alarm is otherwise scheduled only for pending rows. While `revokeHistory` has entries, it stays scheduled for the earliest `completedAt + 48h` (or the next pending retry, whichever is sooner), so expiry does not depend on a pending row existing. Once both lists are empty, the alarm is cleared.
+- The 20-entry cap stays: when a 21st entry is added, the oldest is dropped.
+
+**Rationale.** This gives visibility without noise. The settings history covers users who missed or dismissed the notice, and normal online sign-outs add no UI.
+
+**Acceptance criteria**
+
+- Offline sign out all, then sign in to a new account: after the network returns, settings shows the completed entries in "Recent sign-outs" for 48 hours.
+- The popup notice appears once, on the next popup open after the queued revokes complete, and does not repeat after it is dismissed or shown.
+- Normal sign-outs that succeed immediately while online add no history entry and no notice.
+- `revokeHistory` contains no tokens and no `UID`s.
+- History entries are pruned 48 hours after `completedAt`, and the list never holds more than 20 entries.
+- Expired entries disappear from `switch:sessions` after a `switch::revoke-retry` alarm tick, even if settings was never opened since they completed.
+- "Track recent sign-outs" is on by default. Turning it off wipes existing history, stops new entries and suppresses the one-time popup notice.
+- With tracking off, pending and failed rows and the 7-day failed notice are still shown.
+- The opt-out survives sign-out and sign out all.
+- Clear, after its inline confirm, empties "Recent sign-outs" and leaves pending and failed rows unchanged.
+
+**Checklist**
+
+- [ ] Add `revokeHistory` to the `switch:sessions` payload in `multiSessions.ts`, with validation on read, prune after 48 hours and a cap of 20.
+- [ ] Append a history entry when a queued revoke completes (success, or 401 "already ended"), and when a failed row is removed from the device if that option is added.
+- [ ] Do not append entries for revokes resolved by the immediate attempt while online.
+- [ ] Render "Recent sign-outs" in `Accounts.tsx` below the pending and failed rows, also when no account is signed in.
+- [ ] Popup: one-time aggregated notice with a link to settings; store the seen flag so it never repeats.
+- [ ] Unit test (`multiSessions.spec.ts`): history entries hold no tokens or `UID`; entries older than 48 hours are pruned; the 21st entry drops the oldest.
+- [ ] Worker test: a queued revoke completed on `ONLINE` appends one history entry and sets the unseen-notice flag; an immediate online revoke does neither.
+- [ ] UI test (`fork-accounts.spec.tsx`): "Recent sign-outs" lists completed entries with email, outcome and time.
+- [ ] Real offline test: steps 9-12 of the [real offline test procedure](#real-offline-test-procedure).
+- [ ] Add `trackRevokeHistory` (default on) to the `switch:sessions` payload, validated on read; confirm it is not written to the global `settings` key.
+- [ ] With tracking off, skip the history append and clear any unseen-notice flag.
+- [ ] Switching tracking off wipes `revokeHistory`; switching it back on starts empty.
+- [ ] Add a clear-history store operation and message that never touches `revokes`.
+- [ ] UI: "Track recent sign-outs" toggle with the transparency and privacy description; "Clear" button with the inline confirm.
+- [ ] Prune expired history on read, on write and on each `switch::revoke-retry` alarm tick; keep the alarm scheduled while history exists.
+- [ ] Unit test (`multiSessions.spec.ts`): tracking off blocks appends and wipes history; clear removes only history; expiry on an alarm tick with no pending rows.
+- [ ] Worker test: sign out all with tracking off leaves `revokes` retrying and pending rows visible; the opt-out is kept after sign out all.
+- [ ] UI test (`fork-accounts.spec.tsx`): toggle off hides "Recent sign-outs" and the one-time notice but not pending or failed rows; Clear inline confirm empties the list.
+
+### Real offline test procedure
+
+DevTools Offline on the settings page only cuts that page's network. The background service worker does the revoke, so throttle the **worker's own** DevTools:
+
+1. Build with `scripts/patcher.sh run proton-pass@1.45.0` (build `fork-dev`) and load it in Chrome or Edge.
+2. Open `chrome://extensions` (or `edge://extensions`), find the fork, and click "service worker" to open the worker's DevTools.
+3. In that DevTools window, set Network to **Offline**.
+4. Before signing out, copy the account's token block with Accounts → Copy token (dev build, B-1) into a file outside the repo.
+5. Sign out the account. Check `switch:sessions` under Application → Extension storage → Local: the `revokes` array has the record, `entries` no longer has the account. Settings shows "Pending revocation"; the popup does not list it.
+6. Set the worker's Network back to **No throttling**. Within the backoff the record is retried.
+7. Run `scripts/revocation.sh <token file>` on the copied block: HTTP 401 / exit code 1 means the revoke reached the server.
+8. Repeat steps 3-7 for the current account (item 6) and for sign out all.
+9. Visibility gap: while the worker is offline, sign out all (or sign out the last account) and confirm the sign-in screen. Stay offline and sign in to an account, or let the network return only after signing in. Set the worker back to No throttling. Open the popup: the one-time notice "N sign-outs finished on Proton while you were away" appears, with a link to settings. Close and reopen the popup: it does not appear again. Open settings → Accounts: "Recent sign-outs" lists each completed sign-out with email, outcome and time. Inspect `switch:sessions` in Extension storage: `revokeHistory` has no tokens and no `UID`. With a shortened history window in a dev build, confirm the entries are pruned.
+10. Automatic expiry: with a shortened history window in a dev build, leave completed entries in `revokeHistory`, close settings and wait for the next `switch::revoke-retry` alarm tick. Inspect `switch:sessions`: the expired entries are gone without settings being opened.
+11. Clear: with entries in "Recent sign-outs" and at least one pending or failed row, press Clear, confirm inline. "Recent sign-outs" is empty; the pending and failed rows are unchanged.
+12. Opt-out: turn "Track recent sign-outs" off. Existing history is wiped. While the worker is offline, sign out all, then bring it back online. No history entry and no popup notice appear, but pending rows (and later a failed row with its notice) still show in settings. Sign in again and confirm the toggle is still off.
+
+---
+
+## Verification tool
+
+**What it is.** `scripts/revocation.sh` (added on `main` in 370f041, "chore: keep the token revocation check in scripts/") is a bash script that uses `curl` and `python3`. It reads the `UID`, `UserID`, `AccessToken` and `RefreshToken` block from Accounts → Copy token, from a file or pasted on stdin. It calls `GET https://pass-api.proton.me/core/v4/users`. HTTP 200 means the token is still valid; anything else means it was revoked or expired. `--refresh` also tests `POST /auth/refresh`, which rotates the token on success. It never prints tokens.
+
+**How to run it.**
+
+```
+scripts/revocation.sh token.txt
+scripts/revocation.sh --refresh
+```
+
+The working tree upgrades the script (uncommitted) with more input modes, in order of precedence: flags (`--uid`, `--access-token`, `--refresh-token`, `--user-id`, also `--flag=value`), a file (`--file <path>`, positional path, or `-` for stdin; `KEY=VALUE`, `KEY: VALUE` or `KEY VALUE` lines, case-insensitive key aliases, CRLF and quotes stripped), the environment variables `PP_UID`, `PP_ACCESS_TOKEN`, `PP_REFRESH_TOKEN`, `PP_USER_ID`, and pasted stdin when nothing else is given. Flags override file values field by field. Exit codes: 0 valid (HTTP 200), 1 rejected, 2 usage error, 3 network error.
+
+```
+scripts/revocation.sh --uid "$PP_UID" --access-token "$PP_ACCESS_TOKEN"   # flags
+PP_UID=... PP_ACCESS_TOKEN=... scripts/revocation.sh                     # environment
+scripts/revocation.sh --file token.txt                                   # file
+scripts/revocation.sh                                                    # paste, then Ctrl-D
+```
+
+**Its role in this workstream.**
+
+- It is the verification reference for pending-revocation accounts: the manual and QA oracle in the acceptance tests for the background retry (item 3), the 7-day give-up (item 4) and the manual Revoke button (item 5).
+- The extension cannot run a shell script. The in-extension status check, used to confirm a pending revoke and to show the manual button's status, is a worker-side equivalent of the same read-only `GET /core/v4/users` probe, using the pending row's kept tokens:
+  - **401:** the session is already gone. Mark it revoked and drop the row.
+  - **200:** the session is still valid. Retry the revoke.
+- The in-extension probe never uses the `--refresh` path, because that rotates tokens.
+- A probe attempt counts toward the backoff budget, so it does not add API traffic.
+- Cookie sessions (`cookies: true`, no bearer tokens) cannot be checked with the bearer-header probe or the script as written (open question).
+
+**Checklist**
+
+- [ ] Build the worker-side probe: `GET /core/v4/users` with the pending row's `UID` and access token, `sideEffects: false`, silent; 401 drops the row, 200 schedules or runs the revoke.
+- [ ] Never call `/auth/refresh` from the probe.
+- [ ] Count each probe as an attempt in the backoff.
+- [ ] Worker test: probe 401 drops the row; probe 200 leads to a revoke attempt; the probe never calls refresh.
+- [ ] Manual step in the real offline test: after the worker is back online, confirm with `scripts/revocation.sh <token file>` that the copied token is rejected (exit code 1).
+
+---
+
+## Risks
+
+| Risk | Mitigation |
+| --- | --- |
+| **Item 2 deliberately differs from upstream.** The official extension removes the account locally right away and never retries. Keeping a visible pending row keeps the account's tokens (but no vault keys) on the device until the revoke succeeds or the user acts. | The row keeps only revoke data (security requirement). Tokens are stored in the same `switch:sessions` envelope as today. Document the difference in `docs/decisions.md` and the changelog as a behaviour change. |
+| A pending row lingers for up to 7 days, and a failed row indefinitely. | Automatic backoff, manual Revoke (3 per day), and a settings row that names the state. |
+| Pending tokens at rest. | Same storage as today's `revokes`; no new exposure beyond C-4. |
+| Extra API traffic from the immediate retry after a successful sign-out, probes and manual presses. | Backoff with cap and jitter, single-flight, probe counted in the budget, 3-per-day manual limit. |
+| Record-before-logout duplicates upstream's revoke. | One record per `UID`; 401 counts as done. |
+| Touching `auth.service.ts` again (highest upstream drift, security critical). | New patch 08, small hunks, seam anchors, existing C-series specs as the guard. |
+| Resurrect or stale-list fixes regress switch behaviour. | Worker and UI tests for switch and persist races before and after. |
+| DevTools Offline on the page gives a false "offline" result. | The procedure throttles the service worker's own DevTools. |
+| Queued revocations finish in the background while no account is signed in, so the user never sees the pending state and cannot tell whether the sessions ended on Proton ([visibility gap](#visibility-gap-revocations-that-finish-unseen)). | "Recent sign-outs" in settings, kept 48 hours, plus a one-time popup notice with a link to settings. |
+| History keeps email addresses after the revoke is done. | Only email, outcome and times; no tokens, `UID` or vault data; pruned after 48 hours, capped at 20; opt-out and Clear. |
+| The opt-out or Clear is mistaken for hiding safety state, so a user turns off tracking and stops seeing unfinished revocations. | The opt-out and Clear act on completed history only. Pending and failed rows and the 7-day failed notice are never affected, and the toggle description says so. |
+| A user turns off tracking and later cannot confirm that sessions ended on Proton. | Default on, and the description says plainly that turning it off removes that confirmation for little privacy gain. |
+| The opt-out is reset by sign-out if stored in a key that the logout teardown wipes. | Stored in `switch:sessions`, which is preserved at logout, not in the global `settings` key. |
+
+## Open questions
+
+1. **Patch number.** Is this patch 08 (after the per-account security patch 07), or 07 if per-account security is built after it?
+2. **Copy token on pending rows.** Remove it from pending and failed rows (recommended, it copies live tokens, B-1), or keep it for manual checks with `scripts/revocation.sh`?
+3. **Manual limit window.** Rolling 24 hours (recommended) or calendar day in local time?
+4. **Backoff numbers.** Base 1 minute, cap 6 hours, full jitter: confirm or change.
+5. **Failed rows.** Should a failed row offer "Remove from this device" (which drops the kept tokens and leaves the server session to be ended from Proton's web security page), or stay until revoked?
+6. **Sign out all.** Should sign out all turn every account into a pending row when offline, the same as single sign-out? (Assumed yes.)
+7. **Lock-driven hard logouts.** Should a logout forced by a lock adapter also create a visible pending row? (Assumed yes, through `onLogoutFailure`.)
+8. **Cookie sessions.** How does the probe check a `cookies: true` pending record that has no bearer token?
+9. **Adding the same account again while it is pending.** Keep both rows (the pending old session and the new signed-in session), since they are different `UID`s? (Assumed yes.)
+10. **Recent sign-outs window.** Is 48 hours right for how long completed entries stay in "Recent sign-outs", or 24 hours or 7 days? (Still open. The expiry points (read, write, `switch::revoke-retry` alarm tick) do not depend on the answer.)
+
+---
+
+## Phase 2: everything else in the plan
+
+Starts once Phase 1 (revocation stability) is solid. Status is taken from the working tree on `fix/phase1-clear` (see [`../shipped/phase1fixes.md`](../shipped/phase1fixes.md)).
+
+### Issue-map items (`issuemap.md`)
+
+- [ ] **C-1** Registry store drops queued writes. Working tree: implemented (ticket queue); needs the user green light.
+- [ ] **C-2** Switcher messages missing from `strictOriginCheck`. Working tree: implemented; include the new `AUTH_REVOKE_RETRY` in Phase 1.
+- [ ] **C-3** `fork-status.json` validation. Working tree: implemented.
+- [ ] **C-4** Revoke retry. Working tree: implemented for non-current sign-out; **superseded and completed by Phase 1 of this workstream** (items 1-6).
+- [ ] **C-5** Corrupt `switch:sessions` overwrites accounts. Working tree: implemented.
+- [ ] **C-6** Leftover skip flag and dead counters. Working tree: implemented.
+- [ ] **T-1** Tests for the switch logic. Partly covered by the C-series specs; remaining paths open.
+- [ ] **B-1** Copy token exposure (Q4).
+- [ ] **B-2** No lock after sign-in; lock prompt for multi-account (Q7).
+- [ ] **B-3** Update and security check off by default (Q5).
+- [ ] **B-4** Sign-out confirmations. Working tree: implemented.
+- [ ] **B-5** Email masking and lock badge.
+- [ ] **B-6** Popup switcher entry point.
+- [ ] **B-7** Onboarding tabs from account operations (needs attribution on a stock build).
+- [ ] **B-8** Clipboard auto-clear default "Never".
+- [ ] **B-9** Slow switch. Working tree: progress overlay only; timing not measured.
+- [ ] **B-10** Lock flash on open settings pages during a switch. Working tree: progress overlay only.
+- [ ] **B-11** Email-first rows. Working tree: implemented.
+- [ ] **B-12** Add-account login tab "Loading...".
+- [ ] **R-1** Release tag baked by `smoke.sh`. Working tree: implemented (`config/release.conf`).
+- [ ] **R-2** Bit-reproducible builds. Working tree: partial (patch 06).
+- [ ] **R-3** Build provenance fields. Working tree: partial (`forkTag`, `forkCommit`, `forkDirty`).
+- [ ] **S-1** Actions pinned, workflow permissions. Working tree: implemented (zizmor not in CI).
+- [ ] **S-2** `patcher.sh` help case. Working tree: partial.
+- [ ] **S-3** Install trust notes.
+- [ ] **S-4** Upstream dependency advisories.
+- [ ] **N-1** CodeQL, zizmor, gitleaks, osv in CI; rulesets.
+- [ ] **V-1** Tag only extension changes.
+- [ ] **V-2** Signed annotated tags.
+- [ ] **V-3** Release artifacts, provenance, CHANGELOG.
+- [ ] **V-4** Tag grammar cleanup.
+- [ ] **V-5** Advisory pipeline and signed status file (Q9).
+- [ ] **D-1** Extension identity and distribution (Q1, Q10).
+- [ ] **D-2** Doc drift. Working tree: implemented.
+- [ ] **D-3** Threat-model claims vs C-1. Working tree: implemented.
+
+### Per-account security settings plan (patch 07)
+
+- [ ] **PAS-0** Reproduction run with logging for the inconsistent lock (H1-H5).
+- [ ] **PAS-1** Store: `switch:settings` keyed by `UserID`, queue integration, validation, second quarantine key.
+- [ ] **PAS-2** Worker: settings service split, `keepSettings`, awaited clears, `reload()`, alarm guard.
+- [ ] **PAS-3** UI: Security tab header for the active account, other accounts read-only with "Switch to edit".
+- [ ] **PAS-4** Migration of the shared clipboard value to every saved account.
+- [ ] **PAS-5** Sign-out and cleanup rules, orphan cleanup.
+- [ ] **PAS-6** Patch 07, seams, catalog, docs, threat model.
+- [ ] **PAS-7** Live two-account test and retest of the "lock sometimes works" scenario.
+
+Interaction with Phase 1: the per-account plan's cleanup table removes the `switch:settings` entry when the registry entry is removed. A pending-revocation row has no settings entry to keep, so the two designs agree; confirm when both are built.
+
+### Open questions (`questions.md`)
+
+- [ ] **Q1** Personal use only or published for others.
+- [ ] **Q2** Tag scheme `fork-<upstream>-rN` or semver.
+- [ ] **Q3** Reset `rN` on upstream bumps; handling of r2-r34.
+- [ ] **Q4** Copy token in release builds.
+- [ ] **Q5** Security/update check default and consent.
+- [ ] **Q6** Flagged builds: banner or hard gate.
+- [ ] **Q7** Lock prompt for multi-account.
+- [ ] **Q8** Draft release with provenance needing approval.
+- [ ] **Q9** Sign `fork-status.json`.
+- [ ] **Q10** New extension ID for release builds.
+- [ ] **Q11** Rulesets, required signed commits, Dependabot security updates.
+- [ ] **Q12** Docs-only commits get no tag.
+- [ ] **Q13** Switch speed vs caching parked accounts.
+
+### Per-account security settings plan: open questions
+
+- [ ] **PAS-Q1** Other accounts' settings read-only with "Switch to edit", or inline clipboard editing.
+- [ ] **PAS-Q2** Non-security preferences stay global but stop resetting on a switch, or become per account.
+- [ ] **PAS-Q3** New-account clipboard default: unset or 2 minutes.
+- [ ] **PAS-Q4** Migration source: every saved account or only the active one.
+- [ ] **PAS-Q5** Rollback mirror of the clipboard value.
+- [ ] **PAS-Q6** Hide the other-accounts list while the active account is locked.
+- [ ] **PAS-Q7** Alarm guard always or only if H3 reproduces.
+- [ ] **PAS-Q8** Q7 lock prompt ships in the same release.

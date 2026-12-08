@@ -1,0 +1,74 @@
+# Focus
+
+Single map for agents. Specs stay in sibling `maintainer/phases/*.md` files; this file **orders**
+them and says what may run in parallel.
+
+## Handoff (2026-12-08) — read this first
+
+- **Branch:** `fix/phase1-clear` in `/workspace/review/protonpass`, uncommitted working tree on top of `main` @ `39658e8`. Nothing is committed, pushed, tagged or released. Commit author: `zamdevio <me@zamdev.io>`.
+- **Phase index (order, status, slices):** [`phases/README.md`](./phases/README.md).
+- **Past results:** [`shipped/status20261208.md`](./shipped/status20261208.md) (released through `fork-1.45.0-r34`) · [`shipped/phase1fixes.md`](./shipped/phase1fixes.md) (local, uncommitted) · run records [`smoke/runs/README.md`](./smoke/runs/README.md).
+- **Top priority:** revocation stability, planned in full and not yet coded ([`phases/revocationstability.md`](./phases/revocationstability.md)).
+- **In progress:** the documentation restructure (root `AGENT.md`, `maintainer/agents/`, hyphen-free file names, this file, separate phase docs).
+- **Holds:** every release waits for the user green light. Q1 to Q13 are open ([`phases/questions.md`](./phases/questions.md)).
+- **Build:** `COREPACK_HOME=$HOME/.corepack scripts/patcher.sh run proton-pass@1.45.0` (add `-t firefox`). Cheap checks: `bash -n scripts/*.sh scripts/lib/*.sh` and `shellcheck`.
+
+---
+
+## Rules (always)
+
+- **Max 3 focus slots** (table below). Do not start a fourth vertical without closing or pausing one.
+- **Do not pull a later map row forward** unless the user reorders this file.
+- Each landed slice: docs first → commit when asked → `scripts/patcher.sh run` green. Author `zamdevio <me@zamdev.io>`.
+- Landed → [`shipped/README.md`](./shipped/README.md). Design → [`systems/`](./systems/README.md).
+- **No commit, push, tag, merge or release unless the user explicitly asks for that exact action** ([`agents/git.md`](./agents/git.md)).
+- Every phase doc and slice in [`phases/`](./phases/README.md) is worked through with nothing missed or skipped. Update the status in the phase doc and in this file in the same change.
+
+### Post-merge workflow (official)
+
+(1) Finish the current restructure (root AGENT.md singular, maintainer/agents/ lowercase plural, hyphen-free filenames, focus.md, separate phase docs in maintainer/phases/). (2) Merge branch fix/phase1-clear into main with a clean, proper commit message. (3) Push to GitHub. (4) After that, use focus.md as the intermediary guide for agents to continue implementation — every phase doc and slice in maintainer/phases/ must be worked through with nothing missed or skipped.
+
+---
+
+## Focus now (max 3)
+
+| Slot | Vertical | Status | Plan |
+|------|----------|--------|------|
+| 1 | Revocation stability | **Active, planned, not coded** — slices RS-1 to RS-7 | [`phases/revocationstability.md`](./phases/revocationstability.md) |
+| 2 | Fix and release of `fix/phase1-clear` (`fork-dev`) | **Local, uncommitted** — fixes implemented; commit, merge and push wait for the user | [`phases/fixrelease.md`](./phases/fixrelease.md) |
+| 3 | Decision-free fixes | **Queued** — items that need no open decision | [`phases/decisionfree.md`](./phases/decisionfree.md) |
+
+**Next up after the slots:** per-account security (draft, [`phases/peraccountsecurity.md`](./phases/peraccountsecurity.md)), Firefox build ([`phases/firefox.md`](./phases/firefox.md)). **Blocked on the user:** Q1 to Q13 ([`phases/questions.md`](./phases/questions.md)).
+
+---
+
+<a id="workstream-order"></a>
+
+> **Skim:** What to work on first and how the two "Phase" numberings differ.
+
+**Source:** relocated verbatim from the former root `PLAN.md` ("Workstream order: revocation stability first") on 2026-12-08; nothing was reworded.
+
+**Workstream order: revocation stability first**
+
+Tracked in [`maintainer/phases/revocationstability.md`](./phases/revocationstability.md).
+
+1. **Revocation stability (first).** Every sign-out, of the current account and of other
+   accounts, records the server revoke before it is sent and retries it in the background
+   with backoff. The signed-out account stays visible in Settings -> Accounts as "Pending
+   revocation" (hidden from the popup switcher, no Switch button). After 7 days it turns
+   "Revocation failed" with a manual Revoke button, limited to 3 tries per day. This
+   includes the confirmed bug where signing out the current account while offline never
+   retries. It completes and extends C-4 and BH-7.
+2. **Everything else in this plan (after revocation is solid).** The remaining issuemap
+   items, the per-account security settings plan (patch 07) and the open questions Q1-Q13
+   are listed with checkboxes in the same doc.
+
+"Phase 1" and "Phase 2" inside that doc are this workstream's phases and are separate from
+the "Phased rollout" below.
+
+---
+
+**Related:**
+- [`revocationstability.md`](./phases/revocationstability.md)
+- [`peraccountsecurity.md`](./phases/peraccountsecurity.md) — draft plan for patch 07
+- [`rollout.md`](./phases/rollout.md)
