@@ -5,6 +5,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Least privilege: the build only reads the repository and uploads an artifact.
+permissions:
+  contents: read
+
 jobs:
   reproduce:
     runs-on: ubuntu-latest
@@ -15,12 +19,14 @@ jobs:
     name: reproduce (${{ matrix.target }})
     steps:
       - name: Check out this repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Install Node.js 26
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: '26'
+          node-version: '26.14.0'
 
       - name: Enable pnpm via corepack
         run: corepack enable
@@ -34,7 +40,7 @@ jobs:
           cat "versions/proton-pass@1.45.0/${{ matrix.target }}/checksums.sha256"
 
       - name: Upload reproduced extension
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: protonpass-fork-1.45.0-${{ matrix.target }}
           path: versions/proton-pass@1.45.0/${{ matrix.target }}/
