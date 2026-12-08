@@ -1,6 +1,6 @@
 # Behaviour changes
 
-> **Skim:** Where the fork deliberately differs from upstream or from the current fork (BH-1 to BH-12).
+> **Skim:** Where the fork deliberately differs from upstream or from the current fork (BH-1 to BH-14).
 
 **Source:** relocated verbatim from the former root `PLAN.md` ("Behaviour changes") on 2026-12-08; nothing was reworded.
 
@@ -47,6 +47,8 @@ Added 2026-12-08 so the behaviour changes can be worked through one slice at a t
 | **BH-S10** | Revoke is fire-and-forget (`void api(revoke).catch(noop)`). Offline sign-out removes the local copy while the token stays valid server-side, silently. | Implemented for non-current sign-out; completed by revocation stability. |
 | **BH-S11** | Corrupt `switch:sessions` JSON hydrates to `[]`; the next persist overwrites every saved account. | Implemented locally. |
 | **BH-S12** | Leftovers: stale `skipRefreshSetSessionForUIDs` entry if `onSessionRefresh` throws before the core's `setSession`; unused `void epoch` / `removeGeneration` / `clearGeneration`; `remove()` unblocks early when two removes overlap. | Implemented locally. |
+| **BH-S13** | When no account is currently signed in (or a switch fails), the extension shows an empty/no-accounts state with no way to pick another saved account (B-13). | Open. |
+| **BH-S14** | A switch or resume that fails with "your session is inactive" must not remove, revoke or auto-sign-out a healthy account; invalid-session handling stays attributed to the target UID (C-7). | Open, needs investigation. |
 
 ### BH-S1: B-2
 
@@ -143,3 +145,19 @@ Added 2026-12-08 so the behaviour changes can be worked through one slice at a t
 - **Files touched:** Touches: 01, 02
 - **Acceptance / verify:** Tests: Spec for overlapping removes Acceptance: Lint clean; spec green
 - **Status:** Implemented locally.
+
+### BH-S13: B-13
+
+- **Goal:** When no account is currently signed in (or a switch fails), the extension shows an empty/no-accounts state and offers no way to pick another saved account.
+- **Scope:** Issue-map fix: Add the saved-account list and a switch action to the popup, the extension's larger/console windows and Settings, instead of the empty state.
+- **Files touched:** Touches: 04
+- **Acceptance / verify:** Tests: Component tests in popup, settings and the large window Acceptance: A saved account can be chosen from every surface, even with no active session
+- **Status:** Open.
+
+### BH-S14: C-7
+
+- **Goal:** A switch or resume that fails with "your session is inactive" must not remove, revoke or auto-sign-out a healthy account; invalid-session handling stays attributed to the target `UserID`.
+- **Scope:** Issue-map fix: Attribute every invalid-session removal to the target UID; on switch failure roll back to the previous account; add a worker test for an inactive target.
+- **Files touched:** Touches: 02
+- **Acceptance / verify:** Tests: Worker test: inactive target leaves the active account signed in and the target removed/not retried Acceptance: No healthy account is signed out; failed switch is atomic
+- **Status:** Open, needs investigation.

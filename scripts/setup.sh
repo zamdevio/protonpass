@@ -11,6 +11,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/env.sh"
 
 LIST=0
 FORCE="${PROTON_FORCE:-0}"
+YES="${PROTON_YES:-0}"
 REF="${PROTON_REF:-}"
 EXPLICIT=0
 
@@ -18,10 +19,11 @@ while [[ $# -gt 0 ]]; do
     case "$1" in
         --list) LIST=1; shift ;;
         --force) FORCE=1; shift ;;
+        -y|--yes) YES=1; shift ;;
         --ref) shift; REF="${1:-}"; EXPLICIT=1; shift ;;
         -h|--help)
             cat <<'EOF'
-Usage: scripts/setup.sh [ref] [--list] [--force]
+Usage: scripts/setup.sh [ref] [--list] [--force] [-y|--yes]
 
 Shallow-clone Proton WebClients into up/ at a proton-pass release tag.
 
@@ -32,6 +34,7 @@ Arguments:
 Options:
   --list       List remote release tags with supported / unsupported markers.
   --force      Replace an existing up/ checkout.
+  -y, --yes    Answer yes to the stale-checkout prompt and replace up/.
   -h, --help   Show this help.
 
 Environment:
@@ -95,7 +98,19 @@ if [[ -d "$UP_DIR/.git" && "$FORCE" != 1 ]]; then
         note "up/ already at $REF (set PROTON_FORCE=1 to rebuild)"
         exit 0
     fi
-    die "up/ is at $CURRENT, requested $REF. Move it aside or set PROTON_FORCE=1."
+    if [[ "$YES" == 1 ]]; then
+        note "up/ is at $CURRENT, requested $REF; -y/--yes selected, replacing up/"
+        FORCE=1
+    elif [[ -t 0 ]]; then
+        printf '%s[patcher]%s up/ is at %s, requested %s. Replace up/ with a fresh clone? [y/N] ' "$C_YELLOW" "$C_RESET" "$CURRENT" "$REF" >&2
+        read -r answer
+        case "$answer" in
+            y|Y|yes|YES) FORCE=1 ;;
+            *) die "up/ left untouched. Re-run with --force or -y/--yes, or move it aside." ;;
+        esac
+    else
+        die "up/ is at $CURRENT, requested $REF. Re-run with --force or -y/--yes (non-interactive)."
+    fi
 fi
 
 [[ "$FORCE" == 1 && -d "$UP_DIR" ]] && rm -rf "$UP_DIR"

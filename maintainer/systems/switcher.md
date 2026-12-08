@@ -34,7 +34,7 @@ The worker owns every account operation. Clients only send a message and render 
 - Design, registry API and worker operations: [`docs/seams.md`](../../docs/seams.md).
 - Threats and controls: [`docs/threats.md`](../../docs/threats.md).
 - Anchors grepped before every build: [`patches/switcher/seams.list`](../../patches/switcher/seams.list) via `scripts/seams.sh`.
-- Planned changes to this area: [`../phases/revocationstability.md`](../phases/revocationstability.md), [`../phases/peraccountsecurity.md`](../phases/peraccountsecurity.md) (draft).
+- Planned changes to this area: [`../phases/revocationstability.md`](../phases/revocationstability.md), [`../phases/peraccountsecurity.md`](../phases/peraccountsecurity.md) (draft), and the extension-account empty-state (BH-S13) and inactive-session (BH-S14) items in [`../phases/behaviour.md`](../phases/behaviour.md).
 
 ---
 

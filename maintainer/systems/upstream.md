@@ -173,6 +173,15 @@ One entry per file in `patches/switcher/`. Answer every bullet for each patch on
 - [ ] The anchor `SOURCE_DATE_EPOCH` matches; upstream did not add another date source to the bundle.
 - [ ] Two builds of the same commit on different machines produce identical `checksums.sha256`.
 
+### When a run fails (recovery)
+
+Contributor-only recovery; keep it out of `docs/*`. Full plan: [`../phases/tooling.md`](../phases/tooling.md).
+
+- A stale `up/` (wrong ref or upstream SHA) is detected by `verify_catalog`. Replace it with consent: `scripts/setup.sh <tag> -y` or `scripts/patcher.sh run <tag> -y` (or `--force`).
+- Missing seams/anchors or source drift: run `scripts/seams.sh`, inspect `patches/switcher/seams.list`, and update anchors semantically (never by line number). Do not hand-merge generated output.
+- `no test results detected`: confirm vitest ran and the log parser found counts; re-run with `scripts/smoke.sh`.
+- Prefer a fresh clone over patching `up/` by hand: `scripts/revert.sh` restores tracked files to the pinned upstream state.
+
 ### Verify and finish
 
 - [ ] `scripts/patcher.sh run <new tag> --force --silent -t chrome` and `-t firefox` are green: seams, unit tests, build, manifest assertions.

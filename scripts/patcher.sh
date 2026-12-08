@@ -15,6 +15,7 @@ Commands:
 
 Options for run:
   --force                Replace an existing up/ checkout.
+  -y, --yes              Answer yes to the stale-checkout prompt and replace up/.
   -s, --silent           Print only stage lines, a summary and errors; keep
                          full output in the run log. (--quiet is an alias.)
   -t, --target <target>  Build target: chrome (default), firefox or safari.
@@ -77,10 +78,12 @@ case "$CMD" in
         TAG="${1:-}"
         shift || true
         PROTON_FORCE="${PROTON_FORCE:-0}"
+        PROTON_YES="${PROTON_YES:-0}"
         SILENT=0
         for arg in "$@"; do
             case "$arg" in
                 --force) PROTON_FORCE=1 ;;
+                -y|--yes) PROTON_YES=1 ;;
                 -s|--silent|--quiet) SILENT=1 ;;
                 -t|--target) BUILD_TARGET_NEXT=1 ;;
                 chrome|firefox|safari)
@@ -99,7 +102,7 @@ case "$CMD" in
             stage "1/6" "catalog verification: $tag"
             verify_catalog "$tag"
             stage "2/6" "clone into $UP_DIR"
-            PROTON_REF="$tag" PROTON_FORCE="$PROTON_FORCE" "$FORK_ROOT/scripts/setup.sh"
+            PROTON_REF="$tag" PROTON_FORCE="$PROTON_FORCE" PROTON_YES="$PROTON_YES" "$FORK_ROOT/scripts/setup.sh"
             # Enforce the catalog's upstream commit now that up/.fork-ref exists.
             verify_catalog "$tag"
             stage "3/6" "install dependencies"
