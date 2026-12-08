@@ -50,16 +50,18 @@ index 25e5d61b..1f551795 100644
  
 diff --git a/applications/pass-extension/src/app/pages/settings/Views/Accounts.tsx b/applications/pass-extension/src/app/pages/settings/Views/Accounts.tsx
 new file mode 100644
-index 00000000..74c2135d
+index 00000000..a3ee1a58
 --- /dev/null
 +++ b/applications/pass-extension/src/app/pages/settings/Views/Accounts.tsx
-@@ -0,0 +1,75 @@
+@@ -0,0 +1,102 @@
 +import { type FC, useState } from 'react';
 +
 +import { c } from 'ttag';
 +
 +import { Button } from '@proton/atoms/Button/Button';
 +import { IcArrowOutFromRectangle } from '@proton/icons/icons/IcArrowOutFromRectangle';
++import { MULTI_SESSIONS_KEY } from '@proton/pass/lib/auth/multiSessions';
++import { getExtensionLocalStorage } from '@proton/pass/lib/extension/storage';
 +import { useAuthStore } from '@proton/pass/components/Core/AuthStoreProvider';
 +import { usePassCore } from '@proton/pass/components/Core/PassCoreProvider';
 +import { useAllSessions } from '@proton/pass/components/Core/SessionsProvider';
@@ -73,6 +75,28 @@ index 00000000..74c2135d
 +    const { addAccount, switchAccount, signOutAccount } = usePassCore();
 +    const navigateToAccount = useNavigateToAccountHome();
 +    const [confirmAll, setConfirmAll] = useState(false);
++    const [copied, setCopied] = useState<string>();
++
++    /** Copies the saved token set so revocation can be checked by hand: copy,
++     * sign the account out, then try the token against the API. */
++    const copyTokens = async (userID: string) => {
++        const storage = getExtensionLocalStorage();
++        let session: any = null;
++        const raw = await storage.getItem(MULTI_SESSIONS_KEY).catch(() => null);
++        const entries = raw ? (JSON.parse(raw as string)?.entries ?? []) : [];
++        const entry = entries.find((candidate: any) => candidate?.metadata?.UserID === userID);
++        if (entry) session = JSON.parse(entry.session);
++        if (!session) {
++            const ps = await storage.getItem('ps').catch(() => null);
++            const parsed = ps ? JSON.parse(ps as string) : null;
++            if (parsed?.UserID === userID) session = parsed;
++        }
++        if (!session?.AccessToken) return;
++        const text = `AccessToken=${session.AccessToken}\nRefreshToken=${session.RefreshToken ?? ''}\n`;
++        await navigator.clipboard.writeText(text);
++        setCopied(userID);
++        setTimeout(() => setCopied(undefined), 2000);
++    };
 +
 +    if (!canSwitchAccounts) return null;
 +
@@ -93,6 +117,9 @@ index 00000000..74c2135d
 +                            {active ? ` (${c('Label').t`current`})` : ''}
 +                        </span>
 +                        <div className="flex gap-2 shrink-0">
++                            <Button size="small" shape="ghost" onClick={() => void copyTokens(UserID)}>
++                                {copied === UserID ? c('Action').t`Copied` : c('Action').t`Copy token`}
++                            </Button>
 +                            <Button
 +                                color="weak"
 +                                shape="outline"

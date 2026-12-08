@@ -23,7 +23,7 @@ index 04b4e335..b0740646 100644
                  expect(ctx.setBooted).toHaveBeenCalledWith(false);
              });
 diff --git a/applications/pass-extension/src/app/worker/services/auth/auth.service.ts b/applications/pass-extension/src/app/worker/services/auth/auth.service.ts
-index ec440110..266a228b 100644
+index ec440110..540c17ee 100644
 --- a/applications/pass-extension/src/app/worker/services/auth/auth.service.ts
 +++ b/applications/pass-extension/src/app/worker/services/auth/auth.service.ts
 @@ -1,11 +1,15 @@
@@ -608,7 +608,7 @@ index ec440110..266a228b 100644
      const handleInit = withContext<MessageHandlerCallback<WorkerMessageType.AUTH_INIT>>(async (ctx, { options }) => {
          options.forceLock = await shouldForceLock();
          await ctx.service.auth.init(options);
-@@ -398,20 +819,83 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -398,20 +819,85 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
      });
  
      const handleAccountFork = withContext<MessageHandlerCallback<WorkerMessageType.ACCOUNT_FORK>>(
@@ -679,7 +679,9 @@ index ec440110..266a228b 100644
 +                        switching = false;
 +                        originalSetSession(authStore.getSession());
 +                    } else {
-+                        ctx.service.store.dispatch(stateDestroy());
++                        /** No `stateDestroy` here: parking already destroyed the
++                         * store, and dispatching it now would cancel an in-flight
++                         * boot and surface a spurious "Please retry" toast. */
 +                        ctx.setStatus(ctx.getState().booted ? AppStatus.READY : AppStatus.AUTHORIZED);
 +                        boot({ offline: false });
 +
@@ -696,7 +698,7 @@ index ec440110..266a228b 100644
                  if (result.reauth) {
                      /** On fork reauth remove the account tab to  avoid `/auth-ext`
                       * onboarding redirection. At this point, the extension may be
-@@ -423,6 +907,8 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -423,6 +909,8 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
                  if (clientSessionLocked(status)) await service.storage.session.setItems(authStore.getSession());
                  return getAccountForkResponsePayload(AccountForkResponse.SUCCESS);
              } catch (error: unknown) {
@@ -705,7 +707,7 @@ index ec440110..266a228b 100644
                  if (!(error instanceof Error)) throw error;
                  throw getAccountForkResponsePayload(AccountForkResponse.ERROR, error);
              }
-@@ -525,13 +1011,20 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -525,13 +1013,20 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
          WorkerMessageBroker.registerMessage(WorkerMessageType.ACCOUNT_PROBE, () => true);
          WorkerMessageBroker.registerMessage(WorkerMessageType.ACCOUNT_PROBE_2, handleAccountProbe);
          WorkerMessageBroker.registerMessage(WorkerMessageType.ACCOUNT_FORK, handleAccountFork);
