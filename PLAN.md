@@ -122,7 +122,7 @@ Goal: win over security-conscious Proton users by proving zero-trust
 verification and painless maintenance, not by adding features. Every ounce of
 manual friction and opaque trust should go.
 
-### A. Reproducible CI builds and cryptographic attestations
+### A. Reproducible CI builds and cryptographic attestations (TODO)
 
 - Make builds bit-for-bit reproducible: strip non-deterministic timestamps and
   metadata from the webpack output, so a local build matches the release
@@ -134,7 +134,7 @@ manual friction and opaque trust should go.
 - Note: `verify_source` hashes the patched files only; a full-tree hash would
   strengthen this.
 
-### B. Automated upstream release and drift bot
+### B. Automated upstream release and drift bot (DONE: scripts/check-upstream.sh + .github/workflows/upstream-drift.yml)
 
 - Scheduled GitHub Action polling `ProtonMail/WebClients` tags daily for new
   `proton-pass@*` releases.
@@ -147,7 +147,7 @@ manual friction and opaque trust should go.
 - Firefox signed `.xpi` + `updates.json` (see item 5 above).
 - Chrome CRX (see item 6: recommended skip).
 
-### D. "5-minute security audit" guide and visual architecture
+### D. "5-minute security audit" guide and visual architecture (DONE: docs/audit-guide.md)
 
 - `docs/audit-guide.md`: an inline diff-annotated walkthrough of the changed
   lines in patches 01-04, highlighting every `browser.storage` read/write and
