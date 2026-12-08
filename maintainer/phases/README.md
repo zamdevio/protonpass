@@ -6,7 +6,7 @@
 
 | Order | Phase doc | Covers | Slices | Status |
 |-------|-----------|--------|--------|--------|
-| 1 | [`revocationstability.md`](./revocationstability.md) | Revocation stability: every sign-out records and retries its server revoke; Recent sign-outs | RS-1 to RS-8 (8) | Active. Planned, not coded |
+| 1 | [`revocationstability.md`](./revocationstability.md) | Revocation stability: every sign-out records and retries its server revoke; Recent sign-outs | RS-1 to RS-9 (9) | Active. Planned, not coded |
 | 2 | [`fixrelease.md`](./fixrelease.md) | Fix and release of `fix/phase1-clear` (`fork-dev`): commits, pull request, merge, push, release r35 | FR-1 to FR-7 (7) | Committed, merged into `main` and pushed (`b1ac4e1`, signed); no pull request; release r35 open |
 | 3 | [`decisionfree.md`](./decisionfree.md) | Decision-free fixes: issue map items no open question blocks | DF-1 to DF-12 (12) | Open or partial |
 | 4 | [`peraccountsecurity.md`](./peraccountsecurity.md) | Per-account security settings (patch 08), draft | PAS-0 to PAS-7 (8) | Draft, not approved |

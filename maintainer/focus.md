@@ -35,9 +35,11 @@ them and says what may run in parallel.
 
 | Slot | Vertical | Status | Plan |
 |------|----------|--------|------|
-| 1 | Revocation stability | **Active, planned, not coded** — slices RS-1 to RS-8 | [`phases/revocationstability.md`](./phases/revocationstability.md) |
+| 1 | Revocation stability | **Active, planned, not coded** — slices RS-1 to RS-9 (reordered 2026-12-08) | [`phases/revocationstability.md`](./phases/revocationstability.md) |
 | 2 | Fix and release of `fix/phase1-clear` (`fork-dev`) | **Committed, merged and pushed** — five signed commits and the signed merge `b1ac4e1` on `main`; no pull request was opened; release `fork-1.45.0-r35` (FR-7) is still open | [`phases/fixrelease.md`](./phases/fixrelease.md) |
 | 3 | Decision-free fixes | **Queued** — items that need no open decision | [`phases/decisionfree.md`](./phases/decisionfree.md) |
+
+Revocation slice order (reordered 2026-12-08): RS-1 record and sign-out path, RS-2 worker retries, RS-3 7-day flip to failed, RS-4 manual revoke (worker side, 3 per rolling 24 hours), RS-5 settings UI built once, RS-6 explainer, RS-7 Recent sign-outs, RS-8 close the offline bug end to end, RS-9 package patch 07.
 
 **Next up after the slots:** per-account security (draft, [`phases/peraccountsecurity.md`](./phases/peraccountsecurity.md)), Firefox build ([`phases/firefox.md`](./phases/firefox.md)). **Last:** the one-time release checklist ([`phases/checklist.md`](./phases/checklist.md)): stale docs, refreshed docs, link and filename checks, the 🚧 banner, and hard checks of every patch against the pinned upstream. Every later upstream version uses the permanent checklist in [`systems/upstream.md`](./systems/upstream.md). **Blocked on the user:** Q1 to Q13 ([`phases/questions.md`](./phases/questions.md)).
 
