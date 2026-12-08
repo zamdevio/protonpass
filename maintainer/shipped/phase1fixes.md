@@ -25,7 +25,7 @@ Work started on branch `fix/phase1-clear` in `/workspace/review/protonpass` (fro
 | R-3 (partial) | build-info.json adds `forkTag`, `forkCommit`, `forkDirty`. | Snapshot from `patcher.sh run`. |
 | S-1 | Workflows: actions pinned by SHA (same commits as v4 / v4.6.2), `persist-credentials: false`, `node-version: 26.14.0`, top-level `permissions: contents: read` on verify.yml. zizmor is not added to CI. | Not runnable here (no actionlint or zizmor). |
 | S-2 (partial) | `patcher.sh run x --help` prints the help (the case order is fixed). The Safari `if: false` job is kept. | Checked by hand. |
-| D-2 / D-3 | README patch table adds 05 and 06 and `config/release.conf`. `docs/seams.md`, `maintainer/systems/scripts.md` and `scripts/README.md` are updated. `PLAN.md` and `docs/threats.md` are replaced by the approved drafts, and the rows above are marked Implemented. | grep for v1/later/placeholder. |
+| D-2 / D-3 | README patch table adds 05 and 06 and `config/release.conf`. `docs/seams.md` and the scripts reference (now `docs/scripts.md`) are updated. `PLAN.md` and `docs/threats.md` are replaced by the approved drafts, and the rows above are marked Implemented. | grep for v1/later/placeholder. |
 
 ## Skipped (waiting on decisions or out of scope)
 

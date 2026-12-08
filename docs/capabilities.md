@@ -1,0 +1,89 @@
+# Capabilities
+
+This page lists what this fork delivers once every phase in [`../maintainer/focus.md`](../maintainer/focus.md) and [`../maintainer/phases/`](../maintainer/phases/README.md) is finished. It is written for users and contributors and describes the target. The sections run from the most important feature down. Each section carries a status tag for where that item is today:
+
+- **Shipped:** in the released builds.
+- **In progress:** partly implemented.
+- **Planned:** designed, not yet coded or not yet approved.
+
+## 1. Multiple accounts
+
+**Status:** Shipped. Add, switch, per-account sign-out and sign out all are in the released builds. Firefox builds and passes tests; its manual test is pending.
+
+Proton built multi-session support into the extension's source but never wired it to the interface: the account-switch service exists and is never instantiated, and the session-list context exists with its value hardcoded to empty. This fork wires it up as a built-in account switcher inside one extension.
+
+What you see:
+
+- **Add an account once.** The account stays in a reusable list, and switching back to it needs no password.
+- **Switch in one click.** The popup offers `Add account` and a `Switch account` dropdown. While a switch runs, the popup and settings pages show a full-screen "Switching to …" overlay.
+- **Separate sessions.** Each account's encrypted session is stored separately, keyed by its `UserID`, and saved accounts survive a browser restart.
+- **Accounts tab.** `settings.html` has an `Accounts` tab with the saved list, `Add account`, `Sign out` and `Sign out all`. Rows lead with the email, and each sign-out asks for confirmation naming the account.
+- **Lock stays upstream's.** Each saved account keeps its own lock, and a resumed account comes back locked.
+
+Details: [`overview.md`](./overview.md), [`seams.md`](./seams.md), [`../maintainer/systems/switcher.md`](../maintainer/systems/switcher.md), [`../maintainer/phases/firefox.md`](../maintainer/phases/firefox.md)
+
+## 2. Security layers per account
+
+**Status:** Planned. The per-account security settings plan is a draft and is not approved.
+
+Each account keeps its own security settings, so changing a setting for one account never changes it for another.
+
+- **Lock and "Unlock with".** Each saved account keeps its own "Unlock with" choice (PIN, password or desktop biometrics) and its own auto-lock time. These values already live inside each account's stored session; the plan keeps them there and makes each account's lock state visible.
+- **Locked on switch.** An account that has a lock opens on its lock screen after every switch. An account with no lock opens directly.
+- **Clipboard auto-clear per account.** Today the clipboard auto-clear value is shared by all accounts and resets on every switch. The plan stores it per account, so each account keeps the delay you chose for it.
+- **Security tab.** The Security tab names the active account ("Security settings for <email>") and edits that account only. The other saved accounts are listed below, read-only, with their lock badge, auto-lock time and clipboard value, each with a `Switch to edit` button.
+
+Details: [`../maintainer/phases/peraccountsecurity.md`](../maintainer/phases/peraccountsecurity.md) (draft plan)
+
+## 3. Behaviour changes
+
+**Status:** Planned. Revocation stability is the active workstream: planned in full and not yet coded. Today, only signing out another (non-current) account queues a revoke, and that revoke is dropped after 7 days instead of turning into a failed row.
+
+Sign-out tells you what happened on Proton's servers, not only on this device.
+
+- **Pending revocation.** After a sign-out whose server revoke has not succeeded, the settings `Accounts` tab shows the account as "<email> — Pending revocation". It is hidden from the popup switcher, has no Switch button and cannot be resumed. The row turns into "Pending revocation" in place right after you confirm the sign-out, which is the feedback that the revoke is still in progress.
+- **Offline sign-out.** Signing out while offline removes the account from this device, and its revoke stays queued. A pending row keeps only what the revoke needs (the session's revoke data and the email label); the vault key material is wiped at sign-out as before.
+- **7-day give-up.** After 7 days the pending row turns into "<email> — Revocation failed" with a manual **Revoke** button, and automatic retries stop for that row.
+- **Manual retry limit.** The Revoke button allows 3 tries per rolling 24 hours. The button shows how many tries are left ("Revoke (2 left today)"); when they are used up, it is disabled and shows "Try again after <time>". The limit is enforced in the extension's background worker, so a refused press sends no request to Proton.
+- **"Why is this account still listed?" explainer.** An explanation next to pending and failed rows answers why an account you signed out is still in the `Accounts` list.
+- **Recent sign-outs.** The settings `Accounts` tab has a "Recent sign-outs" section listing revocations completed in the last 48 hours, with email, outcome and completion time. A "Track recent sign-outs" toggle (on by default) turns the list off and wipes it; a "Clear" button with an inline confirm empties it. Neither control touches pending or failed rows. If sign-outs that were queued finish while you are away, the popup shows a one-time notice, "N sign-outs finished on Proton while you were away", with a link to settings.
+
+> **TODO (owner):** the "Why is this account still listed?" explainer and the 48-hour Recent sign-outs window are not settled in the repository. The explainer is not described in any plan, and the history window is an open question (48 hours, 24 hours or 7 days). Please confirm both.
+
+Details: [`../maintainer/phases/revocationstability.md`](../maintainer/phases/revocationstability.md), [`../maintainer/phases/behaviour.md`](../maintainer/phases/behaviour.md), [`../maintainer/systems/revocationqueue.md`](../maintainer/systems/revocationqueue.md)
+
+## 4. Retry hook
+
+**Status:** Planned. Upstream has an unused `onLogoutFailure` hook, and the fork does not set it yet. The fix for the current-account offline sign-out that never retries is part of this work.
+
+Proton's sign-out code has a hook, `onLogoutFailure`, that runs when a revoke fails because the device is offline, but nothing uses it. The fork finishes this hook.
+
+- **Every sign-out is recorded first.** Every sign-out path (the current account, another account, sign out all, and a logout forced by a lock) records its revoke before the request goes out. If the extension's background worker is offline, or the Proton API is unreachable or returns an error, the record is already there.
+- **Retries in the background.** A `switch::revoke-retry` alarm retries queued revokes silently, with growing delays (exponential backoff, capped at 6 hours). Retries also run when the worker starts, when the connection comes back, and after a sign-out.
+- **Confirmed.** When a retry succeeds, or Proton answers that the session is already gone, the row is removed. A queued revoke that completes this way is listed in "Recent sign-outs".
+
+Details: [`../maintainer/phases/revocationstability.md`](../maintainer/phases/revocationstability.md), [`../maintainer/systems/revocationqueue.md`](../maintainer/systems/revocationqueue.md)
+
+## 5. Background: Proton's unfinished switch service
+
+The fork exists because the extension work on account switching stopped upstream:
+
+- Proton's switch service, `packages/pass/lib/auth/switch.ts`, was created on **2024-09-10**. Its last functional change was on **2024-10-12** (a `DisplayName` fallback). Commits in 2026-08 and 2026-10 are mechanical refactors only.
+- The session-list context, `packages/pass/components/Core/SessionsProvider.tsx`, has only chore commits in 2026.
+- The 2026 Proton Pass roadmap lists folders, SSH agent, biometric unlock, iFrame autofill, URL matching and offline mode, not account switching. Multi-account is available on web, Android and iOS.
+
+> **TODO (owner):** please confirm which 2024 event this section should describe. The repository only records the switch service's creation (2024-09-10) and its last functional change (2024-10-12). It does not record Proton moving the service out of a main Proton project.
+
+Details: [`overview.md`](./overview.md#why-patch-now-instead-of-waiting-for-upstream), [`dualinstance.md`](./dualinstance.md)
+
+## 6. Build integrity and tooling
+
+**Status:** In progress. The reproducible-build patch, the pinned CI actions and `scripts/revocation.sh` are on `main`. The CI double build that compares two builds, full build-info provenance, signed release tags and release artifacts are still open, and some wait on decisions.
+
+Anyone can rebuild the extension from the pinned upstream source and check that it matches.
+
+- **Reproducible builds.** `scripts/patcher.sh run proton-pass@1.45.0` clones the pinned upstream release tag (`dff435a`), checks its commit, applies the numbered patches, hash-checks the patched source, runs the tests and builds. The catalog, `patches/catalog/proton-pass@1.45.0.json`, pins the upstream commit and every patch hash, and a patch edit without a catalog update is rejected. The reproducible-build patch pins the baked build date to the upstream commit time instead of the time of the build.
+- **Pinned CI.** The GitHub Actions workflows pin every action to a commit SHA with a version comment, run with top-level `permissions: contents: read` and `persist-credentials: false`. The verify workflow rebuilds the validated build from a clean checkout for Chrome and Firefox.
+- **Revocation check.** `scripts/revocation.sh` asks Proton whether a saved access token is still valid. Exit codes: 0 valid, 1 rejected (revoked or expired), 2 usage error, 3 network error. It takes input as flags, from a file, from the `PP_*` environment variables, or pasted on stdin, and it never prints or saves tokens.
+
+Details: [`../maintainer/systems/build.md`](../maintainer/systems/build.md), [`../maintainer/systems/ci.md`](../maintainer/systems/ci.md), [`scripts.md`](./scripts.md), [`../maintainer/phases/buildrelease.md`](../maintainer/phases/buildrelease.md), [`../maintainer/phases/ci.md`](../maintainer/phases/ci.md)

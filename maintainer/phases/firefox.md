@@ -2,7 +2,7 @@
 
 > **Skim:** Firefox target build, the manual smoke test, and signed distribution.
 
-**Status:** builds and passes tests; manual test pending. **Related:** [`pending.md`](./pending.md) (items 1 and 5) · [`../systems/scripts.md`](../systems/scripts.md) · [`rollout.md`](./rollout.md)
+**Status:** builds and passes tests; manual test pending. **Related:** [`pending.md`](./pending.md) (items 1 and 5) · [`../../docs/scripts.md`](../../docs/scripts.md) · [`rollout.md`](./rollout.md)
 
 ## Slices
 

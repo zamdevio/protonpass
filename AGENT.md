@@ -43,12 +43,13 @@ Do not re-litigate closed items. Prefer a fresh chat over replaying a long threa
 | `patches/switcher/06-reproducible-build.patch` | Build date from `SOURCE_DATE_EPOCH` |
 | `patches/switcher/seams.list` | Semantic anchors grepped before every build |
 | `patches/catalog/proton-pass@1.45.0.json` | Pins the upstream SHA and every patch hash; a tag is supported only if its catalog exists |
-| `scripts/patcher.sh` | Canonical CLI: `list`, `verify`, `run` ([`maintainer/systems/scripts.md`](maintainer/systems/scripts.md)) |
+| `scripts/patcher.sh` | Canonical CLI: `list`, `verify`, `run` ([`docs/scripts.md`](docs/scripts.md)) |
 | `scripts/smoke.sh` | verify, vitest, production build, manifest assertions |
 | `scripts/env.sh` | Sourced shared environment (not a CLI) |
 | `scripts/setup.sh`, `install.sh`, `apply.sh`, `revert.sh` | Clone, install, apply patches, restore `up/` |
 | `scripts/seams.sh` | Greps the anchors in `seams.list` |
 | `scripts/upstream.sh` | Lists upstream tags newer than `PROTON_MAX_REF`; used by `upstream-drift` |
+| `scripts/drift.sh`, `scripts/drifttest.sh` | Upstream drift issue watcher and its offline tests |
 | `scripts/revocation.sh` | Manual revocation check against `GET /core/v4/users`; never prints tokens |
 | `scripts/lib/common.sh`, `scripts/lib/logging.sh` | `[patcher]` output helpers; run logs and summary parser |
 | `config/fork.conf` | `PROTON_MAX_REF`, the newest validated release |
@@ -57,7 +58,7 @@ Do not re-litigate closed items. Prefer a fresh chat over replaying a long threa
 | `up/` | **Generated.** Disposable shallow checkout of upstream; never edit, never commit |
 | `versions/<tag>/<target>/` | Built extension plus `build-info.json` (gitignored) |
 | `logs/` | Full run logs (gitignored) |
-| `docs/` | User and auditor docs ([`docs/README.md`](docs/README.md)) |
+| `docs/` | User and auditor docs ([`docs/README.md`](docs/README.md)); every script is in [`docs/scripts.md`](docs/scripts.md), every path in [`docs/tree.md`](docs/tree.md) |
 | `maintainer/` | Control plane (below) |
 | `.github/workflows/` | `verify.yml`, `upstream-drift.yml` ([`maintainer/systems/ci.md`](maintainer/systems/ci.md)) |
 | `README.md`, `NOTICE.md`, `SECURITY.md`, `LICENSE`, `assets/` | Public front door, attribution, reporting policy, GPL-3.0, logo |
@@ -100,8 +101,8 @@ Full text: [`maintainer/agents/rules.md`](maintainer/agents/rules.md).
 | Path | Role |
 |------|------|
 | [`maintainer/agents/`](maintainer/agents/README.md) | Architecture, git policy, rules, onboarding |
-| [`maintainer/phases/`](maintainer/phases/README.md) | Focus, workstreams, issue map, rollout, open questions |
-| [`maintainer/systems/`](maintainer/systems/README.md) | How subsystems wire: switcher, revocation queue, release, build, scripts, advisory, CI |
+| [`maintainer/phases/`](maintainer/phases/README.md) | Focus, workstreams, issue map, rollout, open questions; [`checklist.md`](maintainer/phases/checklist.md) is the one-time checklist for the first proper release |
+| [`maintainer/systems/`](maintainer/systems/README.md) | How subsystems wire: switcher, revocation queue, release, build, advisory, CI; [`upstream.md`](maintainer/systems/upstream.md) is the permanent checklist for every new upstream version and every new or changed patch |
 | [`maintainer/shipped/`](maintainer/shipped/README.md) | Landed records, including work that is local and uncommitted |
 | [`maintainer/smoke/`](maintainer/smoke/README.md) | Dated test run records |
 | [`maintainer/templates/`](maintainer/templates/README.md) | Starting points for new phase, system, shipped and smoke docs |
@@ -114,7 +115,7 @@ For `README.md`, `docs/`, `SECURITY.md` and `NOTICE.md`:
 
 - No `v1` or "later" labels and no slice or issue IDs (C-1, B-9, Q4 and so on) outside `maintainer/phases/`. Records relocated from the old plan keep their IDs under `maintainer/shipped/` and `maintainer/smoke/`.
 - Present tense.
-- The 🚧 banner is the only not-ready signal.
+- The 🚧 banner, and the in-development note beside the capabilities link in `README.md`, are the only not-ready signals.
 - No "placeholder" wording.
 
 ## Git

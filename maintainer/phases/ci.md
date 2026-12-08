@@ -13,6 +13,7 @@
 | **CI-3** | No CodeQL, zizmor, gitleaks, osv in CI; Dependabot security updates disabled; no branch protection or rulesets; secret scanning and push protection are enabled. | Blocked on Q11. |
 | **CI-4** | Upstream lockfile has 26 packages with advisories (cross-spawn CRITICAL on Windows batch spawn, dompurify HIGH not reachable, react-router ReDoS, tar, minimatch, xlsx, others in build tooling). None introduced by the fork. | Open. |
 | **CI-5** | A CI job builds twice on separate runners and compares checksums. | Open. |
+| **CI-6** | Upstream drift watcher: one issue per upstream version, throttled reminders, fail red on lookup errors. | Implemented 2026-12-08. |
 
 ### CI-1: S-1
 
@@ -53,3 +54,11 @@
 - **Files touched:** `.github/workflows/verify.yml`.
 - **Acceptance / verify:** Two builds produce identical checksums.
 - **Status:** Open.
+
+### CI-6: Upstream drift watcher redesign
+
+- **Goal:** The daily workflow posted the same comment every day while a release was unhandled, and `|| true` made a failed tag lookup look green.
+- **Scope:** One issue per upstream version (label plus hidden marker), assigned to and mentioning the owner; silent daily `Last checked` edit; reminder at most every 84 hours; supersede and auto-close on pin bump; hand-closed issues respected; lookup retried 10 s, 30 s, 60 s then fails red; run summary on every run; manual `dry_run`; trigger on pushes to `config/fork.conf`. Skipped on purpose: patch-break preview job, keepalive, SMTP.
+- **Files touched:** `.github/workflows/upstream-drift.yml`, `scripts/drift.sh`, `scripts/drifttest.sh`.
+- **Acceptance / verify:** `scripts/drifttest.sh` passes; `actionlint` and `shellcheck` clean; a manual `dry_run` run is green and writes nothing. Design: [`../systems/ci.md`](../systems/ci.md#upstream-drift-watcher).
+- **Status:** Implemented 2026-12-08.

@@ -9,6 +9,7 @@ Guides for humans and coding agents working in this repo.
 | [**Rules**](./rules.md) | Ground rules and working rules for agents |
 | [**Onboarding**](./onboarding.md) | First-day reading order, trace of one build, checklist before you change anything |
 | Root [`AGENT.md`](../../AGENT.md) | Entry point |
+| [`../systems/upstream.md`](../systems/upstream.md) | Mandatory checklist for a new upstream version or a new or changed patch (see [Rules](./rules.md)) |
 
 ## Control plane
 

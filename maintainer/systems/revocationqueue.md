@@ -17,7 +17,7 @@ Every sign-out records the server revoke before sending it, retries in the backg
 
 ## Verifying a revocation
 
-`scripts/revocation.sh` calls `GET /core/v4/users` with a saved access token and prints whether it is still valid or revoked. See [`scripts.md`](./scripts.md) for its input modes.
+`scripts/revocation.sh` calls `GET /core/v4/users` with a saved access token and prints whether it is still valid or revoked. See [`../../docs/scripts.md`](../../docs/scripts.md) for its input modes.
 
 ---
 

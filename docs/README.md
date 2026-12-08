@@ -13,5 +13,8 @@
 | [`decisions.md`](./decisions.md) | Design decisions and the reason for each |
 | [`troubleshooting.md`](./troubleshooting.md) | Known errors and fixes |
 | [`dualinstance.md`](./dualinstance.md) | Why this repository exists |
+| [`capabilities.md`](./capabilities.md) | What the fork delivers and the status of each capability |
+| [`tree.md`](./tree.md) | What every file and folder is for |
+| [`scripts.md`](./scripts.md) | Every script, how to run it, and the reference: patcher CLI, catalog, logs, release identity, environment overrides |
 
-Script reference: [`../maintainer/systems/scripts.md`](../maintainer/systems/scripts.md) and [`../scripts/README.md`](../scripts/README.md).
+Script reference: [`scripts.md`](./scripts.md), the single scripts document.

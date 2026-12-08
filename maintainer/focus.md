@@ -23,7 +23,7 @@ them and says what may run in parallel.
 - Landed → [`shipped/README.md`](./shipped/README.md). Design → [`systems/`](./systems/README.md).
 - **No commit, push, tag, merge or release unless the user explicitly asks for that exact action** ([`agents/git.md`](./agents/git.md)).
 - Every phase doc and slice in [`phases/`](./phases/README.md) is worked through with nothing missed or skipped. Update the status in the phase doc and in this file in the same change.
-- **Exception:** if any phase changes something security-relevant that the README already claims, fix that claim in the same commit; do not wait for the docs refresh ([`phases/docsrefresh.md`](./phases/docsrefresh.md)).
+- **Exception:** if any phase changes something security-relevant that the README already claims, fix that claim in the same commit; do not wait for the release checklist ([`phases/checklist.md`](./phases/checklist.md)).
 
 ### Post-merge workflow (official)
 
@@ -39,7 +39,7 @@ them and says what may run in parallel.
 | 2 | Fix and release of `fix/phase1-clear` (`fork-dev`) | **Committed, merged and pushed** — five signed commits and the signed merge `b1ac4e1` on `main`; no pull request was opened; release `fork-1.45.0-r35` (FR-7) is still open | [`phases/fixrelease.md`](./phases/fixrelease.md) |
 | 3 | Decision-free fixes | **Queued** — items that need no open decision | [`phases/decisionfree.md`](./phases/decisionfree.md) |
 
-**Next up after the slots:** per-account security (draft, [`phases/peraccountsecurity.md`](./phases/peraccountsecurity.md)), Firefox build ([`phases/firefox.md`](./phases/firefox.md)). **Last:** docs refresh ([`phases/docsrefresh.md`](./phases/docsrefresh.md)). **Blocked on the user:** Q1 to Q13 ([`phases/questions.md`](./phases/questions.md)).
+**Next up after the slots:** per-account security (draft, [`phases/peraccountsecurity.md`](./phases/peraccountsecurity.md)), Firefox build ([`phases/firefox.md`](./phases/firefox.md)). **Last:** the one-time release checklist ([`phases/checklist.md`](./phases/checklist.md)): stale docs, refreshed docs, link and filename checks, the 🚧 banner, and hard checks of every patch against the pinned upstream. Every later upstream version uses the permanent checklist in [`systems/upstream.md`](./systems/upstream.md). **Blocked on the user:** Q1 to Q13 ([`phases/questions.md`](./phases/questions.md)).
 
 ---
 

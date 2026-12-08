@@ -1,5 +1,7 @@
 > 🚧 Under active development. This fork can be ready in 3 to 7 days starting December 8, 2026. Behaviour may change between builds; see [maintainer/focus.md](maintainer/focus.md) for what's being worked on now.
 
+> What the fork delivers and the status of each capability: [docs/capabilities.md](docs/capabilities.md). The fork is under active development; capabilities marked **Planned** or **In progress** there are not ready yet.
+
 <div align="center">
   <img src="./assets/proton-pass.svg" width="72" height="72" alt="Proton Pass logo" />
 
@@ -21,7 +23,7 @@
   <p>
     <a href="#quick-start">Quick start</a> ·
     <a href="#layout">Layout</a> ·
-    <a href="./scripts/README.md">Scripts</a> ·
+    <a href="./docs/scripts.md">Scripts</a> ·
     <a href="./docs/overview.md">Docs</a>
   </p>
 </div>
@@ -89,15 +91,17 @@ Load `up/applications/pass-extension/dist` unpacked, or point your existing exte
 | `up/` | Disposable shallow checkout of `ProtonMail/WebClients` |
 | `versions/<tag>/<target>/` | Flat built extension + `build-info.json` for instant rollback |
 | `docs/` | Overview, seams, setup, security, threats, audit guide, decisions, troubleshooting, and the origin story (`dualinstance.md`); index in [`docs/README.md`](./docs/README.md) |
-| `maintainer/` | Contributor and agent control plane: agents, phases, systems, shipped records, smoke runs, templates; script reference in `maintainer/systems/scripts.md` |
+| `maintainer/` | Contributor and agent control plane: agents, phases, systems, shipped records, smoke runs, templates; script reference in `docs/scripts.md` |
 | `AGENT.md` | Repository map and first reads for a new agent chat |
 | `assets/` | Proton Pass icon/wordmark used by this README |
+
+A tour of every file and folder is in [`docs/tree.md`](./docs/tree.md); each script is explained in [`docs/scripts.md`](./docs/scripts.md).
 
 ## Releases
 
 Release tags use the `fork-1.45.0-rN` pattern; the latest is on the [releases page](https://github.com/zamdevio/protonpass/releases). Earlier releases are kept as history rather than rewritten.
 
-Every release is built by `scripts/patcher.sh` from the pinned upstream commit. [maintainer/systems/scripts.md](./maintainer/systems/scripts.md) describes the catalog, source hashes and CI verification.
+Every release is built by `scripts/patcher.sh` from the pinned upstream commit. [docs/scripts.md](./docs/scripts.md) describes the catalog, source hashes and CI verification.
 
 ## Compatibility gate
 
@@ -145,7 +149,7 @@ Why this repository exists, and what it replaces, is in [`docs/dualinstance.md`]
 | `SKIP_TESTS`, `SKIP_BUILD` | `0` |
 | `FORK_ROOT`, `FORK_CONF`, `PATCH_DIR`, `VERSIONS_DIR` | paths under repo root |
 
-See [`scripts/README.md`](./scripts/README.md) for the full script reference.
+See [`docs/scripts.md`](./docs/scripts.md) for the full script reference.
 
 ## Why this is safe to patch now
 

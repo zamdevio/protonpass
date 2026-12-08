@@ -16,9 +16,11 @@
 | 8 | [`behaviour.md`](./behaviour.md) | Behaviour changes BH-1 to BH-12 (rollout Phase 4) | BH-S1 to BH-S12 (12) | Mixed |
 | 9 | [`identity.md`](./identity.md) | Identity and distribution (rollout Phase 5) | ID-1 to ID-3 (3) | Blocked on Q1, Q10 |
 | 10 | [`longtail.md`](./longtail.md) | Long tail (rollout Phase 6) | LT-1 to LT-4 (4) | Open |
-| 11 | [`ci.md`](./ci.md) | CI hardening | CI-1 to CI-5 (5) | Partial |
+| 11 | [`ci.md`](./ci.md) | CI hardening | CI-1 to CI-6 (6) | Partial |
 | — | [`decisionblocked.md`](./decisionblocked.md) | Decision-blocked fixes: items waiting on Q1 to Q13 | DC-1 to DC-11 (11) | Blocked on the user |
-| 12 (last) | [`docsrefresh.md`](./docsrefresh.md) | Docs refresh: README and `docs/` checked against shipped behaviour, stale-name and link checks, remove the 🚧 banner | DR-1 to DR-5 (5) | Not started |
+| 12 (last) | [`checklist.md`](./checklist.md) | One-time pre-release checklist for the first proper release: clear stale docs, refresh README and `docs/`, link and filename checks, docs match behaviour, remove the 🚧 banner, hard checks of every patch against the pinned upstream | CL-1 to CL-7 (7) | Not started |
+
+The permanent per-version checklist (every new upstream version, one entry per patch) is not a phase: it lives in [`../systems/upstream.md`](../systems/upstream.md). [`checklist.md`](./checklist.md) runs it once, in full, for the first release.
 
 The order follows the workstream order in [`../focus.md`](../focus.md): revocation stability first, then everything else. The rollout numbering (Phase 0 to Phase 6) is in [`rollout.md`](./rollout.md).
 

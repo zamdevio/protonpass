@@ -2,7 +2,7 @@
 
 > **Skim:** How the release tag is baked into a build and how builds are made reproducible.
 
-**Source:** relocated verbatim from the former root `PLAN.md` ("Single source of truth" and "Reproducibility") on 2026-12-08; nothing was reworded. The command reference is in [`scripts.md`](./scripts.md).
+**Source:** relocated verbatim from the former root `PLAN.md` ("Single source of truth" and "Reproducibility") on 2026-12-08; nothing was reworded. The command reference is in [`../../docs/scripts.md`](../../docs/scripts.md).
 
 ### Single source of truth
 
@@ -26,7 +26,7 @@ the checksummed set. Node 26.14.0 and the pnpm version are pinned in CI and
 ---
 
 **Related:**
-- [`scripts.md`](./scripts.md) — patcher CLI, catalog, logs, environment overrides
+- [`../../docs/scripts.md`](../../docs/scripts.md) — patcher CLI, catalog, logs, environment overrides
 - [`releases.md`](./releases.md)
 - [`../../config/release.conf`](../../config/release.conf)
 - [`../../patches/switcher/06-reproducible-build.patch`](../../patches/switcher/06-reproducible-build.patch)

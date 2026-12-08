@@ -22,6 +22,8 @@
 | [`phases/questions.md`](./phases/questions.md) | Decisions waiting on the user |
 | [`systems/releases.md`](./systems/releases.md) | Release and tag proposal |
 | [`shipped/phase1fixes.md`](./shipped/phase1fixes.md) | Phase 1 fixes, committed, merged and pushed |
+| [`phases/checklist.md`](./phases/checklist.md) | One-time checklist for the first proper release |
+| [`systems/upstream.md`](./systems/upstream.md) | Version bump end to end; permanent per-patch and whole-set checklist for every new upstream version |
 
 ## Where the former `PLAN.md` went
 
@@ -46,4 +48,4 @@ The root `PLAN.md` was split on 2026-12-08. Every line was relocated; nothing wa
 | Phased rollout | [`phases/rollout.md`](./phases/rollout.md) |
 | Open questions | [`phases/questions.md`](./phases/questions.md) |
 
-`docs/scripts.md` moved to [`systems/scripts.md`](./systems/scripts.md).
+The scripts reference is [`docs/scripts.md`](../docs/scripts.md).

@@ -8,7 +8,7 @@
 | [`revocationqueue.md`](./revocationqueue.md) | How sign-outs are revoked and retried; link to the redesign |
 | [`releases.md`](./releases.md) | Tag scheme, signing, artifacts, provenance, changelog (proposal) |
 | [`build.md`](./build.md) | `release.conf`, reproducible builds, `build-info.json` |
-| [`scripts.md`](./scripts.md) | Patcher CLI, other scripts, catalog, logs, environment overrides |
+| [`upstream.md`](./upstream.md) | Version bump end to end and the permanent per-patch security and behaviour checklist for every new upstream version |
 | [`advisory.md`](./advisory.md) | Advisory flow behind the `fork-status.json` banner |
 | [`ci.md`](./ci.md) | Current workflows and the hardening plan |
 
