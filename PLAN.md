@@ -173,10 +173,10 @@ manual friction and opaque trust should go.
 - Accounts tab now has a "Copy token" button per account (copies
   `UID`, `UserID`, `AccessToken` / `RefreshToken` from the registry, or `ps`
   for the active one).
-- Helper script (not in the repo): `/tmp/opencode/check-token.sh` - paste the
-  block and it calls `GET /core/v4/users` with the access token, printing
-  HTTP 200 (still valid) or 401 (revoked). `--refresh` also tests the refresh
-  token (rotates it on success).
+- Helper script: `scripts/check-token.sh` - paste the block and it calls
+  `GET /core/v4/users` with the access token, printing HTTP 200 (still valid)
+  or 401 (revoked). `--refresh` also tests the refresh token (rotates it on
+  success).
 - User steps: copy the token, sign out that account (and "sign out all" for the
   other case), then try the token against the API. If it is rejected, the
   revocation area can be marked verified in `docs/threats.md`.
