@@ -25,8 +25,8 @@ jobs:
       - name: Look for a newer upstream Pass tag
         id: upstream
         run: |
-          chmod +x scripts/check-upstream.sh
-          newest="$(scripts/check-upstream.sh --newest || true)"
+          chmod +x scripts/upstream.sh
+          newest="$(scripts/upstream.sh --newest || true)"
           if [ -n "$newest" ]; then echo "newest=$newest" >> "$GITHUB_OUTPUT"; fi
 
       - name: Open or update the tracking issue

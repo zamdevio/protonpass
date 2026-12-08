@@ -34,7 +34,7 @@ REF="$(head -1 "$UP_DIR/.fork-ref" 2>/dev/null || echo '')"
 EXPECTED_VERSION="${REF#proton-pass@}"
 [[ "$REF" == HEAD || "$EXPECTED_VERSION" =~ ^[0-9] ]] || EXPECTED_VERSION=1.45.0
 
-"$FORK_ROOT/scripts/verify-seams.sh"
+"$FORK_ROOT/scripts/seams.sh"
 
 if [[ "${SKIP_TESTS:-0}" != 1 ]]; then
     note "vitest: @proton/pass auth subset"

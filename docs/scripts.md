@@ -19,11 +19,10 @@ Only tags with a catalog entry are patchable. The catalog upstream SHA is enforc
 | `setup.sh [ref] [--list] [--force]` | Shallow clone at a tag, commit or HEAD. |
 | `install.sh` | Apply the registry patch, install with all required pnpm flags, restore `.npmrc`. |
 | `apply.sh [--check]` | `git apply --3way` numbered patches; `00-*` are install-time only. |
-| `verify-seams.sh` | Grep semantic anchors from `seams.list`. |
+| `seams.sh` | Grep semantic anchors from `seams.list`. |
 | `smoke.sh [--skip-tests] [--skip-build]` | verify → vitest → build → manifest assertions. |
-| `update.sh [ref]` | Alias for `patcher.sh run`. |
-| `check-token.sh [--refresh] [file]` | Manual revocation check: reads a block from Accounts → "Copy token" and calls `GET /core/v4/users` with the access token. `--refresh` also tests the refresh token (rotates it on success). Never prints or saves tokens. |
-| `check-upstream.sh [--newest]` | Lists upstream `proton-pass@` tags newer than `PROTON_MAX_REF` (read-only, always exits 0). Used by the `upstream-drift` workflow. |
+| `revocation.sh [--refresh] [file]` | Manual revocation check: reads a block from Accounts → "Copy token" and calls `GET /core/v4/users` with the access token. `--refresh` also tests the refresh token (rotates it on success). Never prints or saves tokens. |
+| `upstream.sh [--newest]` | Lists upstream `proton-pass@` tags newer than `PROTON_MAX_REF` (read-only, always exits 0). Used by the `upstream-drift` workflow. |
 | `revert.sh [--dry-run]` | Restore tracked files in `up/`; patches untouched. |
 | `env.sh` | Sourced shared environment; not a CLI. |
 
@@ -47,7 +46,7 @@ The catalog pins the upstream commit and every patch hash. A patch edit without 
 
 ## Output and logs
 
-`versions/<tag>/` contains the built extension flat, with `checksums.sha256` (`manifest.json`, `background.js`, `popup.js`, `assets/`, …) plus `build-info.json` with the tag, upstream SHA, applied patches and build time. No nested `dist/` directory.
+`versions/<tag>/<target>/` contains the built extension flat, with `checksums.sha256` (`manifest.json`, `background.js`, `popup.js`, `assets/`, …) plus `build-info.json` with the tag, target, upstream SHA, applied patches and build time. No nested `dist/` directory.
 
 Every `run` writes the complete output to `logs/run-<timestamp>.log`. Normal mode mirrors it live; `-s/--silent` shows six stage lines, a summary (test counts, build time, manifest) and, on failure, the relevant error lines. `LOG_DIR` / `LOG_FILE` override the destination.
 
@@ -57,7 +56,7 @@ pnpm's upstream `preinstall` check is disabled via `--config.verify-deps-before-
 
 ## Shared helpers and output
 
-`scripts/lib/common.sh` owns the `[patcher]` prefix, colours and the `log` / `step` / `ok` / `warn` / `fail` helpers. `scripts/logging.sh` owns run logs and the summary parser. Set `FORK_DIM=1` to dim pnpm/webpack output on a terminal, `FORK_PREFIX` to rename the prefix and `NO_COLOR=1` to turn colours off.
+`scripts/lib/common.sh` owns the `[patcher]` prefix, colours and the `log` / `step` / `ok` / `warn` / `fail` helpers. `scripts/lib/logging.sh` owns run logs and the summary parser. Set `FORK_DIM=1` to dim pnpm/webpack output on a terminal, `FORK_PREFIX` to rename the prefix and `NO_COLOR=1` to turn colours off.
 
 ## Environment overrides
 

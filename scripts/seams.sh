@@ -7,7 +7,7 @@ for arg in "$@"; do
     case "$arg" in
         -h|--help)
             cat <<'EOF'
-Usage: scripts/verify-seams.sh
+Usage: scripts/seams.sh
 
 Check every semantic anchor in patches/switcher/seams.list against up/.
 Anchors are grep -E patterns plus a relative file path; line numbers are

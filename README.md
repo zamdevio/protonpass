@@ -69,7 +69,7 @@ One command does the whole thing and snapshots the result:
 
 ```bash
 scripts/patcher.sh run proton-pass@1.45.0
-# -> versions/proton-pass@1.45.0/ (flat build + build-info.json)
+# -> versions/proton-pass@1.45.0/<target>/ (flat build + build-info.json)
 # add --silent for stages + summary only; full output goes to logs/
 ```
 
@@ -84,7 +84,7 @@ Load `up/applications/pass-extension/dist` unpacked, or point your existing exte
 | `patches/catalog/` | Per-tag JSON pinning upstream SHA and every patch hash |
 | `config/fork.conf` | `PROTON_MAX_REF`, the newest validated release |
 | `up/` | Disposable shallow checkout of `ProtonMail/WebClients` |
-| `versions/<tag>/` | Flat built extension + `build-info.json` for instant rollback |
+| `versions/<tag>/<target>/` | Flat built extension + `build-info.json` for instant rollback |
 | `docs/` | Overview, seams, setup, scripts, security, threats, audit guide, decisions, troubleshooting, and the origin story (`dual-instance.md`) |
 | `assets/` | Proton Pass icon/wordmark used by this README |
 

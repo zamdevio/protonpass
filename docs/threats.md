@@ -26,7 +26,7 @@ Out of scope:
 | Saved sessions | `switch:sessions` in `storage.local`, one entry per `UserID` | Same upstream envelope, copied unchanged from `ps` |
 | Lock configuration | stored with each account's session | Upstream lock adapters; every resume of a saved account (switch, sign-out fallback, failed add rollback) locks it like a browser start, and a newly added account keeps its own lock |
 | Account list | worker registry, mirrored to UI by message | Metadata only: `DisplayName`, `PrimaryEmail`, `UserID`, `UID`, `lastUsedAt` |
-| Build artifacts | `versions/<tag>/` and CI artifacts | `checksums.sha256`, `build-info.json`, catalog hashes |
+| Build artifacts | `versions/<tag>/<target>/` and CI artifacts | `checksums.sha256`, `build-info.json`, catalog hashes |
 
 ## Trust boundaries
 
@@ -99,7 +99,7 @@ Out of scope:
 | --- | --- |
 | Registry serialization and clear race | `pnpm --filter @proton/pass exec vitest run lib/auth/multiSessions` |
 | Account operations and lifecycle | `pnpm --filter proton-pass-extension exec vitest run src/app/worker/services/auth` |
-| Security-relevant code anchors | `scripts/verify-seams.sh` |
+| Security-relevant code anchors | `scripts/seams.sh` |
 | Catalog hashes and pinned upstream commit | `scripts/patcher.sh verify` |
 | Reproducible build | `scripts/patcher.sh run proton-pass@1.45.0` plus CI |
 
@@ -107,7 +107,7 @@ Out of scope:
 
 - Unit tests: `packages/pass/lib/auth/multiSessions.spec.ts` (8 tests) cover storage, deduplication, persistence, refresh patching, account removal and the clear-vs-hydrate race.
 - Worker tests: `auth.service.spec.ts` and `auth.service.integration.spec.ts` (126 tests).
-- Seam verification: `scripts/verify-seams.sh` checks 40 semantic anchors before building.
+- Seam verification: `scripts/seams.sh` checks the semantic anchors in `patches/switcher/seams.list` before building.
 - Build: `scripts/smoke.sh` runs tests, builds and asserts the manifest.
 - Adversarial review: three independent audits were run against authentication, lifecycle/concurrency and supply-chain isolation. Findings were fixed and re-audited until the last audit returned `NOT DISPROVED`.
 

@@ -50,7 +50,7 @@ implications.
 export PATH="/path/to/node26/bin:$PATH"
 scripts/patcher.sh verify proton-pass@1.45.0       # patch hashes vs catalog
 (source scripts/env.sh && verify_source proton-pass@1.45.0)  # tree vs source hashes
-scripts/verify-seams.sh                            # 41 anchors still present
+scripts/seams.sh                                   # 41 anchors still present
 pnpm --filter @proton/pass exec vitest run lib/auth/multiSessions
 pnpm --filter proton-pass-extension exec vitest run src/app/worker/services/auth src/lib/forkReleases.spec.ts
 ```

@@ -6,7 +6,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/env.sh"
 
 usage() {
     cat <<'EOF'
-Usage: scripts/check-upstream.sh [--newest]
+Usage: scripts/upstream.sh [--newest]
 
 Lists upstream `proton-pass@<version>` tags newer than PROTON_MAX_REF.
 Exit code is always 0 (an empty list means the fork is up to date).

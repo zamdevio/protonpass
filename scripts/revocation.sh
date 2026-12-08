@@ -7,9 +7,9 @@
 #   RefreshToken=...
 #
 # Usage:
-#   ./check-token.sh            # paste the block, then Ctrl-D
-#   ./check-token.sh token.txt  # read the block from a file
-#   ./check-token.sh --refresh  # also test the refresh token (rotates it)
+#   ./revocation.sh            # paste the block, then Ctrl-D
+#   ./revocation.sh token.txt  # read the block from a file
+#   ./revocation.sh --refresh  # also test the refresh token (rotates it)
 #
 # The access-token check is read-only. Response bodies are never written to
 # disk and token values are never echoed.

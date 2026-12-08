@@ -134,7 +134,7 @@ manual friction and opaque trust should go.
 - Note: `verify_source` hashes the patched files only; a full-tree hash would
   strengthen this.
 
-### B. Automated upstream release and drift bot (DONE: scripts/check-upstream.sh + .github/workflows/upstream-drift.yml)
+### B. Automated upstream release and drift bot (DONE: scripts/upstream.sh + .github/workflows/upstream-drift.yml)
 
 - Scheduled GitHub Action polling `ProtonMail/WebClients` tags daily for new
   `proton-pass@*` releases.
@@ -173,7 +173,7 @@ manual friction and opaque trust should go.
 - Accounts tab now has a "Copy token" button per account (copies
   `UID`, `UserID`, `AccessToken` / `RefreshToken` from the registry, or `ps`
   for the active one).
-- Helper script: `scripts/check-token.sh` - paste the block and it calls
+- Helper script: `scripts/revocation.sh` - paste the block and it calls
   `GET /core/v4/users` with the access token, printing HTTP 200 (still valid)
   or 401 (revoked). `--refresh` also tests the refresh token (rotates it on
   success).

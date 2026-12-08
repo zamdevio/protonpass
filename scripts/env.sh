@@ -9,7 +9,7 @@ FORK_ROOT="${FORK_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 # shellcheck disable=SC1091
 source "$FORK_ROOT/scripts/lib/common.sh"
 # shellcheck disable=SC1091
-source "$FORK_ROOT/scripts/logging.sh"
+source "$FORK_ROOT/scripts/lib/logging.sh"
 
 UP_DIR="${UP_DIR:-$FORK_ROOT/up}"
 PATCH_DIR="${PATCH_DIR:-$FORK_ROOT/patches/switcher}"

@@ -7,10 +7,10 @@ Patches and scripts live **outside** `up/` so a re-clone never loses them.
 ```bash
 scripts/patcher.sh list
 scripts/patcher.sh verify proton-pass@1.45.0
-scripts/patcher.sh run proton-pass@1.45.0 [--force] [-s|--silent]
+scripts/patcher.sh run proton-pass@1.45.0 [--force] [-s|--silent] [-t chrome|firefox|safari]
 ```
 
-A tag is supported only when `patches/catalog/<tag>.json` exists. The catalog pins the upstream SHA and patch hashes; `run` re-checks the SHA after clone and hash-checks the patched source tree before building. `run` performs clone → install → patch → verify → test → build → flat snapshot in `versions/<tag>/`.
+A tag is supported only when `patches/catalog/<tag>.json` exists. The catalog pins the upstream SHA and patch hashes; `run` re-checks the SHA after clone and hash-checks the patched source tree before building. `run` performs clone → install → patch → verify → test → build → snapshot in `versions/<tag>/<target>/`.
 
 Full reference: [`docs/scripts.md`](../docs/scripts.md).
 
@@ -22,9 +22,8 @@ Full reference: [`docs/scripts.md`](../docs/scripts.md).
 | `setup.sh [ref] [--list] [--force]` | Shallow clone at a tag, commit or HEAD. |
 | `install.sh` | Apply the registry patch, install with all required pnpm flags, restore `.npmrc`. |
 | `apply.sh [--check]` | `git apply --3way` every numbered patch; `00-*` are install-time only. |
-| `verify-seams.sh` | Grep semantic anchors from `patches/switcher/seams.list`. |
+| `seams.sh` | Grep semantic anchors from `patches/switcher/seams.list`. |
 | `smoke.sh [--skip-tests] [--skip-build]` | verify → vitest → build → manifest assertions. |
-| `update.sh [ref]` | Backward-compatible alias for `patcher.sh run`. |
 | `revert.sh [--dry-run]` | Restore tracked files in `up/`; patches untouched. |
 | `env.sh` | Sourced shared environment, not a CLI. |
 

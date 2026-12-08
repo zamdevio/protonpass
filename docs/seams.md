@@ -1,6 +1,6 @@
 # Seams
 
-Every change is a small patch in `patches/switcher/`. `scripts/verify-seams.sh` greps the semantic anchors in `patches/switcher/seams.list` before any build, so a renamed anchor fails loudly.
+Every change is a small patch in `patches/switcher/`. `scripts/seams.sh` greps the semantic anchors in `patches/switcher/seams.list` before any build, so a renamed anchor fails loudly.
 
 ## Patches
 

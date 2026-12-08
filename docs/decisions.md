@@ -7,7 +7,7 @@
 | Patches and scripts outside `up/` | A re-clone must never destroy our work. |
 | Small unified diffs, not full patched files | Reviewable, minimal footprint, and `git apply --3way` survives upstream refactors. Full-file replacement would break on a single reformat. |
 | Per-tag JSON catalog with patch sha256s and upstream SHA | "Supported" becomes cryptographic, not a guess from version numbers. Unknown tags fail immediately. |
-| Flat `versions/<tag>/` with `build-info.json` | One directory per tag is directly loadable; no nested `dist/`. |
+| Flat `versions/<tag>/<target>/` with `build-info.json` | One directory per tag and target is directly loadable; no nested `dist/`. |
 | `--ignore-scripts` | Upstream `utilities/` is absent from the tree, so `preinstall` cannot run. |
 | `--frozen-lockfile` | Plain `pnpm i` rewrites the lockfile to the sparse cone. |
 | `PNPM_CONFIG_ALLOW_UNUSED_PATCHES=true` | The sparse checkout leaves 8 upstream patches unused, which pnpm 12 treats as a hard error. |

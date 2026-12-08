@@ -16,7 +16,7 @@ scripts/patcher.sh run proton-pass@1.45.0
 scripts/patcher.sh run proton-pass@1.45.0 --silent   # stages + summary only; full log in logs/
 ```
 
-`run` performs: catalog verification → shallow clone → install → patch → seam verification → vitest → production build → flat snapshot in `versions/<tag>/`.
+`run` performs: catalog verification → shallow clone → install → patch → seam verification → vitest → production build → snapshot in `versions/<tag>/<target>/`.
 
 ## Step by step
 
@@ -26,12 +26,12 @@ scripts/setup.sh                             # newest supported tag
 scripts/setup.sh proton-pass@1.45.0          # explicit tag
 scripts/install.sh                           # dependencies
 scripts/apply.sh [--check]                   # apply numbered patches (or dry run)
-scripts/verify-seams.sh                      # anchor check
+scripts/seams.sh                             # anchor check
 scripts/smoke.sh [--skip-tests] [--skip-build]
 scripts/revert.sh [--dry-run]                # restore tracked files in up/
 ```
 
-Every script accepts `-h/--help`. `scripts/update.sh` is a backward-compatible alias for `patcher.sh run`.
+Every script accepts `-h/--help`. `scripts/patcher.sh run` is the single build entry point.
 
 ## Releases
 
@@ -39,7 +39,7 @@ Use a release tag from the [releases page](https://github.com/zamdevio/protonpas
 
 ## Loading the extension
 
-Load `up/applications/pass-extension/dist` unpacked, or point your existing extension folder at it. Keep the Web Store copy uninstalled to avoid ID conflicts. The immutable built copy for a tag is `versions/<tag>/` (flat, with `build-info.json`).
+Load `up/applications/pass-extension/dist` unpacked, or point your existing extension folder at it. Keep the Web Store copy uninstalled to avoid ID conflicts. The immutable built copy for a tag and target is `versions/<tag>/<target>/` (flat, with `build-info.json`).
 
 ## What `up/` is
 
