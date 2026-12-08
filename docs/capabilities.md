@@ -72,8 +72,6 @@ The fork exists because the extension work on account switching stopped upstream
 - The session-list context, `packages/pass/components/Core/SessionsProvider.tsx`, has only chore commits in 2026.
 - The 2026 Proton Pass roadmap lists folders, SSH agent, biometric unlock, iFrame autofill, URL matching and offline mode, not account switching. Multi-account is available on web, Android and iOS.
 
-> **TODO (owner):** please confirm which 2024 event this section should describe. The repository only records the switch service's creation (2024-09-10) and its last functional change (2024-10-12). It does not record Proton moving the service out of a main Proton project.
-
 Details: [`overview.md`](./overview.md#why-patch-now-instead-of-waiting-for-upstream), [`dualinstance.md`](./dualinstance.md)
 
 ## 6. Build integrity and tooling

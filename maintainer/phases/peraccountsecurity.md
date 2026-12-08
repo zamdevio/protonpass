@@ -10,7 +10,7 @@ File references are relative to `up/` and were read on this branch. "Verified" m
 
 ## Slices
 
-Added 2026-12-08. The slices are PAS-0 to PAS-7 from the checklist in [`revocationstability.md`](./revocationstability.md) ("Per-account security settings plan (patch 07)"). Detail is in the numbered sections of this document.
+Added 2026-12-08. The slices are PAS-0 to PAS-7 from the checklist in [`revocationstability.md`](./revocationstability.md) ("Per-account security settings plan (patch 08)"). Detail is in the numbered sections of this document.
 
 | Slice | Goal | Detail | Status |
 |-------|------|--------|--------|
@@ -20,7 +20,7 @@ Added 2026-12-08. The slices are PAS-0 to PAS-7 from the checklist in [`revocati
 | **PAS-3** | UI: Security tab header for the active account, other accounts read-only with "Switch to edit" | [3. Security tab UI](#3-security-tab-ui) | Not started; PAS-Q1 open |
 | **PAS-4** | Migration of the shared clipboard value to every saved account | [5. Migration](#5-migration) | Not started; PAS-Q3, PAS-Q4 open |
 | **PAS-5** | Sign-out and cleanup rules, orphan cleanup | [6. Sign-out and cleanup](#6-sign-out-and-cleanup) | Not started |
-| **PAS-6** | Patch 07, seams, catalog, docs, threat model | [7. Patch placement](#7-patch-placement) | Not started |
+| **PAS-6** | Patch 08, seams, catalog, docs, threat model | [7. Patch placement](#7-patch-placement) | Not started |
 | **PAS-7** | Live two-account test and retest of the "lock sometimes works" scenario | [8.5 Manual live test](#85-manual-live-test-two-accounts-chrome-or-edge-build-fork-dev) | Not started |
 
 ## 0. Summary of the design
@@ -31,7 +31,7 @@ Added 2026-12-08. The slices are PAS-0 to PAS-7 from the checklist in [`revocati
 - **Lock changes stay upstream's job.** Creating, deleting, unlocking and changing the timeout of a lock all call Proton's API with the active session and need that account's PIN or password. The Security tab therefore edits the active account only. Other accounts are shown read-only with a "Switch to edit" button.
 - **Switching keeps the existing rule:** every resume passes `forceLock: true`, so an account that has a lock always opens on its lock screen. An account with no lock opens directly, which is why the tab shows each account's lock state.
 - **Migration:** the shared clipboard value is copied once to every saved account. The global key stays for non-security preferences and is no longer wiped on a switch or when another account is signed out.
-- **Patch placement:** a new `07-account-security.patch`. Patches 01-06 keep their hashes.
+- **Patch placement:** a new `08-account-security.patch`. Patches 01-06 keep their hashes.
 
 ## 1. Current state (verified in code)
 
@@ -252,7 +252,7 @@ On hydrate, entries whose `UserID` is not in the registry (and is not the accoun
 
 ## 7. Patch placement
 
-New `patches/switcher/07-account-security.patch`. Patches 00-06 and their catalog hashes stay unchanged, the diff of this feature is reviewable alone, and dropping 07 removes the feature. 07 applies on top of 06 and may edit files that 01-04 create.
+New `patches/switcher/08-account-security.patch`. Patches 00-07 and their catalog hashes stay unchanged, the diff of this feature is reviewable alone, and dropping 08 removes the feature. 08 applies on top of 07 and may edit files that 01-04 and 07 create.
 
 | File | Kind | Change |
 | --- | --- | --- |
@@ -278,7 +278,7 @@ Rebase cost: three upstream files get new hunks (`settings.ts`, `Security.tsx`, 
 - `applications/pass-extension/src/app/pages/settings/Views/Security.tsx` -> `AccountSecurityHeader`
 - `applications/pass-extension/src/app/pages/settings/Views/AccountSecurity.tsx` -> `OtherAccountsSecurity`
 
-Catalog and docs: `patches/catalog/proton-pass@1.45.0.json` gets the 07 entry (file, sha256) and the new files in `files`; `docs/seams.md` patch table and registry section; README patch table; `docs/threats.md` rows for lock state per account, settings integrity and the new residual limit; `PLAN.md` status for B-2, B-8, Q7, Q13 (switching reboot unchanged, so Q13 stays "keep the full reboot"). `config/release.conf` stays `fork-dev` until the release commit.
+Catalog and docs: `patches/catalog/proton-pass@1.45.0.json` gets the 08 entry (file, sha256) and the new files in `files`; `docs/seams.md` patch table and registry section; README patch table; `docs/threats.md` rows for lock state per account, settings integrity and the new residual limit; `PLAN.md` status for B-2, B-8, Q7, Q13 (switching reboot unchanged, so Q13 stays "keep the full reboot"). `config/release.conf` stays `fork-dev` until the release commit.
 
 ## 8. Tests
 
@@ -370,10 +370,10 @@ Setup: A = account with PIN lock (auto-lock 2 min, clipboard 15 s). B = account 
 | 1. Store: second key, queue integration, validation, migration, spec | 1.5 |
 | 2. Worker: settings service split, `keepSettings`, awaited clears, `reload()`, alarm guard, corrupt notice, specs | 1.5 |
 | 3. UI: header, other-accounts list, `AUTH_SESSIONS` fields, specs | 1 |
-| 4. Patch 07, seams, catalog, docs, threat model | 0.5 |
+| 4. Patch 08, seams, catalog, docs, threat model | 0.5 |
 | 5. Live two-account run (section 8.5) and fixes | 1 |
 | **Total** | **about 6 days** |
 
 ### 9.4 Delivery order
 
-0. Reproduction and decision on the open questions. 1. Store plus migration (no behaviour change yet). 2. Worker split and `keepSettings` (fixes the settings reset). 3. Alarm guard and awaited clears. 4. UI. 5. Patch 07, seams, catalog, docs. 6. Live test, then retest of the original "lock sometimes works" scenario. Nothing is committed, tagged or pushed until the user asks.
+0. Reproduction and decision on the open questions. 1. Store plus migration (no behaviour change yet). 2. Worker split and `keepSettings` (fixes the settings reset). 3. Alarm guard and awaited clears. 4. UI. 5. Patch 08, seams, catalog, docs. 6. Live test, then retest of the original "lock sometimes works" scenario. Nothing is committed, tagged or pushed until the user asks.

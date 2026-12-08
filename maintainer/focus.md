@@ -35,7 +35,7 @@ them and says what may run in parallel.
 
 | Slot | Vertical | Status | Plan |
 |------|----------|--------|------|
-| 1 | Revocation stability | **Active, planned, not coded** — slices RS-1 to RS-7 | [`phases/revocationstability.md`](./phases/revocationstability.md) |
+| 1 | Revocation stability | **Active, planned, not coded** — slices RS-1 to RS-8 | [`phases/revocationstability.md`](./phases/revocationstability.md) |
 | 2 | Fix and release of `fix/phase1-clear` (`fork-dev`) | **Committed, merged and pushed** — five signed commits and the signed merge `b1ac4e1` on `main`; no pull request was opened; release `fork-1.45.0-r35` (FR-7) is still open | [`phases/fixrelease.md`](./phases/fixrelease.md) |
 | 3 | Decision-free fixes | **Queued** — items that need no open decision | [`phases/decisionfree.md`](./phases/decisionfree.md) |
 
@@ -61,7 +61,7 @@ Tracked in [`maintainer/phases/revocationstability.md`](./phases/revocationstabi
    includes the confirmed bug where signing out the current account while offline never
    retries. It completes and extends C-4 and BH-7.
 2. **Everything else in this plan (after revocation is solid).** The remaining issuemap
-   items, the per-account security settings plan (patch 07) and the open questions Q1-Q13
+   items, the per-account security settings plan (patch 08) and the open questions Q1-Q13
    are listed with checkboxes in the same doc.
 
 "Phase 1" and "Phase 2" inside that doc are this workstream's phases and are separate from
@@ -71,5 +71,5 @@ the "Phased rollout" below.
 
 **Related:**
 - [`revocationstability.md`](./phases/revocationstability.md)
-- [`peraccountsecurity.md`](./phases/peraccountsecurity.md) — draft plan for patch 07
+- [`peraccountsecurity.md`](./phases/peraccountsecurity.md) — draft plan for patch 08
 - [`rollout.md`](./phases/rollout.md)
