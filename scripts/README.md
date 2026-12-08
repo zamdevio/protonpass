@@ -12,7 +12,7 @@ scripts/patcher.sh run proton-pass@1.45.0 [--force] [-s|--silent] [-t chrome|fir
 
 A tag is supported only when `patches/catalog/<tag>.json` exists. The catalog pins the upstream SHA and patch hashes; `run` re-checks the SHA after clone and hash-checks the patched source tree before building. `run` performs clone → install → patch → verify → test → build → snapshot in `versions/<tag>/<target>/`.
 
-Full reference: [`docs/scripts.md`](../docs/scripts.md).
+Full reference: [`maintainer/systems/scripts.md`](../maintainer/systems/scripts.md).
 
 ## Scripts
 
@@ -49,3 +49,9 @@ Every CLI script accepts `-h/--help`.
 Output uses a shared `[patcher]` prefix with colours when attached to a terminal. Set `FORK_DIM=1` to dim pnpm/webpack output; log files stay plain text. `FORK_PREFIX` and `NO_COLOR` control the style.
 
 Missing tools produce an explicit install hint. `PNPM_CONFIG_ALLOW_UNUSED_PATCHES=true` is set internally for every pnpm call.
+
+## Release identity
+
+`config/release.conf` sets `FORK_RELEASE_TAG`, the tag baked into the build. It is read from the file only; a `FORK_RELEASE_TAG` in the environment is ignored. `fork-dev` marks a development build: the Releases tab says so, and update and security notices are off. Any other value must match `fork-<upstream version>-rN`, and `smoke.sh` checks that it is present in the built bundles.
+
+`smoke.sh` sets `SOURCE_DATE_EPOCH` to the upstream commit time, so the build date baked by `06-reproducible-build.patch` is the same on every machine. `versions/<tag>/<target>/build-info.json` records `forkTag`, `forkCommit` and `forkDirty`.

@@ -1,6 +1,6 @@
 # Overview
 
-The reason this repository exists in the first place is in [dual-instance.md](./dual-instance.md).
+The reason this repository exists in the first place is in [dualinstance.md](./dualinstance.md).
 
 Goal: patch the official Proton Pass extension source so it has a built-in account switcher.
 

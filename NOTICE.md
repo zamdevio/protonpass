@@ -19,6 +19,6 @@ Proton Pass browser extension source published by Proton AG in
 - **Security.** This fork changes how account sessions are stored and switched. Review the patches
   before relying on them with accounts that matter. Report problems with this fork here, not to Proton.
 
-Full background on why the repository exists: [`docs/dual-instance.md`](./docs/dual-instance.md).
+Full background on why the repository exists: [`docs/dualinstance.md`](./docs/dualinstance.md).
 
 The security guarantee, evidence and residual risks are in [`docs/security.md`](./docs/security.md). Vulnerabilities can be reported as described in [`SECURITY.md`](./SECURITY.md).
