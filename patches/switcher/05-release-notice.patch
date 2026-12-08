@@ -1,9 +1,9 @@
 diff --git a/applications/pass-extension/src/app/pages/settings/Views/Releases.tsx b/applications/pass-extension/src/app/pages/settings/Views/Releases.tsx
 new file mode 100644
-index 00000000..9eca54b3
+index 00000000..0613a046
 --- /dev/null
 +++ b/applications/pass-extension/src/app/pages/settings/Views/Releases.tsx
-@@ -0,0 +1,131 @@
+@@ -0,0 +1,176 @@
 +import { type FC, useEffect, useState } from 'react';
 +
 +import { c } from 'ttag';
@@ -19,6 +19,8 @@ index 00000000..9eca54b3
 +    checkForkRelease,
 +    type ForkReleaseState,
 +    isForkUpdateAvailable,
++    isSecurityFlagged,
++    isUpstreamNewer,
 +} from '../../../../lib/forkReleases';
 +
 +const formatDate = (timestamp?: number) =>
@@ -50,6 +52,9 @@ index 00000000..9eca54b3
 +
 +    const latest = state.latest;
 +    const available = isForkUpdateAvailable(state);
++    const flagged = isSecurityFlagged(state.status);
++    const upstream = state.upstream;
++    const sunset = state.status?.sunset;
 +
 +    return (
 +        <SettingsPanel
@@ -58,9 +63,9 @@ index 00000000..9eca54b3
 +        >
 +            <div className="flex items-center justify-space-between gap-4 py-2">
 +                <label htmlFor="fork-release-check" className="flex-1">
-+                    <strong>{c('Label').t`Check for updates automatically`}</strong>
++                    <strong>{c('Label').t`Check for updates and security notices`}</strong>
 +                    <div className="color-weak text-sm">
-+                        {c('Info').t`At most once a day, when you open the extension. Disabled by default.`}
++                        {c('Info').t`Contacts GitHub at most once a day when you open the extension. Disabled by default.`}
 +                    </div>
 +                </label>
 +                <Toggle
@@ -84,6 +89,46 @@ index 00000000..9eca54b3
 +                    </Button>
 +                )}
 +            </div>
++
++            {flagged && state.status?.security && (
++                <div className="color-danger py-2">
++                    <strong>{c('Warning').t`This build is compromised. Update now.`}</strong>
++                    <div>{state.status.security.message}</div>
++                    {state.status.security.url && (
++                        <a href={state.status.security.url} target="_blank" rel="noreferrer">
++                            {c('Action').t`Get the fixed release`}
++                        </a>
++                    )}
++                </div>
++            )}
++
++            {sunset && (
++                <div className="py-2">
++                    <strong>{c('Info').t`Fork sunset`}</strong>
++                    <div>{sunset.message}</div>
++                    {sunset.upstreamUrl && (
++                        <a href={sunset.upstreamUrl} target="_blank" rel="noreferrer">
++                            {c('Action').t`Proton Pass upstream`}
++                        </a>
++                    )}
++                </div>
++            )}
++
++            {upstream && (
++                <div className="py-2">
++                    <div>
++                        <strong>{c('Label').t`Upstream`}</strong> {`proton-pass@${upstream.version}`}{' '}
++                        {isUpstreamNewer(upstream) ? (
++                            <span className="color-warning">{c('Info').t`(newer than this fork's base)`}</span>
++                        ) : (
++                            <span className="color-weak">{c('Info').t`(fork base is current)`}</span>
++                        )}
++                    </div>
++                    <a href={upstream.url} target="_blank" rel="noreferrer">
++                        {c('Action').t`Upstream release`}
++                    </a>
++                </div>
++            )}
 +
 +            {latest && (
 +                <div className="py-2">
@@ -137,10 +182,10 @@ index 00000000..9eca54b3
 +};
 diff --git a/applications/pass-extension/src/app/popup/Views/ReleaseNotice.tsx b/applications/pass-extension/src/app/popup/Views/ReleaseNotice.tsx
 new file mode 100644
-index 00000000..c284ba1c
+index 00000000..4ac9fea2
 --- /dev/null
 +++ b/applications/pass-extension/src/app/popup/Views/ReleaseNotice.tsx
-@@ -0,0 +1,46 @@
+@@ -0,0 +1,77 @@
 +import { type FC, useEffect, useState } from 'react';
 +
 +import { c } from 'ttag';
@@ -151,6 +196,7 @@ index 00000000..c284ba1c
 +    checkForkRelease,
 +    getReleaseState,
 +    isForkUpdateAvailable,
++    isSecurityFlagged,
 +    setReleaseState,
 +    type ForkReleaseState,
 +} from '../../../lib/forkReleases';
@@ -169,6 +215,36 @@ index 00000000..c284ba1c
 +        };
 +        // eslint-disable-next-line react-hooks/exhaustive-deps
 +    }, []);
++
++    const security = state.status?.security;
++    if (isSecurityFlagged(state.status) && security) {
++        return (
++            <div className="flex flex-column gap-1 px-2 py-1.5 text-sm border-bottom color-danger">
++                <strong>{c('Warning').t`This build is compromised. Update now.`}</strong>
++                <span>{security.message}</span>
++                {security.url && (
++                    <a href={security.url} target="_blank" rel="noreferrer">
++                        {c('Action').t`Get the fixed release`}
++                    </a>
++                )}
++            </div>
++        );
++    }
++
++    const sunset = state.status?.sunset;
++    if (sunset) {
++        return (
++            <div className="flex flex-column gap-1 px-2 py-1.5 text-sm border-bottom">
++                <strong>{c('Info').t`This fork may no longer be needed`}</strong>
++                <span>{sunset.message}</span>
++                {sunset.upstreamUrl && (
++                    <a href={sunset.upstreamUrl} target="_blank" rel="noreferrer">
++                        {c('Action').t`Proton Pass upstream`}
++                    </a>
++                )}
++            </div>
++        );
++    }
 +
 +    if (!isForkUpdateAvailable(state)) return null;
 +    const latest = state.latest;
@@ -208,13 +284,21 @@ index 7c1e9f98..61b6982a 100644
                  onLogout={logout}
 diff --git a/applications/pass-extension/src/lib/forkReleases.spec.ts b/applications/pass-extension/src/lib/forkReleases.spec.ts
 new file mode 100644
-index 00000000..ea58cd2b
+index 00000000..adcb279f
 --- /dev/null
 +++ b/applications/pass-extension/src/lib/forkReleases.spec.ts
-@@ -0,0 +1,41 @@
+@@ -0,0 +1,62 @@
 +import { describe, expect, it } from 'vitest';
 +
-+import { compareReleases, isForkUpdateAvailable, parseForkTag, type ForkRelease, type ForkReleaseState } from './forkReleases';
++import {
++    compareReleases,
++    isForkUpdateAvailable,
++    isSecurityFlagged,
++    isUpstreamNewer,
++    parseForkTag,
++    type ForkRelease,
++    type ForkReleaseState,
++} from './forkReleases';
 +
 +const release = (tag: string): ForkRelease => {
 +    const parsed = parseForkTag(tag);
@@ -253,12 +337,25 @@ index 00000000..ea58cd2b
 +        expect(isForkUpdateAvailable(state({ latest }))).toBe(true);
 +    });
 +});
++
++describe('status file', () => {
++    it('never flags a build with an unknown tag', () => {
++        expect(isSecurityFlagged({ version: 1, security: { blockAtOrBelow: 'fork-1.45.0-r1' } })).toBe(false);
++        expect(isSecurityFlagged({ version: 1 })).toBe(false);
++    });
++
++    it('compares upstream versions', () => {
++        expect(isUpstreamNewer({ version: '9.9.9', url: '' })).toBe(true);
++        expect(isUpstreamNewer({ version: '0.0.0', url: '' })).toBe(false);
++        expect(isUpstreamNewer(undefined)).toBe(false);
++    });
++});
 diff --git a/applications/pass-extension/src/lib/forkReleases.ts b/applications/pass-extension/src/lib/forkReleases.ts
 new file mode 100644
-index 00000000..db26d3d3
+index 00000000..1412c18e
 --- /dev/null
 +++ b/applications/pass-extension/src/lib/forkReleases.ts
-@@ -0,0 +1,151 @@
+@@ -0,0 +1,223 @@
 +/**
 + * Opt-in check for new fork releases. Notice only: this module never downloads
 + * or installs anything, and it only contacts GitHub when the user enabled the
@@ -288,10 +385,23 @@ index 00000000..db26d3d3
 +    publishedAt?: string;
 +};
 +
++/** Contents of `fork-status.json` at the repository root. Maintainers update it
++ * to flag a compromised build range or to announce that the fork is no longer
++ * needed. Fetched from the same GitHub API host as the release list. */
++export type ForkStatus = {
++    version: number;
++    security?: { blockAtOrBelow?: string; message?: string; url?: string };
++    sunset?: { message?: string; upstreamUrl?: string };
++};
++
++export type UpstreamRelease = { version: string; url: string };
++
 +export type ForkReleaseState = {
 +    enabled: boolean;
 +    checkedAt?: number;
 +    latest?: ForkRelease;
++    upstream?: UpstreamRelease;
++    status?: ForkStatus;
 +    error?: string;
 +    /** Tag the user dismissed; the notice stays hidden until a newer one appears. */
 +    dismissedFor?: string;
@@ -362,6 +472,34 @@ index 00000000..db26d3d3
 +    return next;
 +};
 +
++/** Fetches the maintainer status file. A malformed file is rejected. */
++export const fetchForkStatus = async (): Promise<ForkStatus> => {
++    const response = await fetch(`https://api.github.com/repos/${FORK_REPO}/contents/fork-status.json`, {
++        headers: { Accept: 'application/vnd.github.raw' },
++    });
++    if (!response.ok) throw new Error(`status responded ${response.status}`);
++    const data: unknown = await response.json();
++    if (!data || typeof data !== 'object' || (data as ForkStatus).version !== 1) throw new Error('bad status file');
++    return data as ForkStatus;
++};
++
++/** Fetches the newest upstream `proton-pass@` tag. */
++export const fetchLatestUpstream = async (): Promise<UpstreamRelease> => {
++    const response = await fetch(`https://api.github.com/repos/${UPSTREAM_REPO}/git/matching-refs/tags/proton-pass@`, {
++        headers: { Accept: 'application/vnd.github+json' },
++    });
++    if (!response.ok) throw new Error(`upstream responded ${response.status}`);
++    const data: unknown = await response.json();
++    if (!Array.isArray(data)) throw new Error('Unexpected upstream response');
++    const versions = data
++        .map((entry) => (entry && typeof entry.ref === 'string' ? entry.ref.replace('refs/tags/proton-pass@', '') : ''))
++        .filter((version) => /^\d+\.\d+\.\d+$/.test(version))
++        .sort((a, b) => compareVersions(b, a));
++    const version = versions[0];
++    if (!version) throw new Error('No upstream tag found');
++    return { version, url: `https://github.com/${UPSTREAM_REPO}/releases/tag/proton-pass@${version}` };
++};
++
 +/** Fetches the newest non-draft, non-prerelease fork release. */
 +export const fetchLatestForkRelease = async (): Promise<ForkRelease> => {
 +    const response = await fetch(`https://api.github.com/repos/${FORK_REPO}/releases?per_page=50`, {
@@ -391,12 +529,43 @@ index 00000000..db26d3d3
 +    const state = getReleaseState();
 +    if (!state.enabled && !force) return state;
 +    if (!force && state.checkedAt && Date.now() - state.checkedAt < CHECK_INTERVAL) return state;
-+    try {
-+        const latest = await fetchLatestForkRelease();
-+        return setReleaseState({ latest, checkedAt: Date.now(), error: undefined });
-+    } catch (error) {
-+        return setReleaseState({ checkedAt: Date.now(), error: error instanceof Error ? error.message : String(error) });
-+    }
++    const [latest, status, upstream] = await Promise.allSettled([
++        fetchLatestForkRelease(),
++        fetchForkStatus(),
++        fetchLatestUpstream(),
++    ]);
++    const errors: string[] = [];
++    const patch: Partial<ForkReleaseState> = { checkedAt: Date.now() };
++    if (latest.status === 'fulfilled') patch.latest = latest.value;
++    else errors.push(latest.reason instanceof Error ? latest.reason.message : String(latest.reason));
++    if (status.status === 'fulfilled') patch.status = status.value;
++    else errors.push(status.reason instanceof Error ? status.reason.message : String(status.reason));
++    if (upstream.status === 'fulfilled') patch.upstream = upstream.value;
++    else errors.push(upstream.reason instanceof Error ? upstream.reason.message : String(upstream.reason));
++    return setReleaseState({ ...patch, error: errors.length ? errors.join('; ') : undefined });
++};
++
++const compareCurrent = (threshold: ForkRelease): number => {
++    const current = getCurrentRelease();
++    return (
++        compareVersions(current.upstream, threshold.upstream) ||
++        Number(current.stable) - Number(threshold.stable) ||
++        current.build - threshold.build
++    );
++};
++
++/** True when this build is at or below a flagged security threshold. Builds with
++ * an unknown tag (development) are never flagged. */
++export const isSecurityFlagged = (status?: ForkStatus): boolean => {
++    const threshold = status?.security?.blockAtOrBelow ? parseForkTag(status.security.blockAtOrBelow) : null;
++    if (!threshold || !getCurrentRelease().tag) return false;
++    return compareCurrent(threshold) <= 0;
++};
++
++/** True when upstream has a newer Pass version than this build is based on. */
++export const isUpstreamNewer = (upstream?: UpstreamRelease): boolean => {
++    if (!upstream) return false;
++    return compareVersions(upstream.version, getCurrentRelease().upstream) > 0;
 +};
 +
 +/** True when the notice should be shown: enabled, newer release, not dismissed. */

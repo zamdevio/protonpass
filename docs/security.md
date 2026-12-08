@@ -158,5 +158,8 @@ The exact adversarial-case list for each release is in that release's notes on t
 - The add intent is bound to fork state, tab ID and expiry, but not to the fork selector, which Proton assigns when the login tab is created. A script compromise on the Proton origin that opened the tab could read the state from its own URL. That origin is already trusted by upstream's `externally_connectable` list, so a full compromise there is outside this fork's threat model.
 - The Firefox build passes the same unit tests as Chrome, but its manual smoke test is still pending. Safari is on hold and unverified: it needs macOS 13+, a native Xcode wrapper and a Mac test machine, and keeps the stock UI.
 - The optional release check (Settings → Releases, off by default) contacts `api.github.com` and reveals the user's IP and that they run this fork. It only shows a notice with links; it never downloads or installs anything.
+  - It reads three things: the fork's release list, `fork-status.json` and Proton's `proton-pass@` tags.
+  - `fork-status.json` at the repository root can flag a compromised build range (`security.blockAtOrBelow`, with a message and link) or announce a sunset once upstream ships multi-account. A flagged build shows a red notice that cannot be dismissed. This is an advisory: a compromised build could ignore it, so a GitHub security advisory should accompany it.
+  - A newer upstream tag is only reported; nothing is downloaded.
 - The guarantee is not proven. Adversarial audits keep finding new issues, so treat it as a design goal backed by the controls above.
 - A Proton security release needs a new validated catalog before this fork follows it.

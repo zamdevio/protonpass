@@ -26,7 +26,7 @@
     },
     {
       "file": "05-release-notice.patch",
-      "sha256": "a39b6534cbb246ba6424610c05c55bee6827613ed280ed0c70ac38f565a9cd38"
+      "sha256": "42d502903c51f04b35897d2d032641780c4f53da15ed48a75f5e0960a44a6805"
     }
   ],
   "files": [
@@ -60,16 +60,16 @@
   "sourceHashes": {
     "applications/pass-extension/src/app/pages/settings/SettingsTabs.tsx": "48fb7dc6564a6610bd59043e9d78b3a8faa731a3daf7bf9b1dfd404bd7cd761b",
     "applications/pass-extension/src/app/pages/settings/Views/Accounts.tsx": "798ef4186dead8747ebf0f062063d7813366c4ef64d863b66b5193f00c17648b",
-    "applications/pass-extension/src/app/pages/settings/Views/Releases.tsx": "bfe23f58feb515f9403d82b226e2e700c04f83bb4df5224a9a1b129f3a243fdb",
-    "applications/pass-extension/src/app/popup/Views/ReleaseNotice.tsx": "0d9eeded84ab72c7c2a70111f3e6aecccfb98b0b71e3fd7b112dab0edd682bd7",
+    "applications/pass-extension/src/app/pages/settings/Views/Releases.tsx": "3c7cf939aa399dbed5346af817a1678d73952c1260527f37624368f7bdc7144d",
+    "applications/pass-extension/src/app/popup/Views/ReleaseNotice.tsx": "3dbd39c5ca4ee06fcc7c385a90f8e50e98bb2a8ebd14975be4f6f3fb866606ca",
     "applications/pass-extension/src/app/popup/Views/Sidebar.tsx": "d998e5d49dbffd8ebde21a82508c0bac3285bf4bcf3261a5ecb7d1c310c1c7c8",
     "applications/pass-extension/src/app/worker/services/auth/auth.service.spec.ts": "30bcb5d681616f1f2ea4300eb35df52b99a52b3e21a9bdcaaefb61721568d579",
     "applications/pass-extension/src/app/worker/services/auth/auth.service.ts": "94fe6f7d0cb9c8c1cba8055d6993893d734823ef123884de6a21d0969edc04bb",
     "applications/pass-extension/src/lib/auth/multi-sessions.ts": "2d19efec1eb775cb8442e32f69f1c992f85c3f3eeccff17939df8f766a12997a",
     "applications/pass-extension/src/lib/components/Extension/ExtensionClient.tsx": "92a70c8aef830f82d9fcdffd14d6395e2ccba3d34d146c9cbe7a5fc5e7f670f6",
     "applications/pass-extension/src/lib/components/Extension/ExtensionCore.tsx": "df5dfa5795a0703f601ee43cde4f149db12c3cef06c22f2a842b9e22df0e32b8",
-    "applications/pass-extension/src/lib/forkReleases.spec.ts": "6543fcf1d345e482e6087d55e01d3c72ebbab603f4bae7a955733efdf6d7fec6",
-    "applications/pass-extension/src/lib/forkReleases.ts": "49b2702a5d7d1d1c76d8023bbaee5232d90e7af70e6560a1aafdb09b3b142be5",
+    "applications/pass-extension/src/lib/forkReleases.spec.ts": "c1be1669ee77be0ffe8431993cbf8ab31fcd38bcbf82717873dd65ffba8f269b",
+    "applications/pass-extension/src/lib/forkReleases.ts": "4c5903bf59bdc6dfdc06c5f4837512cfaa04171c8a9a2fdf7a1f1aee9eb4de09",
     "applications/pass-extension/src/lib/hooks/useExtensionClientInit.ts": "23a3ec990224c51f0f3a072dc4eefcb787468e3f6810414690fa27765bd1f123",
     "applications/pass-extension/src/types/messages.ts": "5dc4405794695bc6166f9b64a4432dda57ca50355c9d1159abacdd16f9618cec",
     "applications/pass-extension/tools/env.ts": "ab1621d199b8b13dc01bbf8e01549c4d40b1418eeb9f7de3f29f1ab4638444cb",
