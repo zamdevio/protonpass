@@ -38,5 +38,22 @@ packages/pass/lib/auth/multiSessions.spec.ts	clears even when a hydrate
 packages/pass/lib/auth/multiSessions.ts	let queue: Promise<void>
 applications/pass-extension/src/app/worker/services/auth/auth.service.ts	skipRefreshSetSessionForUID
 applications/pass-extension/src/app/worker/services/auth/auth.service.ts	let accountEpoch = 0;
-packages/pass/lib/auth/multiSessions.ts	const blocked = new Set
 applications/pass-extension/src/app/worker/services/auth/auth.service.ts	refreshCredentials
+packages/pass/lib/auth/multiSessions.ts	const cancelled = \(userID
+packages/pass/lib/auth/multiSessions.ts	MULTI_SESSIONS_CORRUPT_KEY
+packages/pass/lib/auth/multiSessions.ts	queueRevoke:
+packages/pass/lib/auth/multiSessions.ts	export const parseSwitchProgress
+packages/pass/lib/auth/accountLabel.ts	export const getAccountLabel
+applications/pass-extension/src/types/messages.ts	export const FORK_SWITCHER_MESSAGES
+applications/pass-extension/src/app/worker/channel.ts	strictOriginCheck: \[
+applications/pass-extension/src/app/worker/channel.ts	\.\.\.FORK_SWITCHER_MESSAGES,
+applications/pass-extension/src/app/worker/channel.fork.spec.ts	from a content script on a web page is unauthorized
+applications/pass-extension/src/app/worker/services/auth/auth.service.ts	const retryPendingRevokes
+applications/pass-extension/src/app/worker/services/auth/auth.service.ts	skipRefreshSetSessionForUIDs\.delete\(data\.UID\)
+applications/pass-extension/src/app/worker/services/auth/auth.service.ts	setSwitchProgress\(
+applications/pass-extension/src/app/worker/services/auth/auth.switch.spec.ts	registry writes from the worker
+applications/pass-extension/src/app/pages/settings/Views/Accounts.tsx	ConfirmationPrompt
+applications/pass-extension/src/lib/components/Extension/ExtensionCore.tsx	<SwitchProgressOverlay />
+applications/pass-extension/src/lib/forkReleases.ts	export const parseForkStatus
+applications/pass-extension/src/lib/forkReleases.ts	export const DEV_RELEASE_TAG
+packages/pack/lib/config.ts	SOURCE_DATE_EPOCH

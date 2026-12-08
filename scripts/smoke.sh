@@ -10,7 +10,8 @@ for arg in "$@"; do
 Usage: scripts/smoke.sh [--skip-tests] [--skip-build]
 
 Verify seams, run the vitest subsets, build the production extension, and
-assert the dist manifest (name, version, key, background service worker).
+assert the dist manifest (name, version, key, background service worker) and
+the release tag baked from config/release.conf.
 
 Options:
   --skip-tests   Skip both vitest subsets.
@@ -20,6 +21,10 @@ Options:
 Environment:
   SKIP_TESTS, SKIP_BUILD, UP_DIR, PATCH_DIR, PROTON_REF, PNPM_BIN, NODE_BIN,
   BUILD_TARGET (chrome, firefox or safari; default chrome)
+
+The baked FORK_RELEASE_TAG comes from config/release.conf only.
+SOURCE_DATE_EPOCH is the upstream commit time, so the baked build date
+(DATE_VERSION) is the same on every build of the same commit.
 EOF
             exit 0
             ;;
@@ -33,21 +38,36 @@ done
 REF="$(head -1 "$UP_DIR/.fork-ref" 2>/dev/null || echo '')"
 EXPECTED_VERSION="${REF#proton-pass@}"
 [[ "$REF" == HEAD || "$EXPECTED_VERSION" =~ ^[0-9] ]] || EXPECTED_VERSION=1.45.0
+assert_release_tag "$EXPECTED_VERSION"
 
 "$FORK_ROOT/scripts/seams.sh"
 
 if [[ "${SKIP_TESTS:-0}" != 1 ]]; then
     note "vitest: @proton/pass auth subset"
-    pnpm_run --filter @proton/pass exec vitest run lib/auth/fork lib/auth/service lib/auth/session lib/auth/multiSessions
-    note "vitest: extension worker auth subset"
-    pnpm_run --filter proton-pass-extension exec vitest run src/app/worker/services/auth src/lib/forkReleases.spec.ts
+    pnpm_run --filter @proton/pass exec vitest run lib/auth/fork lib/auth/service lib/auth/session lib/auth/multiSessions \
+        lib/auth/accountLabel
+    note "vitest: extension worker auth, broker and fork UI subset"
+    pnpm_run --filter proton-pass-extension exec vitest run src/app/worker/services/auth src/app/worker/channel.fork.spec.ts \
+        src/lib/forkReleases.spec.ts src/tests/fork-accounts.spec.tsx
 fi
 
 if [[ "${SKIP_BUILD:-0}" != 1 ]]; then
-    note "building production extension for $BUILD_TARGET"
-    BUILD_TARGET="$BUILD_TARGET" FORK_RELEASE_TAG="$REF" pnpm_run --filter proton-pass-extension run build:extension
-    MANIFEST="$UP_DIR/applications/pass-extension/dist/manifest.json"
+    SOURCE_DATE_EPOCH="$("$GIT_BIN" -C "$UP_DIR" log -1 --format=%ct HEAD)"
+    [[ "$SOURCE_DATE_EPOCH" =~ ^[0-9]+$ ]] || die "could not read the upstream commit time for SOURCE_DATE_EPOCH"
+    note "building production extension for $BUILD_TARGET (release tag $FORK_RELEASE_TAG)"
+    BUILD_TARGET="$BUILD_TARGET" FORK_RELEASE_TAG="$FORK_RELEASE_TAG" SOURCE_DATE_EPOCH="$SOURCE_DATE_EPOCH" \
+        pnpm_run --filter proton-pass-extension run build:extension
+    DIST="$UP_DIR/applications/pass-extension/dist"
+    MANIFEST="$DIST/manifest.json"
     [[ -f "$MANIFEST" ]] || die "build produced no dist manifest"
+
+    # A release tag must be baked into the bundles that run the release check.
+    # (fork-dev also exists as a literal in the parser, so grep cannot prove it.)
+    if [[ "$FORK_RELEASE_TAG" != fork-dev ]]; then
+        grep -rqF --include='*.js' "$FORK_RELEASE_TAG" "$DIST" || \
+            die "release tag $FORK_RELEASE_TAG is not baked into the dist bundles"
+    fi
+    note "release tag baked: $FORK_RELEASE_TAG"
 
     node_run - "$MANIFEST" "$EXPECTED_VERSION" "$BUILD_TARGET" <<'NODE'
 const fs = require('fs');

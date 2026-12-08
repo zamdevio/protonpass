@@ -7,10 +7,12 @@ Every change is a small patch in `patches/switcher/`. `scripts/seams.sh` greps t
 | Patch | Files | Purpose |
 | --- | --- | --- |
 | `00-install-registry.patch` | `.npmrc` | `@protontech` → public npm (install-time only) |
-| `01-multi-sessions-store.patch` | `packages/pass/lib/auth/multiSessions.ts` (+ spec), `package.json` export, `types/worker/state.ts` | Saved-account registry keyed by `UserID` |
-| `02-switch-service.patch` | `.../worker/services/auth/auth.service.ts`, `src/lib/auth/multi-sessions.ts` | Worker account operations: add, switch, sign out |
-| `03-switch-messages.patch` | `src/types/messages.ts`, `packages/pass/lib/auth/fork.ts` | `AUTH_ACCOUNT_SWITCH`, `AUTH_ACCOUNT_LOGOUT`, `AUTH_SESSIONS`, `switch` fork marker |
-| `04-switch-ui.patch` | `PassCoreContext.ts`, `SessionsProvider.tsx`, `ExtensionCore.tsx`, `ExtensionClient.tsx`, `MenuDropdown.tsx`, `SettingsTabs.tsx`, `Views/Accounts.tsx` | Popup buttons, settings Accounts tab, live account list |
+| `01-multi-sessions-store.patch` | `packages/pass/lib/auth/multiSessions.ts` (+ spec), `accountLabel.ts` (+ spec), `package.json` exports, `types/worker/state.ts` | Saved-account registry keyed by `UserID`, pending revokes, account labels |
+| `02-switch-service.patch` | `.../worker/services/auth/auth.service.ts` (+ `auth.service.spec.ts`, `auth.switch.spec.ts`), `src/lib/auth/multi-sessions.ts` | Worker account operations: add, switch, sign out, revoke retry, switch progress |
+| `03-switch-messages.patch` | `src/types/messages.ts`, `src/app/worker/channel.ts` (+ `channel.fork.spec.ts`) | `AUTH_ACCOUNT_ADD`, `AUTH_ACCOUNT_SWITCH`, `AUTH_ACCOUNT_LOGOUT`, `AUTH_SESSIONS`, restricted to extension pages |
+| `04-switch-ui.patch` | `PassCoreContext.ts`, `SessionsProvider.tsx`, `ExtensionCore.tsx`, `ExtensionClient.tsx`, `SwitchProgressOverlay.tsx`, `useExtensionClientInit.ts`, `MenuDropdown.tsx`, `MenuUserPanel.tsx`, `SettingsTabs.tsx`, `Views/Accounts.tsx` (+ `src/tests/fork-accounts.spec.tsx`) | Popup buttons, settings Accounts tab, live account list, switch progress overlay |
+| `05-release-notice.patch` | `forkReleases.ts` (+ spec), `Views/Releases.tsx`, `ReleaseNotice.tsx`, `Sidebar.tsx`, `tools/env.ts`, `webpack.config.ts`, `globals.d.ts`, `lib/auth/switch.ts` | Baked release tag, validated `fork-status.json`, update and security notices |
+| `06-reproducible-build.patch` | `packages/pack/lib/config.ts` | Build date taken from `SOURCE_DATE_EPOCH` |
 
 ## How it works
 
@@ -30,7 +32,9 @@ The worker owns every account operation. Clients only send a message and render 
 - One entry per **`UserID`**. `UID` and `LocalID` both change each time the same account signs in, so neither can identify an account. Keying by `UserID` also stops two accounts from overwriting each other if they're ever given the same `LocalID`.
 - Each entry is the account's `EncryptedAuthSession`, using the same encryption envelope as `ps`. Nothing is decrypted or re-encrypted here.
 - `hydrate()` collapses duplicates left by older builds, keeping the most recently used entry.
-- API: `hydrate`, `list`, `put`, `get`, `remove`, `clear`.
+- API: `hydrate`, `list`, `put`, `get`, `remove`, `clear`, plus `queueRevoke`, `pendingRevokes`, `dropRevoke` and `takeCorruption`.
+- Writes run one at a time in call order. Each call records when it was made, so a `put` that started before a `remove` or `clear` of the same account is discarded instead of bringing the account back. Unrelated writes are never dropped.
+- An unreadable or wrong-shape `switch:sessions` value is moved to `switch:sessions:corrupt` instead of being overwritten, and the worker shows a one-time notice.
 
 ### Worker operations (`auth.service.ts`)
 
@@ -40,15 +44,18 @@ The worker owns every account operation. Clients only send a message and render 
 - **Switch**: park → resume the target. If that fails, park again and resume the previous account, so the extension is never left half-switched.
 - **Add account**: `AUTH_ACCOUNT_ADD` makes the worker build the fork (`ForkType.LOGIN`, the same type as upstream's web "Add account") and open the tab itself. It records the fork state and tab ID as a **one-shot** intent with a five-minute expiry. When that exact fork returns, the intent is cleared before consumption and a one-shot flag tells `onForkConsumeStart` to park the active account instead of throwing `CONFLICT`. The flag is cleared on success, reauth and failure. Any other fork still gets `CONFLICT`. Upstream `consumeFork` then logs in, persists and boots the new account; if it fails, the previous account is resumed.
 - **Sign out (active)**: removes the account from the registry, revokes it with upstream `logout`, then resumes the next saved account in order. If no saved account resumes, it falls back to the extension's normal signed-out state.
-- **Sign out (other account)**: removes the entry and revokes that session with its own stored tokens (best effort).
+- **Sign out (other account)**: queues a revoke for that session, removes the entry, then revokes it with its own stored tokens. A revoke that fails stays queued and is retried when the worker starts and when the connection comes back. After seven days without server confirmation it is dropped and a notice tells you to end that session from the account's security settings on the web.
 - **Sign out all**: clears the registry, then runs a full upstream logout.
 - All account operations go through one serialized queue, so rapid clicks can't interleave.
+- A failed token refresh clears its skip flag, so the next refresh of that session is saved to the registry again.
+- During a switch the worker writes `switch:progress` (target email, start time). It expires after 60 seconds and is cleared when the switch ends.
 - `onLogoutComplete` always keeps `switch:sessions`. During a switch it also keeps `ps`, because the next account is written there while upstream's asynchronous storage clear may still be running.
 
 ### UI
 
 - **Popup**: the sidebar user panel has a switch button that opens the saved-account list and `Add account`. The `Account` submenu is back to upstream (`Account settings`, `Sign out`). Upstream `Sign out` now goes through `AUTH_ACCOUNT_LOGOUT`.
-- **Settings**: the external-link `Account` tab is now a normal `Accounts` tab. The active row links to `account.proton.me`. Other rows have `Switch`. Every row has a red per-account sign-out. The tab also has `Add account` and a two-step `Sign out all`.
+- **Settings**: the external-link `Account` tab is now a normal `Accounts` tab. The active row links to `account.proton.me`. Other rows have `Switch`. Rows show the email first, with the display name beside it. Every row has a red per-account sign-out that asks for confirmation. The tab also has `Add account` and a two-step `Sign out all` that names the number of accounts and disarms after five seconds.
+- **Switch progress**: popup and settings pages show a full-screen "Switching to …" overlay while `switch:progress` is set.
 - `ExtensionCore` re-reads the account list on mount, whenever `switch:sessions` changes (`storage.onChanged`), and on every auth-store change, so open popup and settings pages update without a reload.
 - Vault data follows the active account because the worker reboots its store. When the active UID changes, `useExtensionClientInit` runs the same init handshake a freshly opened popup or settings page does, which re-hydrates that client from the worker. The settings page no longer stays on the lock screen after a switch.
 

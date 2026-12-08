@@ -1,0 +1,71 @@
+# Phases
+
+> **Skim:** Index of every plan, in phase order, with status and slices. Contributor-only; not user docs. Current focus: [`../focus.md`](../focus.md).
+
+## Phase order
+
+| Order | Phase doc | Covers | Slices | Status |
+|-------|-----------|--------|--------|--------|
+| 1 | [`revocationstability.md`](./revocationstability.md) | Revocation stability: every sign-out records and retries its server revoke; Recent sign-outs | RS-1 to RS-7 (7) | Active. Planned, not coded |
+| 2 | [`fixrelease.md`](./fixrelease.md) | Fix and release of `fix/phase1-clear` (`fork-dev`): commits, pull request, merge, push, release r35 | FR-1 to FR-7 (7) | Fixes implemented locally, uncommitted |
+| 3 | [`decisionfree.md`](./decisionfree.md) | Decision-free fixes: issue map items no open question blocks | DF-1 to DF-12 (12) | Open or partial |
+| 4 | [`peraccountsecurity.md`](./peraccountsecurity.md) | Per-account security settings (patch 07), draft | PAS-0 to PAS-7 (8) | Draft, not approved |
+| 5 | [`firefox.md`](./firefox.md) | Firefox build, manual smoke test, signed distribution | FF-1 to FF-4 (4) | Builds and passes tests; manual test pending |
+| 6 | [`buildrelease.md`](./buildrelease.md) | Build and release plumbing (rollout Phase 2) | BP-1 to BP-5 (5) | Partial; some blocked |
+| 7 | [`status.md`](./status.md) | Status and advisory pipeline (rollout Phase 3) | ST-1 to ST-4 (4) | Mixed |
+| 8 | [`behaviour.md`](./behaviour.md) | Behaviour changes BH-1 to BH-12 (rollout Phase 4) | BH-S1 to BH-S12 (12) | Mixed |
+| 9 | [`identity.md`](./identity.md) | Identity and distribution (rollout Phase 5) | ID-1 to ID-3 (3) | Blocked on Q1, Q10 |
+| 10 | [`longtail.md`](./longtail.md) | Long tail (rollout Phase 6) | LT-1 to LT-4 (4) | Open |
+| 11 | [`ci.md`](./ci.md) | CI hardening | CI-1 to CI-5 (5) | Partial |
+| — | [`decisionblocked.md`](./decisionblocked.md) | Decision-blocked fixes: items waiting on Q1 to Q13 | DC-1 to DC-11 (11) | Blocked on the user |
+
+The order follows the workstream order in [`../focus.md`](../focus.md): revocation stability first, then everything else. The rollout numbering (Phase 0 to Phase 6) is in [`rollout.md`](./rollout.md).
+
+## Trackers
+
+| Doc | Role |
+|-----|------|
+| [`rollout.md`](./rollout.md) | Phase 0 to Phase 6 with dependencies |
+| [`issuemap.md`](./issuemap.md) | Every tracked issue with evidence, fix, tests, acceptance; severity counts |
+| [`pending.md`](./pending.md) | Carried-over work items; status of the four upgrades |
+| [`questions.md`](./questions.md) | Q1 to Q13, all open |
+
+## Slice format
+
+Each slice has a goal, scope, files touched, acceptance / verify steps and a status. Statuses: Not started · Open · Partial · Implemented locally (uncommitted) · Blocked on a question · Done.
+
+## Lifecycle
+
+1. Scope from [`../focus.md`](../focus.md).
+2. Work through every slice of the active phase doc; nothing is skipped.
+3. When a slice lands, add a record under [`../shipped/`](../shipped/README.md) and set its status here and in the phase doc.
+4. Fold durable behaviour into [`../systems/`](../systems/README.md).
+5. Never commit, tag or release without the user's explicit go-ahead ([`../agents/rules.md`](../agents/rules.md)).
+
+New phase doc: copy [`../templates/phase.md`](../templates/phase.md).
+
+---
+
+## Earlier index of this folder (2026-12-08, before the phase split)
+
+> **Skim:** Plans still ahead and the trackers that drive them. Contributor-only; not user docs.
+
+## Start here
+
+| Doc | Role |
+|-----|------|
+| [`../focus.md`](../focus.md) | **What comes first** and how the two "Phase" numberings differ |
+| [`revocationstability.md`](./revocationstability.md) | **Current workstream:** every sign-out records and retries its server revoke |
+| [`peraccountsecurity.md`](./peraccountsecurity.md) | **Draft:** per-account lock and clipboard settings (patch 07) |
+| [`rollout.md`](./rollout.md) | Phase 0 to Phase 6 with dependencies |
+| [`issuemap.md`](./issuemap.md) | Every tracked issue with evidence, fix, tests, acceptance; severity counts |
+| [`behaviour.md`](./behaviour.md) | BH-1 to BH-12: deliberate differences from upstream |
+| [`pending.md`](./pending.md) | Carried-over work items; status of the four upgrades |
+| [`questions.md`](./questions.md) | Q1 to Q13, all open |
+
+## Lifecycle
+
+1. Scope from [`../focus.md`](../focus.md). One workstream at a time.
+2. When a slice lands, add a record under [`../shipped/`](../shipped/README.md) and tick the item here.
+3. Fold durable behaviour into [`../systems/`](../systems/README.md).
+4. Never commit, tag or release without the user's explicit go-ahead ([`../agents/rules.md`](../agents/rules.md)).

@@ -23,6 +23,27 @@ if [[ -f "$CONF_FILE" ]]; then
     source "$CONF_FILE"
 fi
 PROTON_MAX_REF="${PROTON_MAX_REF:-proton-pass@1.45.0}"
+
+# Release identity (config/release.conf). Read from the file only: an inherited
+# FORK_RELEASE_TAG in the environment is ignored so a build cannot claim a tag
+# the repository does not record.
+RELEASE_CONF="${FORK_ROOT}/config/release.conf"
+unset FORK_RELEASE_TAG
+if [[ -f "$RELEASE_CONF" ]]; then
+    FORK_RELEASE_TAG="$(sed -n 's/^FORK_RELEASE_TAG=\([^[:space:]#]*\).*/\1/p' "$RELEASE_CONF" | tail -1)"
+fi
+FORK_RELEASE_TAG="${FORK_RELEASE_TAG:-fork-dev}"
+FORK_TAG_PATTERN='^fork-([0-9]+\.[0-9]+\.[0-9]+)-(r[0-9]+|stable(\.[0-9]+)?)$'
+
+# Fails unless the release tag is fork-dev or a fork tag for this upstream version.
+assert_release_tag() {
+    local upstream_version="$1"
+    [[ "$FORK_RELEASE_TAG" == fork-dev ]] && return 0
+    [[ "$FORK_RELEASE_TAG" =~ $FORK_TAG_PATTERN ]] || \
+        die "config/release.conf: FORK_RELEASE_TAG='$FORK_RELEASE_TAG' is neither fork-dev nor fork-X.Y.Z-rN"
+    [[ "${BASH_REMATCH[1]}" == "$upstream_version" ]] || \
+        die "config/release.conf: FORK_RELEASE_TAG='$FORK_RELEASE_TAG' does not match upstream $upstream_version"
+}
 BUILD_TARGET="${BUILD_TARGET:-chrome}"
 case "$BUILD_TARGET" in
     chrome|firefox|safari) ;;

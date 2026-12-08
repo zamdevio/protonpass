@@ -1,5 +1,119 @@
+diff --git a/applications/pass-extension/src/app/worker/channel.fork.spec.ts b/applications/pass-extension/src/app/worker/channel.fork.spec.ts
+new file mode 100644
+index 00000000..aa45ad81
+--- /dev/null
++++ b/applications/pass-extension/src/app/worker/channel.fork.spec.ts
+@@ -0,0 +1,87 @@
++/** C-2: the fork's account-switcher messages must only be accepted from
++ * extension pages. Content scripts run in every http(s) frame with the same
++ * extension id, so the id check alone is not enough. Uses the real worker
++ * broker configuration from `channel.ts`. */
++import browser from '../../__mocks__/webextension-polyfill';
++import { FORK_SWITCHER_MESSAGES, WorkerMessageType } from '../../types/messages';
++
++const EXTENSION_ID = 'fork-test-extension-id';
++const EXTENSION_ORIGIN = `chrome-extension://${EXTENSION_ID}`;
++
++(browser.runtime as any).id = EXTENSION_ID;
++browser.runtime.getURL.mockImplementation((asset: string) => `${EXTENSION_ORIGIN}/${asset.replace(/^\//, '')}`);
++
++const { default: WorkerMessageBroker } = await import('./channel');
++
++const handler = vi.fn().mockResolvedValue({ ok: true });
++for (const type of FORK_SWITCHER_MESSAGES) WorkerMessageBroker.registerMessage(type, handler);
++
++const message = (type: WorkerMessageType) => ({
++    type,
++    sender: 'popup',
++    version: VERSION,
++    ...(type === WorkerMessageType.AUTH_ACCOUNT_SWITCH ? { payload: { userID: 'user-a' } } : {}),
++    ...(type === WorkerMessageType.AUTH_ACCOUNT_LOGOUT ? { payload: { all: true } } : {}),
++});
++
++describe('worker broker: account-switcher messages (C-2)', () => {
++    beforeEach(() => handler.mockClear());
++
++    test('covers all four switcher messages', () => {
++        expect([...FORK_SWITCHER_MESSAGES].sort()).toEqual(
++            [
++                WorkerMessageType.AUTH_ACCOUNT_ADD,
++                WorkerMessageType.AUTH_ACCOUNT_LOGOUT,
++                WorkerMessageType.AUTH_ACCOUNT_SWITCH,
++                WorkerMessageType.AUTH_SESSIONS,
++            ].sort()
++        );
++    });
++
++    test.each(FORK_SWITCHER_MESSAGES)('%s from a content script on a web page is unauthorized', async (type) => {
++        const sender = { id: EXTENSION_ID, url: 'https://evil.example/login', tab: { id: 4 }, frameId: 0 } as any;
++        const response = await WorkerMessageBroker.onMessage(message(type), sender);
++
++        expect(response).toMatchObject({ type: 'error', error: 'unauthorized' });
++        expect(handler).not.toHaveBeenCalled();
++    });
++
++    test.each(FORK_SWITCHER_MESSAGES)(
++        '%s from a page that claims an origin it is not on is unauthorized',
++        async (type) => {
++            const sender = {
++                id: EXTENSION_ID,
++                origin: 'https://evil.example',
++                url: `${EXTENSION_ORIGIN}/popup.html`,
++            } as any;
++            const response = await WorkerMessageBroker.onMessage(message(type), sender);
++
++            expect(response).toMatchObject({ type: 'error', error: 'unauthorized' });
++            expect(handler).not.toHaveBeenCalled();
++        }
++    );
++
++    test.each(FORK_SWITCHER_MESSAGES)('%s from another extension or website is unauthorized', async (type) => {
++        const sender = { id: 'someone-else', url: 'https://account.proton.me/' } as any;
++        const response = await WorkerMessageBroker.onMessage(message(type), sender);
++
++        expect(response).toMatchObject({ type: 'error', error: 'unauthorized' });
++        expect(handler).not.toHaveBeenCalled();
++    });
++
++    test.each(FORK_SWITCHER_MESSAGES)('%s from the popup is handled', async (type) => {
++        const sender = { id: EXTENSION_ID, url: `${EXTENSION_ORIGIN}/popup.html`, origin: EXTENSION_ORIGIN } as any;
++        const response = await WorkerMessageBroker.onMessage(message(type), sender);
++
++        expect(response).toMatchObject({ type: 'success', ok: true });
++        expect(handler).toHaveBeenCalledTimes(1);
++    });
++
++    test.each(FORK_SWITCHER_MESSAGES)('%s from the settings page is handled', async (type) => {
++        const sender = { id: EXTENSION_ID, url: `${EXTENSION_ORIGIN}/settings.html#/accounts` } as any;
++        const response = await WorkerMessageBroker.onMessage(message(type), sender);
++
++        expect(response).toMatchObject({ type: 'success' });
++        expect(handler).toHaveBeenCalledTimes(1);
++    });
++});
+diff --git a/applications/pass-extension/src/app/worker/channel.ts b/applications/pass-extension/src/app/worker/channel.ts
+index 09a479ab..a75b327d 100644
+--- a/applications/pass-extension/src/app/worker/channel.ts
++++ b/applications/pass-extension/src/app/worker/channel.ts
+@@ -12,7 +12,7 @@ import noop from '@proton/utils/noop';
+ import { createMessageBroker } from '../../lib/message/message-broker';
+ import { MessageVersionMismatchError } from '../../lib/message/send-message';
+ import { isPagePort, isPopupPort, tabIDFromPortName } from '../../lib/utils/port';
+-import { WorkerMessageType } from '../../types/messages';
++import { FORK_SWITCHER_MESSAGES, WorkerMessageType } from '../../types/messages';
+ import { withContext } from './context/inject';
+ 
+ /* For security reasons : limit the type of messages that
+@@ -43,6 +43,7 @@ const WorkerMessageBroker = createMessageBroker({
+         WorkerMessageType.PASSKEY_CREATE,
+         WorkerMessageType.PASSKEY_GET,
+         WorkerMessageType.POPUP_INIT,
++        ...FORK_SWITCHER_MESSAGES,
+     ],
+     onAccept: (message) => {
+         if (message.sender === 'background') {
 diff --git a/applications/pass-extension/src/types/messages.ts b/applications/pass-extension/src/types/messages.ts
-index 4de04edd..f235e1a4 100644
+index 4de04edd..d444b4e5 100644
 --- a/applications/pass-extension/src/types/messages.ts
 +++ b/applications/pass-extension/src/types/messages.ts
 @@ -1,6 +1,7 @@
@@ -25,7 +139,24 @@ index 4de04edd..f235e1a4 100644
      AUTH_OFFLINE_SWITCH = 'AUTH_OFFLINE_SWITCH',
      AUTH_PULL_FORK = 'AUTH_PULL_FORK',
      AUTH_UNLOCK = 'AUTH_UNLOCK',
-@@ -215,10 +220,14 @@ type AccountProbe2Message = { type: WorkerMessageType.ACCOUNT_PROBE_2 };
+@@ -205,6 +210,16 @@ export enum WorkerMessageType {
+     WORKER_STATE_CHANGE = 'WORKER_STATE_CHANGE',
+ }
+ 
++/** Fork account-switcher messages. They list, switch and sign out saved
++ * accounts, so only extension pages (popup, settings) may send them: the
++ * worker's broker applies its strict origin check to every entry. */
++export const FORK_SWITCHER_MESSAGES = [
++    WorkerMessageType.AUTH_ACCOUNT_ADD,
++    WorkerMessageType.AUTH_ACCOUNT_LOGOUT,
++    WorkerMessageType.AUTH_ACCOUNT_SWITCH,
++    WorkerMessageType.AUTH_SESSIONS,
++] as const;
++
+ /* messages for communication with account */
+ type AccountAuthExtMessage = { type: WorkerMessageType.ACCOUNT_EXTENSION };
+ type AccountForkMessage = WithPayload<WorkerMessageType.ACCOUNT_FORK, ExtensionForkPayload>;
+@@ -215,10 +230,14 @@ type AccountProbe2Message = { type: WorkerMessageType.ACCOUNT_PROBE_2 };
  type AliasCreateMessage = WithPayload<WorkerMessageType.ALIAS_CREATE, AliasCreateRequest>;
  type AliasOptionsMessage = { type: WorkerMessageType.ALIAS_OPTIONS };
  
@@ -40,7 +171,7 @@ index 4de04edd..f235e1a4 100644
  type AuthOfflineSwitchMessage = { type: WorkerMessageType.AUTH_OFFLINE_SWITCH };
  type OfflineSetupOpenMessage = WithPayload<WorkerMessageType.OFFLINE_SETUP_OPEN, PromptDescriptor>;
  type PromptDismissMessage = WithPayload<WorkerMessageType.PROMPT_DISMISS, { id: PromptId }>;
-@@ -331,12 +340,16 @@ export type WorkerMessage =
+@@ -331,12 +350,16 @@ export type WorkerMessage =
      | AccountProbe2Message
      | AliasCreateMessage
      | AliasOptionsMessage
@@ -57,7 +188,7 @@ index 4de04edd..f235e1a4 100644
      | AuthUnlockMessage
      | AutofillActionMessage
      | AutofillCCQueryMessage
-@@ -440,9 +453,13 @@ type WorkerMessageResponseMap = {
+@@ -440,9 +463,13 @@ type WorkerMessageResponseMap = {
      [WorkerMessageType.ACCOUNT_FORK]: { payload: ExtensionForkResultPayload };
      [WorkerMessageType.ALIAS_CREATE]: Result;
      [WorkerMessageType.ALIAS_OPTIONS]: Result<AliasOptionsResult>;

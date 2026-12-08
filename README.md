@@ -83,16 +83,19 @@ Load `up/applications/pass-extension/dist` unpacked, or point your existing exte
 | `patches/switcher/` | Numbered, one-concern patches + `seams.list` semantic anchors |
 | `patches/catalog/` | Per-tag JSON pinning upstream SHA and every patch hash |
 | `config/fork.conf` | `PROTON_MAX_REF`, the newest validated release |
+| `config/release.conf` | `FORK_RELEASE_TAG`, the release tag baked into the build (`fork-dev` for development builds) |
 | `up/` | Disposable shallow checkout of `ProtonMail/WebClients` |
 | `versions/<tag>/<target>/` | Flat built extension + `build-info.json` for instant rollback |
-| `docs/` | Overview, seams, setup, scripts, security, threats, audit guide, decisions, troubleshooting, and the origin story (`dual-instance.md`) |
+| `docs/` | Overview, seams, setup, security, threats, audit guide, decisions, troubleshooting, and the origin story (`dualinstance.md`); index in [`docs/README.md`](./docs/README.md) |
+| `maintainer/` | Contributor and agent control plane: agents, phases, systems, shipped records, smoke runs, templates; script reference in `maintainer/systems/scripts.md` |
+| `AGENT.md` | Repository map and first reads for a new agent chat |
 | `assets/` | Proton Pass icon/wordmark used by this README |
 
 ## Releases
 
 Release tags use the `fork-1.45.0-rN` pattern; the latest is on the [releases page](https://github.com/zamdevio/protonpass/releases). Earlier releases are kept as history rather than rewritten.
 
-Every release is built by `scripts/patcher.sh` from the pinned upstream commit. [docs/scripts.md](./docs/scripts.md) describes the catalog, source hashes and CI verification.
+Every release is built by `scripts/patcher.sh` from the pinned upstream commit. [maintainer/systems/scripts.md](./maintainer/systems/scripts.md) describes the catalog, source hashes and CI verification.
 
 ## Compatibility gate
 
@@ -115,16 +118,18 @@ Applied in order by `scripts/apply.sh`:
 | # | File | Purpose | Status |
 | --- | --- | --- | --- |
 | 00 | `.npmrc` | `@protontech` → public npm (install-time only) | done |
-| 01 | `multiSessions.ts`, spec, package export, storage type | Registry keyed by `UserID` | done |
-| 02 | `auth.service.ts` + extension storage singleton | Add/switch/sign-out, token refresh, persistence guards | done |
-| 03 | `types/messages.ts` | Four worker message types | done |
-| 04 | UI providers, popup switcher, settings `Accounts` tab | Add/switch/sign-out controls and live account list | done |
+| 01 | `multiSessions.ts`, `accountLabel.ts`, specs, package exports, storage type | Registry keyed by `UserID`, pending revokes, account labels | done |
+| 02 | `auth.service.ts` + extension storage singleton, specs | Add/switch/sign-out, token refresh, revoke retry, switch progress | done |
+| 03 | `types/messages.ts`, `worker/channel.ts`, spec | Four worker message types, accepted from extension pages only | done |
+| 04 | UI providers, popup switcher, settings `Accounts` tab, switch overlay | Add/switch/sign-out controls, confirmations and live account list | done |
+| 05 | `forkReleases.ts`, Releases tab, popup notice, build defines | Baked release tag, validated `fork-status.json`, update and security notices | done |
+| 06 | `packages/pack/lib/config.ts` | Build date from `SOURCE_DATE_EPOCH` | done |
 
 Full evidence, exact anchors and design notes are in [`docs/seams.md`](./docs/seams.md).
 
-Read [`docs/audit-guide.md`](./docs/audit-guide.md) for a short reviewer walkthrough, [`docs/security.md`](./docs/security.md) for the security guarantee and residual risks, [`docs/threats.md`](./docs/threats.md) for the threat model, and [`SECURITY.md`](./SECURITY.md) to report a vulnerability.
+Read [`docs/auditguide.md`](./docs/auditguide.md) for a short reviewer walkthrough, [`docs/security.md`](./docs/security.md) for the security guarantee and residual risks, [`docs/threats.md`](./docs/threats.md) for the threat model, and [`SECURITY.md`](./SECURITY.md) to report a vulnerability.
 
-Why this repository exists, and what it replaces, is in [`docs/dual-instance.md`](./docs/dual-instance.md).
+Why this repository exists, and what it replaces, is in [`docs/dualinstance.md`](./docs/dualinstance.md).
 
 ## Environment overrides
 
