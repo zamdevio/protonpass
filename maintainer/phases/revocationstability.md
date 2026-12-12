@@ -1,7 +1,7 @@
 # Revocation stability (workstream)
 
-**Status:** planning and tracking only. No code, patch, tag or GitHub change comes with this document.
-**Branch:** `fix/phase1-clear` in `/workspace/review/protonpass` (uncommitted working tree on top of `main`).
+**Status:** in progress. RS-1 to RS-7 are implemented locally. RS-8's automated path is covered by the worker tests; the real offline browser check is still open. RS-9 packaging is in the working tree, and the real offline checks plus Firefox verification remain.
+**Branch:** `main` (working tree). The earlier note that this lived uncommitted on `fix/phase1-clear` is obsolete.
 **Related:** [`issuemap.md`](./issuemap.md), [`rollout.md`](./rollout.md) and [`questions.md`](./questions.md) (issue map, phased rollout, Q1-Q13), C-4 (revoke retry), BH-7 (revoke retry behaviour), the per-account security settings plan (patch 08).
 
 File references are relative to `up/` (the patched tree) unless they start with `scripts/`, `docs/` or `patches/`. They were read on this branch on 2026-12-08. "Verified" means read in code. "Hypothesis" means the code allows it but no test or live run confirms it yet.
@@ -38,6 +38,20 @@ The slice order in [Slices](#slices) differs from this decision numbering: slice
 15. **`saveAccount` guard:** the guard keys off the old session, not the user. It refuses a persist only for the session whose sign-out started, matched by the session `UID`, and never by `UserID`. A new sign-in of the same account while its old session is pending saves normally (RS-1).
 
 **Phase 2:** once revocation is solid, move on to the other items in the plan. Each one is tracked in this document.
+
+## Plan corrections (2026-12-12)
+
+These corrections keep the intended behaviour and remove assumptions that would force the slices to be redone.
+
+16. **Hard logout is recorded before the request.** Every hard logout records the active session's revoke before `logout` runs, including current-account sign-out, sign out all, and a lock-adapter logout. The account is removed from the registry when that logout ends the session. Soft logout does not record a revoke.
+17. **`onLogoutFailure` is a backup.** The hook still runs only for an offline revoke failure and receives only the `UID`. The wrapper snapshots the session while it is still readable, and if the record is missing after `logout` returns, it writes that snapshot before the sign-out continues. The hook is not the primary path for 5xx or other failures.
+18. **Resolve the immediate attempt before returning.** After a hard logout, the recorded revoke is retried once. Success or 401 drops the record before the operation returns, so a normal online sign-out does not leave a pending row. Any other failure keeps the record.
+19. **Revocation rows are identified by `UID`.** A pending old session and a new sign-in of the same `UserID` can exist together. Switch and resume keep reading `entries` only.
+20. **Cookie sessions skip the bearer probe.** The read-only `GET /core/v4/users` probe runs only when the pending record has an access token. A cookie session is retried by calling revoke with its cookie auth. A probe is never required for a cookie record.
+21. **Failed rows stay until a revoke succeeds.** A failed row is removed when a manual revoke succeeds or the server answers 401. "Remove from this device" is not part of this work unless that option is decided later.
+22. **Backoff floor.** The first automatic attempt right after sign-out stays immediate. Later automatic delays use the decided full-jitter formula, then wait at least 1 minute so the alarm floor is respected.
+23. **Store updates keep `queuedAt`.** Retry state is written with an update that changes attempt and state fields and never resets the original `queuedAt`.
+24. **Catalog hashes include the patched sources.** Patch 07 is added with its own hash. `files` and `sourceHashes` are updated for every file the patch adds or changes, including `auth.alarms.ts` when that file changes. Patches 00-06 keep their own file hashes.
 
 ## Current behaviour (verified)
 
@@ -148,7 +162,7 @@ Added 2026-12-08. Reordered 2026-12-08 so each slice builds on the one before it
 
 | Slice | Section | Goal | Status |
 |-------|---------|------|--------|
-| **RS-1** | [Record and sign-out path](#rs-1-record-and-sign-out-path) | Every sign-out (current, non-current, sign out all) records the revoke before logout; `onLogoutFailure` safety net; `saveAccount` guard against resurrection; full `PendingRevoke` record defined once | Not started |
+| **RS-1** | [Record and sign-out path](#rs-1-record-and-sign-out-path) | Every sign-out (current, non-current, sign out all) records the revoke before logout; `onLogoutFailure` safety net; `saveAccount` guard against resurrection; full `PendingRevoke` record defined once | Implemented locally |
 | **RS-2** | [Worker retries](#rs-2-silent-background-retries-with-backoff) | Silent background retries with backoff, the `switch::revoke-retry` alarm and single-flight | Not started |
 | **RS-3** | [Failed flip](#rs-3-7-day-give-up-flips-the-row-to-failed) | After 7 days the pending record flips to "failed" and automatic retries stop | Not started |
 | **RS-4** | [Manual revoke](#rs-4-manual-revoke-limited-to-3-tries-per-day-worker-side) | Manual Revoke limited to 3 tries per rolling 24 hours, enforced in the worker | Not started |
@@ -166,9 +180,9 @@ Verify with the [real offline test procedure](#real-offline-test-procedure) and 
 
 **Implementation notes**
 
-- **Record before the request.** Non-current sign-out already does this (L840-841). The current-account path and sign out all record a `PendingRevoke` for the active session **before** calling upstream `logout`. If the process dies or the network fails during `logout`, the record already exists.
-- **Wire `onLogoutFailure`.** The fork passes an `onLogoutFailure(UID)` callback in the core auth-service config. When it fires, it makes sure a `PendingRevoke` exists for that `UID` (it builds one from the in-memory session if the record-before step was skipped) and schedules a retry. This is the safety net for every hard-logout path that goes through upstream `logout`, including lock-adapter logouts (`lock/session/adapter.ts` L170, `lock/password/adapter.ts` L137, `lock/desktop/adapter.ts` L58). The hook runs before `authStore.clear()`, so the session fields are still readable there.
-- **Drop on success.** After upstream `logout` returns, the recorded revoke is resolved by the retry pass: `attemptRevoke` returns true on success or 401, so an already-revoked session is dropped on the first retry. This costs at most one extra revoke request per successful sign-out, and only when the immediate retry runs.
+- **Record before the request.** Non-current sign-out already does this (L840-841). Every hard logout, including current-account sign-out, sign out all, and lock-adapter logout, records a `PendingRevoke` for the active session **before** calling upstream `logout`. The wrapper around `logout` does this, because lock adapters call `logout` directly. Soft logout does not record. If the process dies or the network fails during `logout`, the record already exists. A hard logout that ends the session also removes that account from the registry.
+- **Wire `onLogoutFailure`.** The fork passes an `onLogoutFailure(UID)` callback in the core auth-service config. When it fires, it snapshots the session for that `UID` while the fields are still readable. After `logout` returns, a missing record is written from that snapshot and a retry is scheduled. This is the safety net for an offline failure, including lock-adapter logouts (`lock/session/adapter.ts` L170, `lock/password/adapter.ts` L137, `lock/desktop/adapter.ts` L58). The hook is not the path that covers 5xx failures; record-before does that.
+- **Drop on success.** After upstream `logout` returns, the recorded revoke is retried once and awaited. `attemptRevoke` returns true on success or 401, so an already-revoked session is dropped before the operation returns. This costs at most one extra revoke request per successful sign-out.
 - Upstream `logout` itself is not changed (ground rule: never weaken an upstream path). The fork records around it.
 - Also fixed in this slice, because the pending state must be reliable:
   - **Resurrect:** `saveAccount` (L579-580) accepts a persist when `authStore.getUserID()` matches even though the registry no longer knows the account. Fix: the guard keys off the old session, not the user. It refuses a persist only for the session whose sign-out started, matched by the session `UID`, and never by `UserID`. Signing the same account in again while its old session is pending creates a new session with a new `UID`; that new session saves normally, alongside the pending row. The store's ticket rule only cancels puts called **before** a `remove`, so a put started after the remove still needs this guard.
@@ -176,23 +190,26 @@ Verify with the [real offline test procedure](#real-offline-test-procedure) and 
 **Acceptance criteria**
 
 - Every sign-out path (current, non-current, sign out all, lock-driven hard logout) leaves a pending revoke record when the server revoke does not succeed, whatever the error type.
+- A successful online hard logout does not leave a pending record after the operation returns.
 - No path records a revoke for a session that upstream signed out with `soft: true`.
+- A lock-driven hard logout removes the ended account from the registry, so it cannot be switched to.
 - A persist of the old session whose sign-out started is refused, matched by its session `UID`; no other session is refused by the guard.
 - Signing the same account in again while its old session is pending succeeds: the new session (new `UID`) is saved as a signed-in row, and the pending row for the old session stays.
 
 **Checklist**
 
-- [ ] Record the active session's `PendingRevoke` before upstream `logout` in current-account sign-out.
-- [ ] Record it in sign out all, including when the active account is not in the registry.
-- [ ] Wire `onLogoutFailure` as a safety net that ensures the record exists and schedules a retry.
-- [ ] Worker test: current-account sign-out with an offline error leaves one pending record.
-- [ ] Worker test: current-account sign-out with a 500 leaves one pending record.
-- [ ] Worker test: non-current sign-out still leaves exactly one pending record (no duplicates per `UID`).
-- [ ] Worker test: lock-driven hard logout while offline leaves a pending record.
-- [ ] Define the full `PendingRevoke` record in one go: `state`, `attempts`, `lastAttemptAt`, `nextAttemptAt`, `manualAttempts` and `failedAt` (all optional, like `isPendingRevoke`); validate on read. Later slices only use these fields.
-- [ ] Guard `saveAccount` so it refuses a persist only for the session whose sign-out started, matched by session `UID`, never by `UserID`.
-- [ ] Worker test: a persist started during current-account sign-out does not resurrect the account.
-- [ ] Worker test: signing in again to an account whose old session is pending succeeds; the new session is saved and the pending row for the old `UID` stays.
+- [x] Record the active session's `PendingRevoke` before upstream `logout` in current-account sign-out.
+- [x] Record it in sign out all, including when the active account is not in the registry.
+- [x] Record it before a lock-driven hard logout, and remove that account from the registry.
+- [x] Wire `onLogoutFailure` as a safety net that restores a missing record after `logout` returns.
+- [x] Worker test: current-account sign-out with an offline error leaves one pending record.
+- [x] Worker test: current-account sign-out with a 500 leaves one pending record.
+- [x] Worker test: non-current sign-out still leaves exactly one pending record (no duplicates per `UID`).
+- [x] Worker test: lock-driven hard logout while offline leaves a pending record.
+- [x] Define the full `PendingRevoke` record in one go: `state`, `attempts`, `lastAttemptAt`, `nextAttemptAt`, `manualAttempts` and `failedAt` (all optional, like `isPendingRevoke`); validate on read. Later slices only use these fields.
+- [x] Guard `saveAccount` so it refuses a persist only for the session whose sign-out started, matched by session `UID`, never by `UserID`.
+- [x] Worker test: a persist started during current-account sign-out does not resurrect the account.
+- [x] Worker test: signing in again to an account whose old session is pending succeeds; the new session is saved and the pending row for the old `UID` stays.
 
 ### RS-2: silent background retries with backoff
 
@@ -557,11 +574,11 @@ scripts/revocation.sh                                                    # paste
 2. **Copy token.** Decided 2026-12-08, final rule the same day; replaces earlier same-day wording: `fork-dev` builds only, never in release builds. In `fork-dev` the button is available on any row that still holds tokens: signed-in rows; pending-revocation rows, which keep `AccessToken`/`RefreshToken` (or the cookie fields) for the offline retry; and failed rows, which keep the same fields until the revoke succeeds or the user removes them. It is unavailable only once the account is fully gone from the device and its tokens are deleted: after a successful revoke, after "Remove from this device", or after any other path that wipes the record. See the Copy token rule under [RS-5](#rs-5-settings-ui-built-once).
 3. **Manual limit window.** Decided 2026-12-08: rolling 24 hours, not a calendar day, so the limit cannot be doubled around midnight. See [RS-4](#rs-4-manual-revoke-limited-to-3-tries-per-day-worker-side).
 4. **Backoff numbers.** Decided 2026-12-08: base 1 minute, cap 6 hours, full jitter, as proposed.
-5. **Failed rows.** Should a failed row offer "Remove from this device" (which drops the kept tokens and leaves the server session to be ended from Proton's web security page), or stay until revoked?
+5. **Failed rows.** Settled for implementation on 2026-12-12: a failed row stays until a revoke succeeds or the server answers 401. "Remove from this device" is not added unless it is decided later.
 6. **Sign out all.** Decided 2026-12-08: yes. Sign out all while offline turns every account into a pending row, the same as single sign-out.
 7. **Lock-driven hard logouts.** Decided 2026-12-08: yes. A logout forced by a lock adapter creates a visible pending row, through `onLogoutFailure`.
-8. **Cookie sessions.** How does the probe check a `cookies: true` pending record that has no bearer token?
-9. **Adding the same account again while it is pending.** Keep both rows (the pending old session and the new signed-in session), since they are different `UID`s? (Assumed yes.)
+8. **Cookie sessions.** Settled for implementation on 2026-12-12: a cookie record is not checked with the bearer probe. It is retried by calling revoke with cookie auth.
+9. **Adding the same account again while it is pending.** Settled by the `saveAccount` guard decision: keep both rows, because they are different `UID`s.
 10. **Recent sign-outs window.** Decided 2026-12-08: a fixed 48 hours, not configurable and not rolling. Each entry is removed 48 hours after its `completedAt`. Users who do not want the history press Clear (with its inline confirm) or turn off the "Track recent sign-outs" toggle. See [User controls for recent sign-outs](#user-controls-for-recent-sign-outs).
 
 ---

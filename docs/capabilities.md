@@ -37,7 +37,7 @@ Details: [`../maintainer/phases/peraccountsecurity.md`](../maintainer/phases/per
 
 ## 3. Behaviour changes
 
-**Status:** Planned. Revocation stability is the active workstream: planned in full and not yet coded. Today, only signing out another (non-current) account queues a revoke, and that revoke is dropped after 7 days instead of turning into a failed row.
+**Status:** Implemented locally. The automated checks cover the retry, failed-row, manual Revoke and settings behaviour. The real offline browser check is still open.
 
 Sign-out tells you what happened on Proton's servers, not only on this device.
 
@@ -52,7 +52,7 @@ Details: [`../maintainer/phases/revocationstability.md`](../maintainer/phases/re
 
 ## 4. Retry hook
 
-**Status:** Planned. Upstream has an unused `onLogoutFailure` hook, and the fork does not set it yet. The fix for the current-account offline sign-out that never retries is part of this work.
+**Status:** Implemented locally. Every hard logout is recorded before the revoke, and a current-account offline sign-out leaves a pending record that later retries can finish. The real offline browser check is still open.
 
 Proton's sign-out code has a hook, `onLogoutFailure`, that runs when a revoke fails because the device is offline, but nothing uses it. The fork finishes this hook.
 
