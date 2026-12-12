@@ -7,6 +7,24 @@
 # scripts/upstream.sh. Never downloads, merges or edits repository files.
 set -euo pipefail
 
+for arg in "$@"; do
+    case "$arg" in
+        -h|--help)
+            cat <<'EOF'
+Usage: scripts/drift.sh
+
+Check for Proton Pass releases newer than PROTON_MAX_REF and update the
+upstream-drift issue. Set DRY_RUN=1 to report without writing.
+
+Options:
+  -h, --help   Show this help.
+EOF
+            exit 0
+            ;;
+        *) printf 'drift: unknown argument: %s (try --help)\n' "$arg" >&2; exit 1 ;;
+    esac
+done
+
 ROOT="${FORK_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 
 GH_BIN="${GH_BIN:-gh}"

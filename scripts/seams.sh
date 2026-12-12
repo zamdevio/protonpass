@@ -45,6 +45,8 @@ done < "$LIST"
 if (( ${#failures[@]} )); then
     printf 'ERROR: seam verification failed for %s:\n' "$(head -1 "$UP_DIR/.fork-ref" 2>/dev/null || echo 'up/')" >&2
     for f in "${failures[@]}"; do printf '  - %s\n' "$f" >&2; done
+    printf 'Next: fix the anchor in patches/switcher/, then run scripts/seams.sh\n' >&2
+    printf 'Or rebuild with scripts/patcher.sh run proton-pass@1.45.0 --force\n' >&2
     exit 1
 fi
 

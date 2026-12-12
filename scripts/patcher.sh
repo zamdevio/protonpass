@@ -126,11 +126,15 @@ case "$CMD" in
             fork_commit="$("$GIT_BIN" -C "$FORK_ROOT" rev-parse HEAD 2>/dev/null || echo unknown)"
             fork_dirty=false
             [[ -n "$("$GIT_BIN" -C "$FORK_ROOT" status --porcelain 2>/dev/null)" ]] && fork_dirty=true
+            local node_version pnpm_version
+            node_version="$("$NODE_BIN" -v)"
+            pnpm_version="$("$PNPM_BIN" -v 2>/dev/null || true)"
             node_run - "$snapshot" "$catalog_file_path" "$UP_DIR/.fork-applied" "$UP_DIR/.fork-ref" "$BUILD_TARGET" \
-                "$FORK_RELEASE_TAG" "$fork_commit" "$fork_dirty" <<'NODE'
+                "$FORK_RELEASE_TAG" "$fork_commit" "$fork_dirty" "$node_version" "$pnpm_version" "$UP_DIR" <<'NODE'
 const fs = require('fs');
 const path = require('path');
-const [out, catalogFile, appliedFile, refFile, target, forkTag, forkCommit, forkDirty] = process.argv.slice(2);
+const crypto = require('crypto');
+const [out, catalogFile, appliedFile, refFile, target, forkTag, forkCommit, forkDirty, nodeVersion, pnpmVersion, upDir] = process.argv.slice(2);
 const catalog = JSON.parse(fs.readFileSync(catalogFile, 'utf8'));
 const manifest = JSON.parse(fs.readFileSync(path.join(out, 'manifest.json'), 'utf8'));
 const measuredSha = fs.readFileSync(refFile, 'utf8').trim().split('\n')[1];
@@ -149,11 +153,53 @@ const info = {
     forkTag,
     forkCommit,
     forkDirty: forkDirty === 'true',
+    patchHashes: catalog.patches,
+    nodeVersion,
+    pnpmVersion,
+    sourceTreeHash: crypto
+        .createHash('sha256')
+        .update(
+            Object.keys(catalog.sourceHashes || {})
+                .sort()
+                .map((name) => `${name}:${crypto.createHash('sha256').update(fs.readFileSync(path.join(upDir, name))).digest('hex')}`)
+                .join('\n')
+        )
+        .digest('hex'),
+    fullTreeHash: (() => {
+        const skip = new Set(['node_modules', '.git', 'dist', 'coverage']);
+        const files = [];
+        const walkTree = (dir, rel) => {
+            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+                if (skip.has(entry.name)) continue;
+                const nextRel = rel ? `${rel}/${entry.name}` : entry.name;
+                const full = path.join(dir, entry.name);
+                if (entry.isDirectory()) walkTree(full, nextRel);
+                else if (entry.isFile()) files.push(nextRel);
+            }
+        };
+        walkTree(upDir, '');
+        files.sort();
+        const hash = crypto.createHash('sha256');
+        for (const name of files) {
+            hash.update(name);
+            hash.update('\0');
+            hash.update(fs.readFileSync(path.join(upDir, name)));
+            hash.update('\0');
+        }
+        return hash.digest('hex');
+    })(),
     builtAt: new Date().toISOString(),
 };
+for (const key of ['forkTag', 'forkCommit', 'upstreamSha', 'patchHashes', 'nodeVersion', 'pnpmVersion', 'sourceTreeHash', 'fullTreeHash']) {
+    if (info[key] === undefined || info[key] === '' || info[key] === null) {
+        throw new Error(`build-info.json is missing ${key}`);
+    }
+}
+if (!Array.isArray(info.patchHashes) || info.patchHashes.length === 0) {
+    throw new Error('build-info.json patchHashes must list the applied patches');
+}
 fs.writeFileSync(path.join(out, 'build-info.json'), JSON.stringify(info, null, 2));
 
-const crypto = require('crypto');
 const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
     const full = path.join(dir, e.name);
     return e.isDirectory() ? walk(full) : [full];
@@ -166,21 +212,32 @@ const lines = walk(out)
     .map((name) => `${crypto.createHash('sha256').update(fs.readFileSync(path.join(out, name))).digest('hex')}  ${name}`);
 fs.writeFileSync(path.join(out, 'checksums.sha256'), lines.join('\n') + '\n');
 NODE
-            note "snapshot saved to $snapshot"
+            ok "snapshot saved to $snapshot"
         }
 
         mkdir -p "$(dirname "$LOG_FILE")"
         : > "$LOG_FILE"
+        # Keep the first failing stage as the run result. A pipeline used only
+        # to capture output must not let a later successful step hide it.
+        strip_log() { sed -E $'s/\x1B\\[[0-9;]*[A-Za-z]//g'; }
         if [[ $SILENT -eq 1 ]]; then
             exec 3>&1
             set +e
-            ( set -e; STAGE_FD=3 run_pipeline "$TAG" ) > "$LOG_FILE" 2>&1
-            rc=$?
+            ( set -e; STAGE_FD=3 run_pipeline "$TAG" ) 2>&1 | strip_log > "$LOG_FILE"
+            rc=${PIPESTATUS[0]}
             set -e
+            if (( rc != 0 )); then
+                report "[patcher] run FAILED (exit $rc) — errors from $LOG_FILE:"
+                report_errors
+                exit "$rc"
+            fi
         else
             set +e
-            run_pipeline "$TAG" 2>&1 | tee "$LOG_FILE"
+            raw_log="$(mktemp)"
+            ( set -e; run_pipeline "$TAG" ) 2>&1 | tee "$raw_log"
             rc=${PIPESTATUS[0]}
+            strip_log < "$raw_log" > "$LOG_FILE"
+            rm -f "$raw_log"
             set -e
         fi
 
@@ -190,7 +247,7 @@ NODE
             exit "$rc"
         fi
         summarize_log || exit $?
-        report "full run log: $LOG_FILE"
+        ok "full run log: $LOG_FILE"
         ;;
 
     *)

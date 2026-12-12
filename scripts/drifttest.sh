@@ -5,6 +5,23 @@
 # Usage: scripts/drifttest.sh        (exit 0 when every check passes)
 set -uo pipefail
 
+for arg in "$@"; do
+    case "$arg" in
+        -h|--help)
+            cat <<'EOF'
+Usage: scripts/drifttest.sh
+
+Run the offline drift watcher checks. Exit 0 when every check passes.
+
+Options:
+  -h, --help   Show this help.
+EOF
+            exit 0
+            ;;
+        *) printf 'drifttest: unknown argument: %s (try --help)\n' "$arg" >&2; exit 1 ;;
+    esac
+done
+
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT

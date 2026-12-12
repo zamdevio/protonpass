@@ -28,10 +28,14 @@ jobs:
         with:
           node-version: '26.14.0'
 
-      - name: Enable pnpm via corepack
-        run: corepack enable
+      - name: Enable pnpm 12.25.1 via corepack
+        run: |
+          corepack enable
+          corepack prepare pnpm@12.25.1 --activate
 
       - name: Reproduce the validated build from a clean checkout
+        env:
+          FORK_DOUBLE_BUILD: '1'
         run: bash scripts/patcher.sh run proton-pass@1.45.0 --force --silent -t ${{ matrix.target }}
 
       - name: Show build attestation
@@ -46,9 +50,4 @@ jobs:
           path: versions/proton-pass@1.45.0/${{ matrix.target }}/
 
   # Safari stays on hold: it needs macOS 13+, a native Xcode wrapper and a Mac
-  # test machine. Flip the guard when that target is actually worked on.
-  safari:
-    if: false
-    runs-on: macos-14
-    steps:
-      - run: echo "Safari is unverified and unsupported for now."
+  # test machine. No Safari job is defined while that target is unverified.

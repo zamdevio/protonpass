@@ -9,10 +9,10 @@
 | Slice | Goal | Status |
 |-------|------|--------|
 | **CI-1** | Five actions on mutable tags (`@v4`); `verify.yml` has no `permissions:` block and no `persist-credentials: false`. | Implemented locally (zizmor not in CI). |
-| **CI-2** | `patcher.sh` `run` case: duplicate `-h\|--help` is unreachable; actionlint flags `if: false` in `verify.yml`. | Partial. |
+| **CI-2** | `patcher.sh` `run` case: duplicate `-h\|--help` is unreachable; actionlint flags `if: false` in `verify.yml`. | Implemented locally. |
 | **CI-3** | No CodeQL, zizmor, gitleaks, osv in CI; Dependabot security updates disabled; no branch protection or rulesets; secret scanning and push protection are enabled. | Blocked on Q11. |
-| **CI-4** | Upstream lockfile has 26 packages with advisories (cross-spawn CRITICAL on Windows batch spawn, dompurify HIGH not reachable, react-router ReDoS, tar, minimatch, xlsx, others in build tooling). None introduced by the fork. | Open. |
-| **CI-5** | A CI job builds twice on separate runners and compares checksums. | Open. |
+| **CI-4** | Upstream lockfile has 26 packages with advisories (cross-spawn CRITICAL on Windows batch spawn, dompurify HIGH not reachable, react-router ReDoS, tar, minimatch, xlsx, others in build tooling). None introduced by the fork. | Implemented locally. Weekly informational scan added. |
+| **CI-5** | A CI job builds twice on separate runners and compares checksums. | Partial. The verify job builds twice on the same runner and compares checksums. A separate-runner comparison is not added. |
 | **CI-6** | Upstream drift watcher: one issue per upstream version, throttled reminders, fail red on lookup errors. | Implemented 2026-12-08. |
 
 ### CI-1: S-1
@@ -29,7 +29,7 @@
 - **Scope:** Issue-map fix: Move `-h\|--help` before the catch-all; delete the Safari job (documented as on hold).
 - **Files touched:** Touches: scripts, workflows
 - **Acceptance / verify:** Tests: shellcheck and actionlint in CI Acceptance: Both clean
-- **Status:** Partial.
+- **Status:** Implemented locally. The disabled Safari job is removed.
 
 ### CI-3: N-1
 
@@ -45,7 +45,7 @@
 - **Scope:** Issue-map fix: Scheduled osv-scanner job (informational) with an allowlist note; track in the status doc.
 - **Files touched:** Touches: workflows
 - **Acceptance / verify:** Tests: - Acceptance: Weekly report
-- **Status:** Open.
+- **Status:** Implemented locally. Weekly informational scan added.
 
 ### CI-5: Reproducibility double build
 
@@ -53,7 +53,7 @@
 - **Scope:** From [`../systems/build.md`](../systems/build.md) (Reproducibility).
 - **Files touched:** `.github/workflows/verify.yml`.
 - **Acceptance / verify:** Two builds produce identical checksums.
-- **Status:** Open.
+- **Status:** Partial. The verify job builds twice on the same runner and compares checksums.
 
 ### CI-6: Upstream drift watcher redesign
 

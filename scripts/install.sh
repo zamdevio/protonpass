@@ -46,5 +46,26 @@ fi
 note "installing with frozen lockfile (scripts skipped, lockfile policy skipped, unused patches allowed)"
 pnpm_run i --frozen-lockfile --ignore-scripts --trust-lockfile
 
+note "resolved integrity of rewritten @protontech packages"
+node_run - "$UP_DIR/pnpm-lock.yaml" <<'NODE'
+const fs = require('fs');
+const file = process.argv[2];
+const text = fs.readFileSync(file, 'utf8');
+const lines = text.split('\n');
+let current = '';
+let count = 0;
+for (const line of lines) {
+    const pkg = line.match(/^\s{2}['"]?(@protontech\/[^:'"]+)/);
+    if (pkg) current = pkg[1];
+    const integrity = line.match(/integrity:\s*(\S+)/);
+    if (current && integrity) {
+        console.log(`[patcher] ${current} ${integrity[1]}`);
+        count += 1;
+        current = '';
+    }
+}
+console.log(`[patcher] logged integrity for ${count} @protontech lockfile entries`);
+NODE
+
 git -C "$UP_DIR" checkout HEAD -- .npmrc
 note "install complete; .npmrc restored to upstream"

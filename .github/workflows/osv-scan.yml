@@ -1,0 +1,66 @@
+name: osv-scan
+
+# Informational weekly advisory report for the upstream lockfile.
+# Findings do not fail the job. Scanner or download failures do.
+# Known upstream advisories are tracked in docs/security.md; none are
+# introduced by the fork. This report does not apply an allowlist that
+# hides findings.
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out this repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Install Node.js 26
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '26.14.0'
+
+      - name: Enable pnpm 12.25.1 via corepack
+        run: |
+          corepack enable
+          corepack prepare pnpm@12.25.1 --activate
+
+      - name: Fetch the pinned upstream lockfile
+        run: bash scripts/setup.sh
+        env:
+          PROTON_REF: proton-pass@1.45.0
+          PROTON_FORCE: '1'
+
+      - name: Install osv-scanner 2.7.1
+        run: |
+          curl -fsSL -o osv-scanner https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_amd64
+          echo "fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8  osv-scanner" | sha256sum -c -
+          chmod +x osv-scanner
+
+      - name: Scan the upstream lockfile
+        run: |
+          set +e
+          ./osv-scanner scan source --lockfile up/pnpm-lock.yaml | tee osv-report.txt
+          status=${PIPESTATUS[0]}
+          set -e
+          {
+            echo '## osv-scanner weekly report'
+            echo
+            echo 'Informational scan of the pinned upstream lockfile. Findings are upstream advisories unless a later report says otherwise.'
+            echo
+            echo '```'
+            cat osv-report.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$status" -ne 0 && "$status" -ne 1 ]]; then
+            exit "$status"
+          fi

@@ -37,6 +37,9 @@ if [[ $DRY -eq 1 ]]; then
 fi
 
 git -C "$UP_DIR" reset --hard HEAD >/dev/null
+# Patch-created files can remain untracked after a reset. Remove those leftovers
+# so the next apply starts from the pinned upstream tree.
+"$GIT_BIN" -C "$UP_DIR" clean -fd -- applications packages >/dev/null
 rm -f "$UP_DIR/.fork-applied"
 note "tracked files restored; patches in $PATCH_DIR untouched"
 git -C "$UP_DIR" status --short | head -20 || true
