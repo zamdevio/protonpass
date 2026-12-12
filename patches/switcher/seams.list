@@ -57,3 +57,24 @@ applications/pass-extension/src/lib/components/Extension/ExtensionCore.tsx	<Swit
 applications/pass-extension/src/lib/forkReleases.ts	export const parseForkStatus
 applications/pass-extension/src/lib/forkReleases.ts	export const DEV_RELEASE_TAG
 packages/pack/lib/config.ts	SOURCE_DATE_EPOCH
+packages/pass/lib/auth/multiSessions.ts	updateRevoke:
+applications/pass-extension/src/app/worker/services/auth/auth.service.ts	const signingOutUIDs
+applications/pass-extension/src/app/worker/services/auth/auth.service.ts	const recordActiveRevoke
+applications/pass-extension/src/app/worker/services/auth/auth.service.ts	onLogoutFailure:
+applications/pass-extension/src/app/worker/services/auth/auth.service.ts	const scheduleRevokeRetry
+applications/pass-extension/src/app/worker/services/auth/auth.service.ts	const manualRevoke
+applications/pass-extension/src/app/worker/services/auth/auth.alarms.ts	REVOKE_RETRY_ALARM
+applications/pass-extension/src/types/messages.ts	AUTH_REVOKE_RETRY
+packages/pass/lib/auth/multiSessions.ts	revokeBackoffDelay
+packages/pass/lib/auth/multiSessions.ts	completeRevoke:
+applications/pass-extension/src/app/pages/settings/Views/Accounts.tsx	Pending revocation
+applications/pass-extension/src/app/pages/settings/Views/Accounts.tsx	Recent sign-outs
+packages/pass/lib/auth/accountLabel.ts	maskParkedEmail
+packages/pass/components/Menu/Dropdown/MenuUser.tsx	Manage accounts
+packages/pass/components/Menu/Sidebar/MenuUserPanel.tsx	Manage accounts
+applications/pass-extension/src/app/pages/settings/SettingsTabs.tsx	settings-switch-progress
+applications/pass-extension/src/lib/components/Extension/SwitchProgressOverlay.tsx	useSwitchProgressState
+applications/pass-extension/src/lib/forkReleases.ts	checkForkSecurity
+applications/pass-extension/src/lib/forkReleases.ts	requiresUpdate
+applications/pass-extension/src/app/popup/Views/ReleaseGate.tsx	release-required-update
+applications/pass-extension/src/app/popup/Views/ReleaseNotice.tsx	release-severity-

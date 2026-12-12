@@ -166,6 +166,34 @@ One entry per file in `patches/switcher/`. Answer every bullet for each patch on
 - [ ] The upstream tag lookup still filters `proton-pass@X.Y.Z` tags only and compares versions numerically; the "newer upstream" notice logic is correct for the new version.
 - [ ] Anchors `parseForkStatus`, `DEV_RELEASE_TAG` and `forkReleases.spec.ts` pass; `fork-status.json` at the repo root still validates against the parser.
 
+#### `09-decision-free.patch`
+
+- **Changes:** `accountLabel.ts` (+ spec), `multiSessions.ts`, `switch.ts`, `Accounts.tsx`, `SettingsTabs.tsx`, `SwitchProgressOverlay.tsx`, `MenuDropdown.tsx`, `MenuUser.tsx`, `MenuUserPanel.tsx`, `fork-accounts.spec.tsx` and `auth.switch.spec.ts`.
+- **Security and behaviour:** parked-account emails are masked until clicked, lock state is shown from saved `lockMode`, the account header opens the switch list, and settings shows switch progress instead of the blank lock page. No new network calls.
+- [ ] Two accounts with the same display name stay distinguishable after masking.
+- [ ] The header opens the account list, and a single saved account offers Manage accounts.
+- [ ] During a switch, an unauthorized settings page shows `settings-switch-progress` instead of the blank lock page.
+- [ ] Anchors `maskParkedEmail`, `Manage accounts` and `settings-switch-progress` pass.
+
+#### `10-release-status.patch`
+
+- **Changes:** `forkReleases.ts` (+ spec), `releaseStatus.spec.ts`, `ReleaseNotice.tsx`, `ReleaseGate.tsx`, `Main.tsx`, `SettingsTabs.tsx`, `Views/Releases.tsx`, `webpack.config.ts` and `globals.d.ts`.
+- **Security and behaviour:** release builds fetch the live status file even when update checks are off. Severity decides the notice. High and critical flags hide vault contents. A bad signature or failed fetch keeps the last accepted flag.
+- [ ] A version 1 flag without severity still parses as medium.
+- [ ] An unknown severity rejects the whole file.
+- [ ] Development builds make no security request and are not flagged.
+- [ ] Anchors `checkForkSecurity`, `requiresUpdate` and `release-required-update` pass.
+
+#### `07-revocation-stability.patch`
+
+- **Changes:** `multiSessions.ts` (+ spec), `auth.service.ts`, `auth.alarms.ts`, `auth.switch.spec.ts`, `messages.ts`, `channel.fork.spec.ts`, `Accounts.tsx`, `SessionsProvider.tsx`, `ExtensionCore.tsx`, `switch.ts` and `fork-accounts.spec.tsx`.
+- **Security and behaviour:** records every hard logout before revoke, retries queued revokes with backoff, keeps failed rows, limits manual revoke, and shows pending rows only in settings. Copy token stays limited to `fork-dev` and is answered by the worker.
+- [ ] A hard logout records the active session by `UID` before `logout`, and a successful revoke drops that record.
+- [ ] Automatic retries respect `nextAttemptAt`, and a record older than 7 days becomes `failed` instead of being dropped.
+- [ ] `AUTH_REVOKE_RETRY` refuses a fourth manual attempt within 24 hours without an API call, and content-script origins stay unauthorized.
+- [ ] `AUTH_SESSIONS` returns revocation rows without tokens. Pending rows are omitted from the popup switcher.
+- [ ] Anchors `scheduleRevokeRetry`, `manualRevoke`, `REVOKE_RETRY_ALARM` and `AUTH_REVOKE_RETRY` pass.
+
 #### `06-reproducible-build.patch`
 
 - **Changes:** `packages/pack/lib/config.ts` only; the baked build date is read from `SOURCE_DATE_EPOCH`.
@@ -177,10 +205,12 @@ One entry per file in `patches/switcher/`. Answer every bullet for each patch on
 
 Contributor-only recovery; keep it out of `docs/*`. Full plan: [`../phases/tooling.md`](../phases/tooling.md).
 
-- A stale `up/` (wrong ref or upstream SHA) is detected by `verify_catalog`. Replace it with consent: `scripts/setup.sh <tag> -y` or `scripts/patcher.sh run <tag> -y` (or `--force`).
-- Missing seams/anchors or source drift: run `scripts/seams.sh`, inspect `patches/switcher/seams.list`, and update anchors semantically (never by line number). Do not hand-merge generated output.
-- `no test results detected`: confirm vitest ran and the log parser found counts; re-run with `scripts/smoke.sh`.
+- A stale `up/` (wrong ref or upstream SHA) is detected by `verify_catalog`. Replace it with consent: `scripts/setup.sh <tag> -y` or `scripts/patcher.sh run <tag> -y` (or `--force`). Non-interactive runs need `-y` or `--force`.
+- Missing seams or anchors: `scripts/seams.sh` prints each missing file or anchor. Update the anchor in `patches/switcher/seams.list` semantically, never by line number, then run `scripts/seams.sh` again.
+- Missing files or source drift: compare the printed path with the catalog `files` list, restore with `scripts/revert.sh`, then `scripts/apply.sh`. Do not hand-merge generated output.
+- `no test results detected`: confirm vitest ran and the log parser found counts, then re-run `scripts/smoke.sh`. If `up/` is incomplete, rebuild with `scripts/patcher.sh run proton-pass@1.45.0 --force`.
 - Prefer a fresh clone over patching `up/` by hand: `scripts/revert.sh` restores tracked files to the pinned upstream state.
+- Environment problems: `scripts/doctor.sh` reports git, Node 26, pnpm and optional check tools.
 
 ### Verify and finish
 
