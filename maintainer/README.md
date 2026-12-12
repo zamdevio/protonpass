@@ -22,6 +22,9 @@
 | [`phases/questions.md`](./phases/questions.md) | Decisions waiting on the user |
 | [`decisions.md`](./decisions.md) | Settled decisions, with date, status and source |
 | [`systems/releases.md`](./systems/releases.md) | Release and tag proposal |
+| [`phases/releasestatus.md`](./phases/releasestatus.md) | Release status, compromised-build banners, and required updates |
+| [`phases/sessionkeep.md`](./phases/sessionkeep.md) | Parked-session keepalive, inactive-session removal, and lock-screen switching |
+| [`phases/queue.md`](./phases/queue.md) | Detailed work order for the next slices |
 | [`shipped/phase1fixes.md`](./shipped/phase1fixes.md) | Phase 1 fixes, committed, merged and pushed |
 | [`phases/checklist.md`](./phases/checklist.md) | One-time checklist for the first proper release |
 | [`systems/upstream.md`](./systems/upstream.md) | Version bump end to end; permanent per-patch and whole-set checklist for every new upstream version |
