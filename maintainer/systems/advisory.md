@@ -14,12 +14,19 @@
    at most), `url` = the advisory URL on github.com/zamdevio/protonpass. Sign the file (Q9).
 5. Removing the flag later is a second status commit. Old tags stay.
 
+## Flag, promote, and unflag
+
+1. Flag: commit an updated `fork-status.json` on `main` with `security.blockAtOrBelow`, `severity`, `message`, and `url`. Sign it as `fork-status.json.sig` once the offline key exists.
+2. Promote: ship the fixed release, then publish `fork-status.json` with that release through `scripts/releaseartifacts.sh`. The packaged copy names the release tag it belongs to.
+3. Unflag: commit a status file that removes or raises `blockAtOrBelow` after the fixed release is the one users should install. Old tags stay.
+
 Honest limit: a compromised build can ignore its own checker. The banner protects users of
 intact old builds; the GitHub advisory remains the reliable channel.
 
 ---
 
 **Related:**
+- [`../phases/releasestatus.md`](../phases/releasestatus.md) — severity banners, required updates, and the status file shipped with a tagged release
 - [`../phases/behaviour.md`](../phases/behaviour.md) — BH-3 consent prompt, BH-8 banner is not a hard gate
 - [`../phases/issuemap.md`](../phases/issuemap.md) — C-3, B-3, V-5
 - [`../../fork-status.json`](../../fork-status.json)

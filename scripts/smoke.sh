@@ -48,7 +48,7 @@ if [[ "${SKIP_TESTS:-0}" != 1 ]]; then
         lib/auth/accountLabel
     note "vitest: extension worker auth, broker and fork UI subset"
     pnpm_run --filter proton-pass-extension exec vitest run src/app/worker/services/auth src/app/worker/channel.fork.spec.ts \
-        src/lib/forkReleases.spec.ts src/tests/fork-accounts.spec.tsx
+        src/lib/forkReleases.spec.ts src/lib/forkReleases.coverage.spec.ts src/lib/releaseStatus.spec.ts src/tests/fork-accounts.spec.tsx
 fi
 
 if [[ "${SKIP_BUILD:-0}" != 1 ]]; then
@@ -68,6 +68,23 @@ if [[ "${SKIP_BUILD:-0}" != 1 ]]; then
             die "release tag $FORK_RELEASE_TAG is not baked into the dist bundles"
     fi
     note "release tag baked: $FORK_RELEASE_TAG"
+
+    if [[ "${FORK_DOUBLE_BUILD:-0}" == 1 ]]; then
+        first_sums="$(mktemp)"
+        # Hash the dist the same way the snapshot does, without build-info.
+        ( cd "$DIST" && find . -type f ! -name build-info.json ! -name checksums.sha256 -print0 | sort -z | xargs -0 sha256sum ) > "$first_sums"
+        note "building a second time to compare checksums"
+        BUILD_TARGET="$BUILD_TARGET" FORK_RELEASE_TAG="$FORK_RELEASE_TAG" SOURCE_DATE_EPOCH="$SOURCE_DATE_EPOCH" \
+            pnpm_run --filter proton-pass-extension run build:extension
+        second_sums="$(mktemp)"
+        ( cd "$DIST" && find . -type f ! -name build-info.json ! -name checksums.sha256 -print0 | sort -z | xargs -0 sha256sum ) > "$second_sums"
+        if ! cmp -s "$first_sums" "$second_sums"; then
+            rm -f "$first_sums" "$second_sums"
+            die "double build checksums differ"
+        fi
+        rm -f "$first_sums" "$second_sums"
+        note "double build checksums match"
+    fi
 
     node_run - "$MANIFEST" "$EXPECTED_VERSION" "$BUILD_TARGET" <<'NODE'
 const fs = require('fs');

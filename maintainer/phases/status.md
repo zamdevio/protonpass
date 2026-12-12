@@ -2,7 +2,9 @@
 
 > **Skim:** Rollout Phase 3: validation of `fork-status.json`, the consent prompt, the advisory flow behind the banner, tag grammar.
 
-**Status:** one slice implemented locally, others open or blocked. Depends on R-1 and rollout Phase 2. **Related:** [`../systems/advisory.md`](../systems/advisory.md) · [`rollout.md`](./rollout.md) · [`issuemap.md`](./issuemap.md)
+**Status:** one slice implemented locally, others open or blocked. Depends on R-1 and rollout Phase 2. **Related:** [`../systems/advisory.md`](../systems/advisory.md) · [`releasestatus.md`](./releasestatus.md) · [`rollout.md`](./rollout.md) · [`issuemap.md`](./issuemap.md)
+
+The dedicated follow-up for severity banners, required updates, and the status file shipped with a tagged release is [`releasestatus.md`](./releasestatus.md).
 
 ## Slices
 

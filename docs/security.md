@@ -15,7 +15,7 @@ This is a design guarantee, not a claim that the fork is flawless. It is backed 
 | Extension storage is isolated to the extension origin | `browser.storage.local` remains the only persistence location. No page or other extension can read it through normal APIs. |
 | Permissions, CSP, manifest and `externally_connectable` are unchanged | No patch touches those files. No new external listeners are added. |
 | Crypto primitives and lock adapters are unchanged | No patch modifies `sessionBlobCryptoHelper`, `digestSession`, or any lock adapter. One lock configuration still follows the active account. |
-| Sessions can be revoked and invalid sessions fail closed | Signing out revokes the session and drops its blob; a resume that reports an invalid session removes that account with a notification. |
+| Sessions can be revoked and invalid sessions fail closed | Signing out revokes the session and drops its blob; a resume that reports an invalid session removes that account with a notification. A hard logout whose revoke does not succeed stays queued and is retried. After 7 days the row becomes failed and stays until a manual revoke succeeds or the server returns 401. |
 | Builds come from reviewed source | The catalog pins the upstream commit and patch hashes. `run` re-checks the commit after cloning and hash-checks the patched source tree before building. |
 
 ## Session data
@@ -155,11 +155,16 @@ The exact adversarial-case list for each release is in that release's notes on t
 ## Residual risk
 
 - No independent third-party penetration test has been performed.
+- Install keeps `--frozen-lockfile --ignore-scripts --trust-lockfile` and rewrites the `@protontech` scope to public npm. Lockfile integrity is still enforced. Lifecycle scripts are skipped, so a compromised package cannot run install scripts here. `--trust-lockfile` skips pnpm's lockfile policy check; revisit it when pnpm exposes a narrower flag. Four upstream `@tpe/*` lockfile entries still carry sha1 integrity. The registry patch hash is pinned in the catalog. Install logs the resolved integrity of rewritten `@protontech` packages.
+- A weekly informational osv-scanner job reports advisories in the pinned upstream lockfile. The report does not fail the build. Known findings stay upstream advisories; the fork does not add those packages. No allowlist hides a finding from the report.
 - The add intent is bound to fork state, tab ID and expiry, but not to the fork selector, which Proton assigns when the login tab is created. A script compromise on the Proton origin that opened the tab could read the state from its own URL. That origin is already trusted by upstream's `externally_connectable` list, so a full compromise there is outside this fork's threat model.
 - The Firefox build passes the same unit tests as Chrome, but its manual smoke test is still pending. Safari is on hold and unverified: it needs macOS 13+, a native Xcode wrapper and a Mac test machine, and keeps the stock UI.
-- The optional release check (Settings → Releases, off by default) contacts `api.github.com` and reveals the user's IP and that they run this fork. It only shows a notice with links; it never downloads or installs anything.
-  - It reads three things: the fork's release list, `fork-status.json` and Proton's `proton-pass@` tags.
-  - `fork-status.json` at the repository root can flag a compromised build range (`security.blockAtOrBelow`, with a message and link) or announce a sunset once upstream ships multi-account. A flagged build shows a red notice that cannot be dismissed. This is an advisory: a compromised build could ignore it, so a GitHub security advisory should accompany it.
+- Release builds fetch `fork-status.json` for security notices even when the optional update check is off. That request contacts `api.github.com` and reveals the user's IP and that they run this fork. Development builds do not make this security request.
+- The optional release check (Settings → Releases, off by default) still controls ordinary update notices. It reads the fork's release list and Proton's `proton-pass@` tags. It never downloads or installs anything.
+  - `fork-status.json` at the repository root can flag a compromised build range (`security.blockAtOrBelow`, with a message, link, severity and action) or announce a sunset once upstream ships multi-account.
+  - A missing severity on a version 1 flag is treated as medium: a banner that cannot be dismissed, with vault use still available. Low is dismissible. High and critical hide vault contents until the installed build is newer than the flagged range. The banner and update link stay visible.
+  - When a public key is baked into the build, the status file is accepted only with a valid `fork-status.json.sig`. A bad signature or failed fetch keeps the last accepted security flag. An unsigned file cannot raise high or critical.
+  - This is an advisory: a compromised build could ignore it, so a GitHub security advisory should accompany it.
   - A newer upstream tag is only reported; nothing is downloaded.
 - The guarantee is not proven. Adversarial audits keep finding new issues, so treat it as a design goal backed by the controls above.
 - A Proton security release needs a new validated catalog before this fork follows it.
