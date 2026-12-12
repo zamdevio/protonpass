@@ -8,8 +8,8 @@
 
 | Slice | Goal | Status |
 |-------|------|--------|
-| **BP-1** | Builds are not bit-reproducible: `DATE_VERSION` is the build time (7 bundles differ per build); `builtAt` is in `build-info.json`; CI uses floating `node-version: '26'`. | Partial. |
-| **BP-2** | `build-info.json` records only the upstream tag and sha. It has no fork tag, no fork commit, no patch hashes, no tool versions, so an artifact cannot be traced to a release. `verify_source` hashes patched files only. | Partial. |
+| **BP-1** | Builds are not bit-reproducible: `DATE_VERSION` is the build time (7 bundles differ per build); `builtAt` is in `build-info.json`; CI uses floating `node-version: '26'`. | Implemented locally. |
+| **BP-2** | `build-info.json` records only the upstream tag and sha. It has no fork tag, no fork commit, no patch hashes, no tool versions, so an artifact cannot be traced to a release. `verify_source` hashes patched files only. | Implemented locally. |
 | **BP-3** | A new `rN` tag is cut for every commit, including docs and CI changes (r34 says "no new build was produced"). Users with an identical extension see "update available"; the number does not mean the extension changed. 34 releases in about 30 hours. | Blocked on Q12. |
 | **BP-4** | 33 of 34 tags are lightweight and unsigned (only `r19` is annotated and signed); 7 early commits are unsigned; no tag protection ruleset. | Blocked on Q11. |
 | **BP-5** | No release artifacts, no provenance, no CHANGELOG file; release notes exist only as GitHub release bodies. | Blocked on Q8. |
@@ -20,7 +20,7 @@
 - **Scope:** Issue-map fix: `DATE_VERSION` and `SOURCE_DATE_EPOCH` from the upstream commit date; drop `builtAt` from the checksummed set; pin Node 26.14.0 and the pnpm version. CI builds twice and compares `checksums.sha256`.
 - **Files touched:** Touches: `smoke.sh`, `verify.yml`
 - **Acceptance / verify:** Tests: CI job Acceptance: Two builds produce identical checksums
-- **Status:** Partial.
+- **Status:** Implemented locally.
 
 ### BP-2: R-3
 
@@ -28,7 +28,7 @@
 - **Scope:** Issue-map fix: Record `forkTag`, `forkCommit`, `upstreamSha`, patch hashes, node/pnpm versions; add a full-tree hash of `up/` after patching.
 - **Files touched:** Touches: `patcher.sh`
 - **Acceptance / verify:** Tests: Spec on the JSON shape Acceptance: `build-info.json` identifies the release
-- **Status:** Partial.
+- **Status:** Implemented locally.
 
 ### BP-3: V-1
 

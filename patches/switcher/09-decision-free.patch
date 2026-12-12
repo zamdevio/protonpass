@@ -1,0 +1,796 @@
+--- a/applications/pass-extension/src/app/pages/settings/SettingsTabs.tsx
++++ b/applications/pass-extension/src/app/pages/settings/SettingsTabs.tsx
+@@ -1,5 +1,5 @@
+ import type { ComponentProps, FC } from 'react';
+-import { useEffect, useMemo, useState } from 'react';
++import { useEffect, useMemo, useRef, useState } from 'react';
+ import { useSelector } from 'react-redux';
+ import { useHistory } from 'react-router-dom';
+ 
+@@ -25,6 +25,7 @@
+ import { PASS_APP_NAME } from '@proton/shared/lib/constants';
+ 
+ import { ExtensionHead } from '../../../lib/components/Extension/ExtensionHead';
++import { useSwitchProgressState } from '../../../lib/components/Extension/SwitchProgressOverlay';
+ import { useExtensionReauth } from '../../../lib/hooks/useExtensionReauth';
+ import { SettingsFooter } from './SettingsFooter';
+ import { SettingsHeader } from './SettingsHeader';
+@@ -113,6 +114,33 @@
+ export const SettingsTabs: FC<Props> = ({ pathname }) => {
+     const { authorized, status } = useAppState();
+     const onReauth = useExtensionReauth();
++    const { progress, ready } = useSwitchProgressState();
++    const sawSwitch = useRef(false);
++
++    /** A switch drops authorization and would otherwise paint the blank lock
++     * page. Keep the progress state visible, then reload this page once. */
++    useEffect(() => {
++        if (progress) {
++            sawSwitch.current = true;
++            return;
++        }
++        if (ready && sawSwitch.current) {
++            sawSwitch.current = false;
++            window.location.reload();
++        }
++    }, [progress, ready]);
++
++    if (!authorized && (!ready || progress)) {
++        return (
++            <div className="flex flex-column items-center justify-center my-auto" role="status" aria-live="polite">
++                {progress ? (
++                    <span className="block color-norm" data-testid="settings-switch-progress">
++                        {progress.email ? c('Info').t`Switching to ${progress.email}…` : c('Info').t`Switching account…`}
++                    </span>
++                ) : null}
++            </div>
++        );
++    }
+ 
+     if (authorized) {
+         return (
+--- a/applications/pass-extension/src/app/pages/settings/Views/Accounts.tsx
++++ b/applications/pass-extension/src/app/pages/settings/Views/Accounts.tsx
+@@ -9,7 +9,7 @@
+ import { usePassCore } from '@proton/pass/components/Core/PassCoreProvider';
+ import { useAllSessions } from '@proton/pass/components/Core/SessionsProvider';
+ import { ConfirmationPrompt } from '@proton/pass/components/Confirmation/ConfirmationPrompt';
+-import { getAccountLabel } from '@proton/pass/lib/auth/accountLabel';
++import { getAccountLabel, maskParkedEmail } from '@proton/pass/lib/auth/accountLabel';
+ import type { SwitchableSession } from '@proton/pass/lib/auth/switch';
+ import { canSwitchAccounts } from '@proton/pass/lib/auth/switch';
+ import noop from '@proton/utils/noop';
+@@ -39,6 +39,7 @@
+     const [trackHistory, setTrackHistory] = useState(true);
+     const [explainer, setExplainer] = useState<SwitchableSession>();
+     const [confirmClear, setConfirmClear] = useState(false);
++    const [revealed, setRevealed] = useState<string>();
+     const devBuild = getCurrentRelease().dev;
+ 
+     const refreshHistory = () =>
+@@ -105,13 +106,23 @@
+             {signedIn.map((session) => {
+                 const { UserID } = session;
+                 const active = UserID === currentUserID;
+-                const label = getAccountLabel(session);
++                const masked = !active && revealed !== UserID;
++                const fullLabel = getAccountLabel(session);
++                const label = getAccountLabel(
++                    masked ? { ...session, PrimaryEmail: maskParkedEmail(session.PrimaryEmail) } : session
++                );
++                const locked = Boolean(session.lockMode && session.lockMode !== 'NONE');
+                 return (
+                     <div key={UserID} className="flex items-center justify-space-between gap-2 py-2">
+-                        <span className="text-ellipsis" data-testid="account-row-label">
++                        <span
++                            className="text-ellipsis"
++                            data-testid="account-row-label"
++                            onClick={masked ? () => setRevealed(UserID) : undefined}
++                        >
+                             <strong>{label.primary}</strong>
+                             {label.secondary ? ` — ${label.secondary}` : ''}
+                             {active ? ` (${c('Label').t`current`})` : ''}
++                            {locked ? ` (${c('Label').t`Locked`})` : ''}
+                         </span>
+                         <div className="flex gap-2 shrink-0">
+                             {devBuild ? (
+@@ -130,7 +141,7 @@
+                                 icon
+                                 color="danger"
+                                 shape="ghost"
+-                                title={c('Action').t`Sign out ${label.primary}`}
++                                title={c('Action').t`Sign out ${fullLabel.primary}`}
+                                 onClick={() => setConfirmSignOut(session)}
+                             >
+                                 <IcArrowOutFromRectangle />
+--- a/applications/pass-extension/src/app/worker/services/auth/auth.switch.spec.ts
++++ b/applications/pass-extension/src/app/worker/services/auth/auth.switch.spec.ts
+@@ -549,6 +549,53 @@
+             expect(savedRevokes()).toEqual([expect.objectContaining({ UID: 'uid-b' })]);
+         });
+ 
++        test('an offline sign out all leaves a pending record for each account', async () => {
++            await setupTwoAccounts();
++            (api as any).mockRejectedValue(createOfflineError({}));
++            auth.resumeSession = vi.fn().mockResolvedValue(false);
++
++            await send(WorkerMessageType.AUTH_ACCOUNT_LOGOUT, { all: true });
++
++            expect(savedRevokes().map((row: any) => row.UID).sort()).toEqual(['uid-a', 'uid-b']);
++        });
++
++        test('a current-account offline sign-out is retried when connectivity returns', async () => {
++            const { multiSessions } = registry;
++            await multiSessions.put(makeSession('a'));
++            await multiSessions.put(makeSession('b'));
++            authStore.setSession(makeSession('b'));
++            hoisted.data.set('ps', JSON.stringify(makeSession('b')));
++            (api as any).mockRejectedValue(createOfflineError({}));
++            auth.resumeSession = vi.fn().mockResolvedValue(false);
++
++            await send(WorkerMessageType.AUTH_ACCOUNT_LOGOUT, { userID: 'user-b' });
++            expect(savedRevokes()).toEqual([expect.objectContaining({ UID: 'uid-b' })]);
++
++            (api as any).mockResolvedValue({ Code: 1000 });
++            await multiSessions.updateRevoke('uid-b', { nextAttemptAt: Date.now() - 1 });
++            const [[listener]] = (ctx.service.connectivity.subscribe as any).mock.calls;
++            listener({ type: 'status', status: ConnectivityStatus.ONLINE });
++            await auth.retryPendingRevokes();
++            expect(savedRevokes()).toEqual([]);
++        });
++
++        test('a probe that finds the session gone drops the pending row', async () => {
++            await registry.multiSessions.queueRevoke({
++                UID: 'uid-x',
++                UserID: 'user-x',
++                AccessToken: 'a',
++                RefreshToken: 'r',
++                PrimaryEmail: 'x@example.com',
++                queuedAt: Date.now(),
++            });
++            (api as any).mockRejectedValue(createApiError('Error', { status: 401 } as Response, {} as any, {}));
++            await auth.retryPendingRevokes();
++            expect(savedRevokes()).toEqual([]);
++            expect((api as any).mock.calls.some(([config]: any) => String(config?.url ?? '').includes('refresh'))).toBe(
++                false
++            );
++        });
++
+         test('retries when connectivity comes back', async () => {
+             const { multiSessions } = registry;
+             await multiSessions.queueRevoke({
+@@ -636,4 +683,65 @@
+             expect(hoisted.writes.filter(([key]) => key === SWITCH_PROGRESS_KEY)).toEqual([]);
+         });
+     });
++
++    describe('account add, history and copy token', () => {
++        test('add account opens a login tab and records the intent', async () => {
++            (browser.tabs as any).onRemoved.removeListener = vi.fn();
++            (browser.tabs.create as any).mockResolvedValueOnce({ id: 17 });
++            await expect(send(WorkerMessageType.AUTH_ACCOUNT_ADD)).resolves.toEqual({ ok: true });
++            expect(browser.tabs.create).toHaveBeenCalled();
++            expect(browser.tabs.onRemoved.addListener).toHaveBeenCalled();
++
++            const listener = (browser.tabs.onRemoved.addListener as any).mock.calls.at(-1)[0];
++            listener(17);
++            expect(browser.tabs.onRemoved.removeListener).toHaveBeenCalled();
++        });
++
++        test('add account fails when the login tab has no id', async () => {
++            (browser.tabs.create as any).mockResolvedValueOnce({});
++            await expect(send(WorkerMessageType.AUTH_ACCOUNT_ADD)).resolves.toMatchObject({ ok: false });
++        });
++
++        test('revoke history actions update the stored history flags', async () => {
++            await expect(send(WorkerMessageType.AUTH_REVOKE_HISTORY, { action: 'track', track: false })).resolves.toEqual({
++                ok: true,
++            });
++            await expect(send(WorkerMessageType.AUTH_REVOKE_HISTORY, { action: 'seen' })).resolves.toEqual({ ok: true });
++            await expect(send(WorkerMessageType.AUTH_REVOKE_HISTORY, { action: 'clear' })).resolves.toEqual({ ok: true });
++            const sessions = await send(WorkerMessageType.AUTH_SESSIONS);
++            expect(sessions.trackRevokeHistory).toBe(false);
++        });
++
++        test('copy token is limited to fork-dev and resolves pending, saved and active sessions', async () => {
++            const { multiSessions } = registry;
++            await multiSessions.put(makeSession('a'));
++            await multiSessions.queueRevoke({
++                UID: 'uid-p',
++                UserID: 'user-p',
++                AccessToken: 'pending-access',
++                RefreshToken: 'pending-refresh',
++                PrimaryEmail: 'p@example.com',
++                queuedAt: Date.now(),
++            });
++            authStore.setSession(makeSession('b'));
++
++            const pending = await send(WorkerMessageType.AUTH_COPY_TOKEN, { UID: 'uid-p', pending: true });
++            expect(pending.ok).toBe(true);
++            expect(pending.text).toContain('UID=uid-p');
++
++            const saved = await send(WorkerMessageType.AUTH_COPY_TOKEN, { UID: 'uid-a' });
++            expect(saved.ok).toBe(true);
++            expect(saved.text).toContain('UID=uid-a');
++
++            const active = await send(WorkerMessageType.AUTH_COPY_TOKEN, { UID: 'uid-b' });
++            expect(active.ok).toBe(true);
++            expect(active.text).toContain('UID=uid-b');
++
++            await expect(send(WorkerMessageType.AUTH_COPY_TOKEN, { UID: 'missing' })).resolves.toEqual({ ok: false });
++
++            (globalThis as any).FORK_RELEASE_TAG = 'fork-1.45.0-r34';
++            await expect(send(WorkerMessageType.AUTH_COPY_TOKEN, { UID: 'uid-a' })).resolves.toEqual({ ok: false });
++            delete (globalThis as any).FORK_RELEASE_TAG;
++        });
++    });
+ });
+--- a/applications/pass-extension/src/lib/components/Extension/SwitchProgressOverlay.tsx
++++ b/applications/pass-extension/src/lib/components/Extension/SwitchProgressOverlay.tsx
+@@ -15,8 +15,9 @@
+ 
+ /** Follows the worker's `switch:progress` flag, so every open popup and
+  * settings page shows the same state while an account switch runs. */
+-export const useSwitchProgress = (): SwitchProgress | null => {
++export const useSwitchProgressState = (): { progress: SwitchProgress | null; ready: boolean } => {
+     const [progress, setProgress] = useState<SwitchProgress | null>(null);
++    const [ready, setReady] = useState(false);
+ 
+     useEffect(() => {
+         let active = true;
+@@ -26,7 +27,15 @@
+             if (area === 'local' && SWITCH_PROGRESS_KEY in changes) apply(changes[SWITCH_PROGRESS_KEY]?.newValue);
+         };
+ 
+-        getExtensionLocalStorage().getItem(SWITCH_PROGRESS_KEY).then(apply).catch(noop);
++        getExtensionLocalStorage()
++            .getItem(SWITCH_PROGRESS_KEY)
++            .then((raw) => {
++                apply(raw);
++                if (active) setReady(true);
++            })
++            .catch(() => {
++                if (active) setReady(true);
++            });
+         browser.storage.onChanged.addListener(onStorage);
+ 
+         return () => {
+@@ -43,9 +52,11 @@
+         return () => clearTimeout(timer);
+     }, [progress]);
+ 
+-    return progress;
++    return { progress, ready };
+ };
+ 
++export const useSwitchProgress = (): SwitchProgress | null => useSwitchProgressState().progress;
++
+ export const SwitchProgressOverlay: FC = () => {
+     const progress = useSwitchProgress();
+     if (!progress) return null;
+--- a/applications/pass-extension/src/tests/fork-accounts.spec.tsx
++++ b/applications/pass-extension/src/tests/fork-accounts.spec.tsx
+@@ -72,10 +72,19 @@
+         const labels = screen
+             .getAllByTestId('account-row-label')
+             .map((row) => row.querySelector('strong')?.textContent);
+-        expect(labels).toEqual(['a@proton.me', 'b@proton.me']);
++        expect(labels).toEqual(['a@proton.me', 'b@***@proton.me']);
+         expect(screen.getAllByTestId('account-row-label')[1].textContent).toContain('Same Name');
+     });
+ 
++    test('a parked account masks its email until the row is clicked and shows a lock badge', () => {
++        renderAccounts([session('a'), session('b', { lockMode: 'SESSION' })]);
++        const parked = screen.getAllByTestId('account-row-label')[1];
++        expect(parked.querySelector('strong')?.textContent).toBe('b@***@proton.me');
++        expect(parked.textContent).toContain('Locked');
++        fireEvent.click(parked);
++        expect(screen.getAllByTestId('account-row-label')[1].querySelector('strong')?.textContent).toBe('b@proton.me');
++    });
++
+     test('per-account sign-out asks for confirmation naming the email', async () => {
+         renderAccounts([session('a'), session('b')]);
+ 
+--- a/packages/pass/components/Menu/Dropdown/MenuDropdown.tsx
++++ b/packages/pass/components/Menu/Dropdown/MenuDropdown.tsx
+@@ -22,7 +22,7 @@
+ import { PASS_APP_NAME, PASS_SHORT_APP_NAME } from '@proton/shared/lib/constants';
+ 
+ import { AccountPath } from '../../../constants';
+-import { formatAccountLabel } from '../../../lib/auth/accountLabel';
++import { formatAccountLabel, maskParkedEmail } from '../../../lib/auth/accountLabel';
+ import { canSwitchAccounts } from '../../../lib/auth/switch';
+ import { useUserInitiatedLock } from '../../../hooks/auth/useUserInitiatedLock';
+ import { type MenuItem, useMenuItems } from '../../../hooks/useMenuItems';
+@@ -102,7 +102,9 @@
+         () =>
+             availableSessions.map((session) => ({
+                 onClick: withAppMenuClose(() => void switchAccount?.(session.UserID)),
+-                label: formatAccountLabel(session),
++                label: `${formatAccountLabel({ ...session, PrimaryEmail: maskParkedEmail(session.PrimaryEmail) })}${
++                    session.lockMode && session.lockMode !== 'NONE' ? ` (${c('Label').t`Locked`})` : ''
++                }`,
+                 icon: IcArrowsSwitch,
+             })),
+         [availableSessions, switchAccount, withAppMenuClose]
+--- a/packages/pass/components/Menu/Dropdown/MenuUser.tsx
++++ b/packages/pass/components/Menu/Dropdown/MenuUser.tsx
+@@ -1,11 +1,18 @@
+ import { memo } from 'react';
+ import { useSelector } from 'react-redux';
+ 
++import { c } from 'ttag';
++
++import { usePopperAnchor } from '@proton/atoms/Popper/usePopperAnchor';
++import Dropdown from '@proton/components/components/dropdown/Dropdown';
++import DropdownMenu from '@proton/components/components/dropdown/DropdownMenu';
+ import { IcStar } from '@proton/icons/icons/IcStar';
+ import clsx from '@proton/utils/clsx';
+ 
+ import { UpsellRef } from '../../../constants';
+ import { useLessAggressiveUpsell } from '../../../hooks/useLessAggressiveUpsell';
++import { formatAccountLabel, maskParkedEmail } from '../../../lib/auth/accountLabel';
++import { canSwitchAccounts } from '../../../lib/auth/switch';
+ import { isPaidPlan } from '../../../lib/user/user.predicates';
+ import {
+     selectIsPassBasicAdmin,
+@@ -14,6 +21,9 @@
+     selectUser,
+ } from '../../../store/selectors/user';
+ import { UpgradeButton } from '../../Upsell/UpgradeButton';
++import { useAvailableSessions } from '../../Core/SessionsProvider';
++import { usePassCore } from '../../Core/PassCoreProvider';
++import { DropdownMenuButton } from '../../Layout/Dropdown/DropdownMenuButton';
+ import { MenuUpsellCard } from '../Upsell/MenuUpsellCard';
+ 
+ export const MenuUser = memo(() => {
+@@ -21,25 +31,81 @@
+     const passBasicAdmin = useSelector(selectIsPassBasicAdmin);
+     const planDisplayName = useSelector(selectPlanDisplayName);
+     const user = useSelector(selectUser);
++    const { addAccount, switchAccount, openSettings } = usePassCore();
++    const sessions = useAvailableSessions();
++    const anchor = usePopperAnchor<HTMLButtonElement>();
++    const switchable = Boolean(addAccount && canSwitchAccounts);
+ 
+     /** B2C only: the full-width upgrade button is replaced by a quieter
+      * benefits card. B2B users keep the button. */
+     const lessAggressiveUpsell = useLessAggressiveUpsell();
+ 
++    const identity = (
++        <span className={clsx('flex items-center flex-nowrap', isPaidPlan(passPlan) && 'ui-orange')}>
++            <IcStar className="mr-3" color="var(--interaction-norm)" />
++            <span className="text-left">
++                <div className="text-sm text-ellipsis">{user?.Email}</div>
++                <div className="text-sm" style={{ color: 'var(--interaction-norm)' }}>
++                    {planDisplayName}
++                </div>
++            </span>
++        </span>
++    );
++
+     return (
+         <>
+             <div className="flex items-center justify-space-between flex-nowrap gap-2 py-2 px-4">
+-                <span className={clsx('flex items-center flex-nowrap', isPaidPlan(passPlan) && 'ui-orange')}>
+-                    <IcStar className="mr-3" color="var(--interaction-norm)" />
+-                    <span className="text-left">
+-                        <div className="text-sm text-ellipsis">{user?.Email}</div>
+-                        <div className="text-sm" style={{ color: 'var(--interaction-norm)' }}>
+-                            {planDisplayName}
+-                        </div>
+-                    </span>
+-                </span>
++                {switchable ? (
++                    <button
++                        type="button"
++                        ref={anchor.anchorRef}
++                        onClick={anchor.toggle}
++                        aria-label={c('Action').t`Switch account`}
++                        className="flex items-center flex-nowrap bg-transparent border-0 p-0"
++                    >
++                        {identity}
++                    </button>
++                ) : (
++                    identity
++                )}
+             </div>
+ 
++            {switchable ? (
++                <Dropdown anchorRef={anchor.anchorRef} isOpen={anchor.isOpen} onClose={anchor.close}>
++                    <DropdownMenu>
++                        {sessions.map((session) => (
++                            <DropdownMenuButton
++                                key={session.UserID}
++                                label={`${formatAccountLabel({
++                                    ...session,
++                                    PrimaryEmail: maskParkedEmail(session.PrimaryEmail),
++                                })}${session.lockMode && session.lockMode !== 'NONE' ? ` (${c('Label').t`Locked`})` : ''}`}
++                                onClick={() => {
++                                    anchor.close();
++                                    void switchAccount?.(session.UserID);
++                                }}
++                            />
++                        ))}
++                        {sessions.length === 0 ? (
++                            <DropdownMenuButton
++                                label={c('Action').t`Manage accounts`}
++                                onClick={() => {
++                                    anchor.close();
++                                    openSettings?.('accounts');
++                                }}
++                            />
++                        ) : null}
++                        <DropdownMenuButton
++                            label={c('Action').t`Add account`}
++                            onClick={() => {
++                                anchor.close();
++                                addAccount?.();
++                            }}
++                        />
++                    </DropdownMenu>
++                </Dropdown>
++            ) : null}
++
+             {(!isPaidPlan(passPlan) || passBasicAdmin) && BUILD_TARGET !== 'safari' && (
+                 <div className="pb-2 px-4">
+                     {lessAggressiveUpsell ? (
+--- a/packages/pass/components/Menu/Sidebar/MenuUserPanel.tsx
++++ b/packages/pass/components/Menu/Sidebar/MenuUserPanel.tsx
+@@ -13,7 +13,7 @@
+ import { selectPassPlan, selectPlanDisplayName, selectUser } from '../../../store/selectors/user';
+ import { UserPanel } from '../../Account/UserPanel';
+ import { usePassCore } from '../../Core/PassCoreProvider';
+-import { formatAccountLabel } from '../../../lib/auth/accountLabel';
++import { formatAccountLabel, maskParkedEmail } from '../../../lib/auth/accountLabel';
+ import { canSwitchAccounts } from '../../../lib/auth/switch';
+ import { useAvailableSessions } from '../../Core/SessionsProvider';
+ import { DropdownMenuButton } from '../../Layout/Dropdown/DropdownMenuButton';
+@@ -45,7 +45,10 @@
+                         <DropdownMenuButton
+                             key={session.UserID}
+                             icon={IcArrowsSwitch}
+-                            label={formatAccountLabel(session)}
++                            label={`${formatAccountLabel({
++                                ...session,
++                                PrimaryEmail: maskParkedEmail(session.PrimaryEmail),
++                            })}${session.lockMode && session.lockMode !== 'NONE' ? ` (${c('Label').t`Locked`})` : ''}`}
+                             onClick={() => {
+                                 anchor.close();
+                                 void switchAccount?.(session.UserID);
+@@ -70,16 +73,84 @@
+     const user = useSelector(selectUser);
+     const passPlan = useSelector(selectPassPlan);
+     const planDisplayName = useSelector(selectPlanDisplayName);
++    const { addAccount, switchAccount, openSettings } = usePassCore();
++    const sessions = useAvailableSessions();
++    const anchor = usePopperAnchor<HTMLButtonElement>();
++    const switchable = Boolean(addAccount && canSwitchAccounts);
+ 
+-    return (
++    const panel = (
+         <UserPanel
+-            actions={<AccountSwitcher />}
++            actions={switchable ? undefined : <AccountSwitcher />}
+             email={user?.Email ?? ''}
+             name={user?.DisplayName ?? user?.Name ?? ''}
+             plan={passPlan}
+             planName={planDisplayName}
+         />
+     );
++
++    if (!switchable) {
++        return (
++            <UserPanel
++                actions={<AccountSwitcher />}
++                email={user?.Email ?? ''}
++                name={user?.DisplayName ?? user?.Name ?? ''}
++                plan={passPlan}
++                planName={planDisplayName}
++            />
++        );
++    }
++
++    return (
++        <>
++            <div className="flex items-center gap-2">
++                <button
++                    type="button"
++                    ref={anchor.anchorRef}
++                    onClick={anchor.toggle}
++                    aria-label={c('Action').t`Switch account`}
++                    className="flex-1 bg-transparent border-0 p-0 text-left"
++                >
++                    {panel}
++                </button>
++                <AccountSwitcher />
++            </div>
++            <Dropdown anchorRef={anchor.anchorRef} isOpen={anchor.isOpen} onClose={anchor.close}>
++                <DropdownMenu>
++                    {sessions.map((session) => (
++                        <DropdownMenuButton
++                            key={session.UserID}
++                            icon={IcArrowsSwitch}
++                            label={`${formatAccountLabel({
++                                ...session,
++                                PrimaryEmail: maskParkedEmail(session.PrimaryEmail),
++                            })}${session.lockMode && session.lockMode !== 'NONE' ? ` (${c('Label').t`Locked`})` : ''}`}
++                            onClick={() => {
++                                anchor.close();
++                                void switchAccount?.(session.UserID);
++                            }}
++                        />
++                    ))}
++                    {sessions.length === 0 ? (
++                        <DropdownMenuButton
++                            label={c('Action').t`Manage accounts`}
++                            onClick={() => {
++                                anchor.close();
++                                openSettings?.('accounts');
++                            }}
++                        />
++                    ) : null}
++                    <DropdownMenuButton
++                        icon={IcUserArrowRight}
++                        label={c('Action').t`Add account`}
++                        onClick={() => {
++                            anchor.close();
++                            addAccount?.();
++                        }}
++                    />
++                </DropdownMenu>
++            </Dropdown>
++        </>
++    );
+ });
+ 
+ MenuUserPanel.displayName = 'MenuUserPanelMemo';
+--- a/packages/pass/lib/auth/accountLabel.spec.ts
++++ b/packages/pass/lib/auth/accountLabel.spec.ts
+@@ -1,4 +1,4 @@
+-import { formatAccountLabel, getAccountLabel } from './accountLabel';
++import { formatAccountLabel, getAccountLabel, maskParkedEmail } from './accountLabel';
+ 
+ const session = (PrimaryEmail: string, DisplayName: string, UserID = 'user') => ({ PrimaryEmail, DisplayName, UserID });
+ 
+@@ -24,6 +24,11 @@
+         });
+     });
+ 
++    it('masks a parked email with the first two characters and the domain', () => {
++        expect(maskParkedEmail('alice@proton.me')).toBe('al***@proton.me');
++        expect(maskParkedEmail('bob@proton.me')).not.toBe(maskParkedEmail('alice@proton.me'));
++    });
++
+     it('falls back to the display name, then the user id', () => {
+         expect(getAccountLabel(session('', 'Name'))).toEqual({ primary: 'Name', secondary: undefined });
+         expect(getAccountLabel(session('', '', 'user-x'))).toEqual({ primary: 'user-x', secondary: undefined });
+--- a/packages/pass/lib/auth/accountLabel.ts
++++ b/packages/pass/lib/auth/accountLabel.ts
+@@ -21,6 +21,14 @@
+     return { primary, secondary };
+ };
+ 
++/** Mask a parked account email while keeping accounts distinguishable. */
++export const maskParkedEmail = (email: string): string => {
++    const value = email.trim();
++    const at = value.indexOf('@');
++    if (at <= 0) return value;
++    return `${value.slice(0, 2)}***${value.slice(at)}`;
++};
++
+ /** One-line form for menus: `email — name`. */
+ export const formatAccountLabel = (session: Pick<SwitchableSession, 'PrimaryEmail' | 'DisplayName' | 'UserID'>) => {
+     const { primary, secondary } = getAccountLabel(session);
+--- a/packages/pass/lib/auth/multiSessions.ts
++++ b/packages/pass/lib/auth/multiSessions.ts
+@@ -91,6 +91,7 @@
+         PrimaryEmail,
+         DisplayName: DisplayName || PrimaryEmail || session.UserID,
+         lastUsedAt: session.lastUsedAt,
++        lockMode: session.lockMode,
+     };
+ };
+ 
+--- a/packages/pass/lib/auth/switch.ts
++++ b/packages/pass/lib/auth/switch.ts
+@@ -18,6 +18,8 @@
+     PrimaryEmail: string;
+     UID: string;
+     UserID: string;
++    /** Lock mode of the saved session, used for the parked-account badge. */
++    lockMode?: string;
+     revocation?: {
+         state: 'pending' | 'failed';
+         queuedAt: number;
+--- /dev/null
++++ b/applications/pass-extension/src/lib/forkReleases.coverage.spec.ts
+@@ -0,0 +1,188 @@
++import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
++
++import {
++    checkForkRelease,
++    fetchForkStatus,
++    fetchLatestForkRelease,
++    fetchLatestUpstream,
++    getReleaseState,
++    setReleaseState,
++} from './forkReleases';
++
++const memory = new Map<string, string>();
++
++const installStorage = () => {
++    memory.clear();
++    vi.stubGlobal('localStorage', {
++        getItem: (key: string) => memory.get(key) ?? null,
++        setItem: (key: string, value: string) => {
++            memory.set(key, value);
++        },
++        removeItem: (key: string) => {
++            memory.delete(key);
++        },
++    });
++};
++
++const jsonResponse = (body: unknown, ok = true, status = 200) =>
++    ({
++        ok,
++        status,
++        json: async () => body,
++    }) as Response;
++
++beforeEach(() => {
++    installStorage();
++    vi.stubGlobal('fetch', vi.fn());
++});
++
++afterEach(() => {
++    vi.unstubAllGlobals();
++    vi.restoreAllMocks();
++});
++
++describe('release state storage', () => {
++    it('starts disabled and stores a patch', () => {
++        expect(getReleaseState()).toEqual({ enabled: false });
++        expect(setReleaseState({ enabled: true, dismissedFor: 'fork-1.45.0-r2' })).toMatchObject({
++            enabled: true,
++            dismissedFor: 'fork-1.45.0-r2',
++        });
++        expect(getReleaseState().enabled).toBe(true);
++    });
++
++    it('falls back when storage is corrupt and drops an invalid stored status', () => {
++        memory.set('fork::releases::v1', '{');
++        expect(getReleaseState()).toEqual({ enabled: false });
++        memory.set(
++            'fork::releases::v1',
++            JSON.stringify({ enabled: true, status: { version: 2 }, checkedAt: 1 })
++        );
++        expect(getReleaseState()).toEqual({ enabled: true, checkedAt: 1 });
++        memory.set(
++            'fork::releases::v1',
++            JSON.stringify({ enabled: true, status: { version: 1, security: { message: 'Keep' } } })
++        );
++        expect(getReleaseState().status).toEqual({ version: 1, security: { message: 'Keep' } });
++    });
++});
++
++describe('release fetches', () => {
++    it('reads a valid status file and rejects a malformed one', async () => {
++        vi.mocked(fetch).mockResolvedValueOnce(jsonResponse({ version: 1 }));
++        await expect(fetchForkStatus()).resolves.toEqual({ version: 1 });
++
++        vi.mocked(fetch).mockResolvedValueOnce(jsonResponse({ version: 2 }));
++        await expect(fetchForkStatus()).rejects.toThrow('bad status file');
++
++        vi.mocked(fetch).mockResolvedValueOnce({
++            ok: true,
++            status: 200,
++            json: async () => {
++                throw new Error('no json');
++            },
++        } as Response);
++        await expect(fetchForkStatus()).rejects.toThrow('bad status file');
++
++        vi.mocked(fetch).mockResolvedValueOnce(jsonResponse({}, false, 503));
++        await expect(fetchForkStatus()).rejects.toThrow('status responded 503');
++    });
++
++    it('returns the newest upstream tag', async () => {
++        vi.mocked(fetch).mockResolvedValueOnce(
++            jsonResponse([
++                { ref: 'refs/tags/proton-pass@1.44.0' },
++                { ref: 'refs/tags/proton-pass@1.45.0' },
++                { ref: 'refs/tags/other' },
++                null,
++            ])
++        );
++        await expect(fetchLatestUpstream()).resolves.toMatchObject({ version: '1.45.0' });
++
++        vi.mocked(fetch).mockResolvedValueOnce(jsonResponse({}));
++        await expect(fetchLatestUpstream()).rejects.toThrow('Unexpected upstream response');
++
++        vi.mocked(fetch).mockResolvedValueOnce(jsonResponse([]));
++        await expect(fetchLatestUpstream()).rejects.toThrow('No upstream tag found');
++
++        vi.mocked(fetch).mockResolvedValueOnce(jsonResponse([], false, 500));
++        await expect(fetchLatestUpstream()).rejects.toThrow('upstream responded 500');
++    });
++
++    it('returns the newest published fork release', async () => {
++        vi.mocked(fetch).mockResolvedValueOnce(
++            jsonResponse([
++                { tag_name: 'fork-1.45.0-r2', draft: false, prerelease: false, published_at: '2026-01-01' },
++                { tag_name: 'fork-1.45.0-r9', draft: false, prerelease: false },
++                { tag_name: 'fork-1.46.0-r1', draft: true, prerelease: false },
++                { tag_name: 'fork-1.46.0-r2', draft: false, prerelease: true },
++                { tag_name: 'not-a-fork-tag', draft: false, prerelease: false },
++                null,
++            ])
++        );
++        await expect(fetchLatestForkRelease()).resolves.toMatchObject({ tag: 'fork-1.45.0-r9' });
++
++        vi.mocked(fetch).mockResolvedValueOnce(jsonResponse({}));
++        await expect(fetchLatestForkRelease()).rejects.toThrow('Unexpected GitHub response');
++
++        vi.mocked(fetch).mockResolvedValueOnce(jsonResponse([]));
++        await expect(fetchLatestForkRelease()).rejects.toThrow('No fork release found');
++
++        vi.mocked(fetch).mockResolvedValueOnce(jsonResponse([], false, 404));
++        await expect(fetchLatestForkRelease()).rejects.toThrow('GitHub API responded 404');
++    });
++});
++
++describe('release check', () => {
++    const mockSuccess = () => {
++        vi.mocked(fetch).mockImplementation(async (input) => {
++            const url = String(input);
++            if (url.includes('fork-status.json')) return jsonResponse({ version: 1 });
++            if (url.includes('matching-refs')) return jsonResponse([{ ref: 'refs/tags/proton-pass@1.45.0' }]);
++            return jsonResponse([
++                { tag_name: 'fork-1.45.0-r4', draft: false, prerelease: false, published_at: '2026-02-02' },
++            ]);
++        });
++    };
++
++    it('does nothing while disabled unless forced', async () => {
++        await expect(checkForkRelease()).resolves.toEqual({ enabled: false });
++        expect(fetch).not.toHaveBeenCalled();
++    });
++
++    it('stores the latest release, status and upstream tag', async () => {
++        setReleaseState({ enabled: true });
++        mockSuccess();
++        const state = await checkForkRelease({ force: true });
++        expect(state.latest?.tag).toBe('fork-1.45.0-r4');
++        expect(state.status).toEqual({ version: 1 });
++        expect(state.upstream?.version).toBe('1.45.0');
++        expect(state.error).toBeUndefined();
++    });
++
++    it('skips a fresh check and runs again when forced', async () => {
++        setReleaseState({ enabled: true, checkedAt: Date.now() });
++        await expect(checkForkRelease()).resolves.toMatchObject({ enabled: true });
++        expect(fetch).not.toHaveBeenCalled();
++        mockSuccess();
++        await expect(checkForkRelease({ force: true })).resolves.toMatchObject({ latest: { tag: 'fork-1.45.0-r4' } });
++    });
++
++    it('keeps the last status after a network failure and clears it after a rejected file', async () => {
++        setReleaseState({ enabled: true, status: { version: 1, security: { message: 'Old' } } });
++        vi.mocked(fetch).mockRejectedValue(new Error('offline'));
++        const failed = await checkForkRelease({ force: true });
++        expect(failed.status).toEqual({ version: 1, security: { message: 'Old' } });
++        expect(failed.error).toContain('offline');
++
++        vi.mocked(fetch).mockImplementation(async (input) => {
++            const url = String(input);
++            if (url.includes('fork-status.json')) return jsonResponse({ version: 9 });
++            if (url.includes('matching-refs')) return jsonResponse([{ ref: 'refs/tags/proton-pass@1.46.0' }]);
++            return jsonResponse([{ tag_name: 'fork-1.45.0-r5', draft: false, prerelease: false }]);
++        });
++        const rejected = await checkForkRelease({ force: true });
++        expect(rejected.status).toBeUndefined();
++        expect(rejected.error).toContain('bad status file');
++    });
++});
