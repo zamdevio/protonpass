@@ -66,7 +66,10 @@ if [[ "${SKIP_BUILD:-0}" != 1 ]]; then
     if [[ "$FORK_RELEASE_TAG" != fork-dev ]]; then
         grep -rqF --include='*.js' "$FORK_RELEASE_TAG" "$DIST" || \
             die "release tag $FORK_RELEASE_TAG is not baked into the dist bundles"
-        if grep -rqF --include='*.js' 'Copy token' "$DIST"; then
+        # Locale catalogs and the upstream access-token dialog also contain
+        # "Copy token". The account action is the Copied/Copy token pair.
+        if grep -REq --include='*.js' --exclude-dir=chunk.locales \
+            '\.t`Copied`:\(0,[A-Za-z0-9_$]+\.c\)\("Action"\)\.t`Copy token`' "$DIST"; then
             die "release build still contains the Copy token action"
         fi
     fi
