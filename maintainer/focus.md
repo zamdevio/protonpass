@@ -8,7 +8,7 @@ them and says what may run in parallel.
 - **Branch:** `main` in `/workspace/review/protonpass` @ `b1ac4e1`, the signed merge commit of `fix/phase1-clear`, pushed to GitHub. `fix/phase1-clear` is deleted locally and on GitHub. Nothing is tagged or released. Commit author: `zamdevio <me@zamdev.io>`.
 - **Phase index (order, status, slices):** [`phases/README.md`](./phases/README.md).
 - **Past results:** [`shipped/status20261208.md`](./shipped/status20261208.md) (released through `fork-1.45.0-r34`) · [`shipped/phase1fixes.md`](./shipped/phase1fixes.md) (committed, merged and pushed) · run records [`smoke/runs/README.md`](./smoke/runs/README.md).
-- **Top priority:** keep parked token sessions alive, remove an inactive session from the saved list, and let the lock screens switch accounts ([`phases/sessionkeep.md`](./phases/sessionkeep.md)). The detailed order is [`phases/queue.md`](./phases/queue.md). Manual browser checks stay on hold until those slices are built.
+- **Top priority:** finish the remaining unblocked account work, then hand one manual-check list to the user. The detailed order is [`phases/queue.md`](./phases/queue.md). Manual browser checks wait for that final product pass.
 - **Settled decisions:** [`decisions.md`](./decisions.md) lists every decision the owner has settled, with its date and source.
 - **Restructure (done):** it landed in the merge `b1ac4e1` (root `AGENT.md`, `maintainer/agents/`, hyphen-free file names, this file, separate phase docs).
 - **Holds:** every release waits for the user green light. Of Q1 to Q13, Q4 is decided (2026-12-08) and the other twelve are open ([`phases/questions.md`](./phases/questions.md)).
@@ -36,9 +36,9 @@ them and says what may run in parallel.
 
 | Slot | Vertical | Status | Plan |
 |------|----------|--------|------|
-| 1 | Session keepalive | **Planned.** Refresh parked token sessions, remove an inactive session from the saved list, then add account switching to the lock screens. Manual browser checks stay on hold until the rebuild | [`phases/sessionkeep.md`](./phases/sessionkeep.md) |
-| 2 | Lock-screen account switching | **Planned.** Popup, expanded `popup.html`, and settings lock screens should switch to another saved account when one remains | [`phases/sessionkeep.md`](./phases/sessionkeep.md) |
-| 3 | Held manual checks | **On hold.** Browser checks wait until SK-5 rebuilds Chrome and Firefox. The detailed order is in [`phases/queue.md`](./phases/queue.md) | [`phases/queue.md`](./phases/queue.md) |
+| 1 | Session keepalive | **Implemented locally.** Parked token sessions refresh with their own tokens, and an inactive account leaves the saved list | [`phases/sessionkeep.md`](./phases/sessionkeep.md) |
+| 2 | Account operations | **Implemented locally.** Lock screens switch accounts, onboarding navigation is skipped during a switch or add, and Copy token stays in `fork-dev` builds | [`phases/queue.md`](./phases/queue.md) |
+| 3 | Held manual checks | **Held for one later pass.** The check list is in [`phases/queue.md`](./phases/queue.md) and is meant for the finished builds, not slice by slice | [`phases/queue.md`](./phases/queue.md) |
 
 Revocation slice order (reordered 2026-12-08): RS-1 record and sign-out path, RS-2 worker retries, RS-3 7-day flip to failed, RS-4 manual revoke (worker side, 3 per rolling 24 hours), RS-5 settings UI built once, RS-6 explainer, RS-7 Recent sign-outs, RS-8 close the offline bug end to end, RS-9 package patch 07.
 

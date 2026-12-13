@@ -37,18 +37,18 @@ Added 2026-12-08 so the behaviour changes can be worked through one slice at a t
 |-------|------|--------|
 | **BH-S1** | After sign-in "Unlock with" is None (upstream default). With several accounts the vault of every saved account is one click from open, and N token sets sit in storage. Auto-lock never runs without a lock. | Blocked on Q7. |
 | **BH-S2** | Confirmed live: per-row sign-out of an account acts on one click with no confirmation, removes the row and revokes the session. "Sign out all" has a two-click confirm (same button) with no timeout and no account count; not exercised live. | Implemented locally. |
-| **BH-S3** | Parked-account rows show the full email and no lock state. | Open. |
-| **BH-S4** | Confirmed live: with two accounts the popup menu has a "Switch account" submenu; the account header is still plain text and with one account only "Add account" appears. Switching depends on the submenu or Settings -> Accounts. | Open. |
-| **BH-S5** | Onboarding tabs: sign-in leaves two extra tabs; adding account B opened the onboarding new-account page; one plain switch opened a "Thank you for installing" tab. Upstream opens `/onboarding.html#/welcome` when an `account.proton.me/auth-ext` tab messages the worker while a session exists (`ACCOUNT_EXTENSION`, `spotlight.ts` L69-96). Hypothesis for the switch case: a leftover Proton account tab re-fires that message when the switch makes `authStore.hasSession()` true again. Not yet attributed. | Open, needs attribution. |
+| **BH-S3** | Parked-account rows show the full email and no lock state. | Implemented locally. |
+| **BH-S4** | Confirmed live: with two accounts the popup menu has a "Switch account" submenu; the account header is still plain text and with one account only "Add account" appears. Switching depends on the submenu or Settings -> Accounts. | Implemented locally. |
+| **BH-S5** | Onboarding tabs: sign-in leaves two extra tabs; adding account B opened the onboarding new-account page; one plain switch opened a "Thank you for installing" tab. Upstream opens `/onboarding.html#/welcome` when an `account.proton.me/auth-ext` tab messages the worker while a session exists (`ACCOUNT_EXTENSION`, `spotlight.ts` L69-96). Hypothesis for the switch case: a leftover Proton account tab re-fires that message when the switch makes `authStore.hasSession()` true again. Not yet attributed. | Implemented locally. Live tab check stays for the later batch. |
 | **BH-S6** | Switching takes 5-12 s with a "Decrypting your data" screen each time: the switch parks the active account (full `stateDestroy`, logout teardown) and boots the target from scratch. | Partial; blocked on Q13 for the caching option. |
-| **BH-S7** | Open settings pages flash a blank lock page and reload during a switch. | Partial. |
+| **BH-S7** | Open settings pages flash a blank lock page and reload during a switch. | Implemented locally. Live flash check stays for the later batch. |
 | **BH-S8** | Two accounts with the same display name are hard to tell apart: rows lead with the display name and the email is secondary. This also makes a wrong sign-out easier (B-4). | Implemented locally. |
-| **BH-S9** | The add-account login tab sat on "Loading..." for about 1 minute. | Open, needs attribution. |
+| **BH-S9** | The add-account login tab sat on "Loading..." for about 1 minute. | Partial. Timing is logged. Live cause check stays for the later batch. |
 | **BH-S10** | Revoke is fire-and-forget (`void api(revoke).catch(noop)`). Offline sign-out removes the local copy while the token stays valid server-side, silently. | Implemented for non-current sign-out; completed by revocation stability. |
 | **BH-S11** | Corrupt `switch:sessions` JSON hydrates to `[]`; the next persist overwrites every saved account. | Implemented locally. |
 | **BH-S12** | Leftovers: stale `skipRefreshSetSessionForUIDs` entry if `onSessionRefresh` throws before the core's `setSession`; unused `void epoch` / `removeGeneration` / `clearGeneration`; `remove()` unblocks early when two removes overlap. | Implemented locally. |
-| **BH-S13** | When no account is currently signed in (or a switch fails), the extension shows an empty/no-accounts state with no way to pick another saved account (B-13). | Planned in [`sessionkeep.md`](./sessionkeep.md) as LS-1 to LS-3. |
-| **BH-S14** | A switch or resume that fails with "your session is inactive" must not remove, revoke or auto-sign-out a healthy account; invalid-session handling stays attributed to the target UID (C-7). | Planned in [`sessionkeep.md`](./sessionkeep.md) as SK-3. |
+| **BH-S13** | When no account is currently signed in (or a switch fails), the extension shows an empty/no-accounts state with no way to pick another saved account (B-13). | Implemented locally in [`sessionkeep.md`](./sessionkeep.md). |
+| **BH-S14** | A switch or resume that fails with "your session is inactive" must not remove, revoke or auto-sign-out a healthy account; invalid-session handling stays attributed to the target UID (C-7). | Implemented locally in [`sessionkeep.md`](./sessionkeep.md). |
 
 ### BH-S1: B-2
 
@@ -72,7 +72,7 @@ Added 2026-12-08 so the behaviour changes can be worked through one slice at a t
 - **Scope:** Issue-map fix: Add a lock badge from `lockMode` in the entry metadata. Mask parked-account emails only in a way that keeps accounts distinguishable (first two characters plus the domain, reveal on click); see B-11. (BH-5)
 - **Files touched:** Touches: 01 (metadata), 04
 - **Acceptance / verify:** Tests: Component test Acceptance: Two accounts with the same display name stay distinguishable
-- **Status:** Open.
+- **Status:** Implemented locally. Parked emails are masked, reveal on click, and show a lock badge.
 
 ### BH-S4: B-6
 
@@ -80,7 +80,7 @@ Added 2026-12-08 so the behaviour changes can be worked through one slice at a t
 - **Scope:** Issue-map fix: Make the header a button that opens the same account list (and a "Manage accounts" entry when there is one account). (BH-1)
 - **Files touched:** Touches: 04
 - **Acceptance / verify:** Tests: Component test Acceptance: Popup switches accounts in two clicks from the header
-- **Status:** Open.
+- **Status:** Implemented locally. The account header opens the switch list.
 
 ### BH-S5: B-7
 
@@ -88,7 +88,7 @@ Added 2026-12-08 so the behaviour changes can be worked through one slice at a t
 - **Scope:** Issue-map fix: Step 1: repeat sign-in and a switch on a stock 1.45.0 build and with no Proton tab open. Step 2: if fork-caused, suppress `navigateToOnboarding` while `switching` is true and close the login tab after a successful add.
 - **Files touched:** Touches: 02 if fork
 - **Acceptance / verify:** Tests: Spec: `ACCOUNT_EXTENSION` during `switching` does not navigate Acceptance: Zero extra tabs on switch
-- **Status:** Open, needs attribution.
+- **Status:** Implemented locally. Onboarding navigation is skipped while a switch or add is running, and a successful add closes the login tab. The live tab check stays for the later batch.
 
 ### BH-S6: B-9
 
@@ -104,7 +104,7 @@ Added 2026-12-08 so the behaviour changes can be worked through one slice at a t
 - **Scope:** Issue-map fix: Broadcast a "switching" state so open pages show the progress state instead of the lock page, then reload once.
 - **Files touched:** Touches: 02, 04
 - **Acceptance / verify:** Tests: Manual Acceptance: No blank lock flash
-- **Status:** Partial.
+- **Status:** Implemented locally. Settings shows switch progress instead of the blank lock page. The live flash check stays for the later batch.
 
 ### BH-S8: B-11
 
@@ -120,7 +120,7 @@ Added 2026-12-08 so the behaviour changes can be worked through one slice at a t
 - **Scope:** Issue-map fix: Attribute with a timing log: Proton's page, the fork request, or `onForkConsumeStart`. If fork-side, show a progress notice in the popup.
 - **Files touched:** Touches: 02 if fork
 - **Acceptance / verify:** Tests: Manual Acceptance: Cause recorded
-- **Status:** Open, needs attribution.
+- **Status:** Partial. The worker logs add-account fork duration. The live cause check stays for the later batch.
 
 ### BH-S10: C-4
 
@@ -152,7 +152,7 @@ Added 2026-12-08 so the behaviour changes can be worked through one slice at a t
 - **Scope:** Issue-map fix: Add the saved-account list and a switch action to the popup, the extension's larger/console windows and Settings, instead of the empty state.
 - **Files touched:** Touches: 04
 - **Acceptance / verify:** Tests: Component tests in popup, settings and the large window Acceptance: A saved account can be chosen from every surface, even with no active session
-- **Status:** Planned in [`sessionkeep.md`](./sessionkeep.md) as LS-1 to LS-3.
+- **Status:** Implemented locally. The popup, expanded popup, and settings lock screens list the other saved accounts.
 
 ### BH-S14: C-7
 
@@ -160,4 +160,4 @@ Added 2026-12-08 so the behaviour changes can be worked through one slice at a t
 - **Scope:** Issue-map fix: Attribute every invalid-session removal to the target UID; on switch failure roll back to the previous account; add a worker test for an inactive target.
 - **Files touched:** Touches: 02
 - **Acceptance / verify:** Tests: Worker test: inactive target leaves the active account signed in and the target removed/not retried Acceptance: No healthy account is signed out; failed switch is atomic
-- **Status:** Planned in [`sessionkeep.md`](./sessionkeep.md) as SK-3. The inactive account should leave the saved list, and a healthy account should stay signed in.
+- **Status:** Implemented locally. The inactive account leaves the saved list, and a healthy account stays signed in.

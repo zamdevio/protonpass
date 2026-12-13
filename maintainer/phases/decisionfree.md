@@ -2,7 +2,7 @@
 
 > **Skim:** Issue-map items that no open question blocks. Each slice quotes the issue map for goal, fix, files and acceptance.
 
-**Status:** partial. Automated slices are implemented locally. DF-4 and DF-5 wait for live attribution. DF-10 waits on Q2 and Q3. **Related:** [`issuemap.md`](./issuemap.md) · [`../shipped/phase1fixes.md`](../shipped/phase1fixes.md) (the "Skipped" list) · [`questions.md`](./questions.md)
+**Status:** partial. Automated slices are implemented locally. DF-4 has the planned switch and add guard; the live tab check stays for the later manual batch. DF-5 records add-account timing in the worker log; the live cause check stays for that batch. DF-10 waits on Q2 and Q3. **Related:** [`issuemap.md`](./issuemap.md) · [`../shipped/phase1fixes.md`](../shipped/phase1fixes.md) (the "Skipped" list) · [`questions.md`](./questions.md)
 
 Items that wait on a decision are in [`decisionblocked.md`](./decisionblocked.md).
 
@@ -13,8 +13,8 @@ Items that wait on a decision are in [`decisionblocked.md`](./decisionblocked.md
 | **DF-1** | The 549 added lines of switch logic have no tests: `switchAccount`, `signOutAccount`, `parkActiveAccount`, `resumeAccount`, `saveAccount`, add-account fork path, `copyTokens`, release notice components. Coverage of `auth.service.ts` + `forkReleases.ts` is 36% (upstream code included). The test "never flags a build with an unknown tag" encodes R-1. | Implemented locally. Line coverage of `auth.service.ts` and `forkReleases.ts` is 80.2%. |
 | **DF-2** | Parked-account rows show the full email and no lock state. | Implemented locally. Masked email, reveal on click, lock badge. |
 | **DF-3** | Confirmed live: with two accounts the popup menu has a "Switch account" submenu; the account header is still plain text and with one account only "Add account" appears. Switching depends on the submenu or Settings -> Accounts. | Implemented locally. Header opens the account list. |
-| **DF-4** | Onboarding tabs: sign-in leaves two extra tabs; adding account B opened the onboarding new-account page; one plain switch opened a "Thank you for installing" tab. Upstream opens `/onboarding.html#/welcome` when an `account.proton.me/auth-ext` tab messages the worker while a session exists (`ACCOUNT_EXTENSION`, `spotlight.ts` L69-96). Hypothesis for the switch case: a leftover Proton account tab re-fires that message when the switch makes `authStore.hasSession()` true again. Not yet attributed. | Open. Needs attribution on a stock build first. |
-| **DF-5** | The add-account login tab sat on "Loading..." for about 1 minute. | Open. Needs attribution (timing log). |
+| **DF-4** | Onboarding tabs: sign-in leaves two extra tabs; adding account B opened the onboarding new-account page; one plain switch opened a "Thank you for installing" tab. Upstream opens `/onboarding.html#/welcome` when an `account.proton.me/auth-ext` tab messages the worker while a session exists (`ACCOUNT_EXTENSION`, `spotlight.ts` L69-96). Hypothesis for the switch case: a leftover Proton account tab re-fires that message when the switch makes `authStore.hasSession()` true again. Not yet attributed. | Implemented locally. Onboarding navigation is skipped while a switch or add is running, and a successful add closes the login tab. Live tab check stays for the later batch. |
+| **DF-5** | The add-account login tab sat on "Loading..." for about 1 minute. | Partial. The worker logs how long add-account fork consume takes. The live cause check stays for the later batch. |
 | **DF-6** | Builds are not bit-reproducible: `DATE_VERSION` is the build time (7 bundles differ per build); `builtAt` is in `build-info.json`; CI uses floating `node-version: '26'`. | Implemented locally. Two Chrome builds matched. CI pins Node 26.14.0 and pnpm 12.25.1 and compares a second build. |
 | **DF-7** | `build-info.json` records only the upstream tag and sha. It has no fork tag, no fork commit, no patch hashes, no tool versions, so an artifact cannot be traced to a release. `verify_source` hashes patched files only. | Implemented locally. Snapshot records fork identity, patch hashes, tool versions, patched-file hash and full source-tree hash. |
 | **DF-8** | `patcher.sh` `run` case: duplicate `-h\|--help` is unreachable; actionlint flags `if: false` in `verify.yml`. | Implemented locally. Help case is reachable. The disabled Safari job is removed and Safari stays documented as on hold. |
@@ -37,7 +37,7 @@ Items that wait on a decision are in [`decisionblocked.md`](./decisionblocked.md
 - **Scope:** Issue-map fix: Add a lock badge from `lockMode` in the entry metadata. Mask parked-account emails only in a way that keeps accounts distinguishable (first two characters plus the domain, reveal on click); see B-11. (BH-5)
 - **Files touched:** Touches: 01 (metadata), 04
 - **Acceptance / verify:** Tests: Component test Acceptance: Two accounts with the same display name stay distinguishable
-- **Status:** Open. Skipped in Phase 1.
+- **Status:** Implemented locally. Parked emails are masked, reveal on click, and show a lock badge.
 
 ### DF-3: B-6
 
@@ -45,7 +45,7 @@ Items that wait on a decision are in [`decisionblocked.md`](./decisionblocked.md
 - **Scope:** Issue-map fix: Make the header a button that opens the same account list (and a "Manage accounts" entry when there is one account). (BH-1)
 - **Files touched:** Touches: 04
 - **Acceptance / verify:** Tests: Component test Acceptance: Popup switches accounts in two clicks from the header
-- **Status:** Open. Skipped in Phase 1.
+- **Status:** Implemented locally. The account header opens the switch list, and one account shows Manage accounts.
 
 ### DF-4: B-7
 
@@ -53,7 +53,7 @@ Items that wait on a decision are in [`decisionblocked.md`](./decisionblocked.md
 - **Scope:** Issue-map fix: Step 1: repeat sign-in and a switch on a stock 1.45.0 build and with no Proton tab open. Step 2: if fork-caused, suppress `navigateToOnboarding` while `switching` is true and close the login tab after a successful add.
 - **Files touched:** Touches: 02 if fork
 - **Acceptance / verify:** Tests: Spec: `ACCOUNT_EXTENSION` during `switching` does not navigate Acceptance: Zero extra tabs on switch
-- **Status:** Open. Needs attribution on a stock build first.
+- **Status:** Implemented locally. Onboarding navigation is skipped while a switch or add is running, and a successful add closes the login tab. The live tab check stays for the later batch. Stock-build attribution is still a manual check.
 
 ### DF-5: B-12
 
@@ -61,7 +61,7 @@ Items that wait on a decision are in [`decisionblocked.md`](./decisionblocked.md
 - **Scope:** Issue-map fix: Attribute with a timing log: Proton's page, the fork request, or `onForkConsumeStart`. If fork-side, show a progress notice in the popup.
 - **Files touched:** Touches: 02 if fork
 - **Acceptance / verify:** Tests: Manual Acceptance: Cause recorded
-- **Status:** Open. Needs attribution (timing log).
+- **Status:** Partial. The worker logs `add-account fork finished in <ms>`. The live cause check stays for the later batch.
 
 ### DF-6: R-2
 
