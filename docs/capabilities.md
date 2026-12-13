@@ -19,6 +19,11 @@ What you see:
 - **Separate sessions.** Each account's encrypted session is stored separately, keyed by its `UserID`, and saved accounts survive a browser restart.
 - **Accounts tab.** `settings.html` has an `Accounts` tab with the saved list, `Add account`, `Sign out` and `Sign out all`. Rows lead with the email, and each sign-out asks for confirmation naming the account.
 - **Lock stays upstream's.** Each saved account keeps its own lock, and a resumed account comes back locked.
+- **Parked sessions stay usable.** Saved token sessions are refreshed with that account's own tokens, so an account left unused does not go inactive just because it was not the active account. Cookie sessions are not refreshed this way.
+- **Inactive accounts leave the list.** When Proton reports a session inactive, that account is removed from the saved list. Other accounts stay signed in.
+- **Switch while locked or signed out.** The popup lock screen, the expanded popup, and the settings lock page list the other saved accounts when one remains. The account you switch to keeps its own lock.
+- **No welcome tab during account operations.** A switch or add does not open the onboarding welcome page, and a successful add closes the login tab.
+- **Copy token stays in development builds.** Release builds do not show the action, and the worker refuses the request unless the baked tag is `fork-dev`.
 
 Details: [`overview.md`](./overview.md), [`seams.md`](./seams.md), [`../maintainer/systems/switcher.md`](../maintainer/systems/switcher.md), [`../maintainer/phases/firefox.md`](../maintainer/phases/firefox.md)
 

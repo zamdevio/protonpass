@@ -47,6 +47,10 @@
     {
       "file": "11-session-keep.patch",
       "sha256": "a010978e0a8b8a60f3efb42a9850a3158d5a3ee86a25197b74c5476a1192c79c"
+    },
+    {
+      "file": "12-account-ops.patch",
+      "sha256": "8051834e834fab9b0c2a8e294ba84219171aec036270963fa23a8a7fbf717efb"
     }
   ],
   "files": [
@@ -60,11 +64,13 @@
     "applications/pass-extension/src/app/popup/Views/Sidebar.tsx",
     "applications/pass-extension/src/app/worker/channel.fork.spec.ts",
     "applications/pass-extension/src/app/worker/channel.ts",
+    "applications/pass-extension/src/app/worker/services/accountBusy.ts",
     "applications/pass-extension/src/app/worker/services/auth/auth.alarms.ts",
     "applications/pass-extension/src/app/worker/services/auth/auth.service.integration.spec.ts",
     "applications/pass-extension/src/app/worker/services/auth/auth.service.spec.ts",
     "applications/pass-extension/src/app/worker/services/auth/auth.service.ts",
     "applications/pass-extension/src/app/worker/services/auth/auth.switch.spec.ts",
+    "applications/pass-extension/src/app/worker/services/spotlight.ts",
     "applications/pass-extension/src/lib/auth/multi-sessions.ts",
     "applications/pass-extension/src/lib/components/Extension/AccountSwitchList.tsx",
     "applications/pass-extension/src/lib/components/Extension/ExtensionClient.tsx",
@@ -96,7 +102,7 @@
   ],
   "sourceHashes": {
     "applications/pass-extension/src/app/pages/settings/SettingsTabs.tsx": "4e58f9360c0a19b14dc1230c57e40f0eb4de49f6cf40c27f05a4be398694142c",
-    "applications/pass-extension/src/app/pages/settings/Views/Accounts.tsx": "ea8a26b39433df11849695c51f0d150388ce0bba6a41a1ae5f9a958ebb701170",
+    "applications/pass-extension/src/app/pages/settings/Views/Accounts.tsx": "eafee1caf7b9ef18157f44659be5f9ba564fb12ec08d2cd3db045b1e161d5796",
     "applications/pass-extension/src/app/pages/settings/Views/Releases.tsx": "8abe0c3193e30128e3bf33a8dfca88dee11593d448e22f16ff0907b2e21bc925",
     "applications/pass-extension/src/app/popup/Views/Lobby/Lobby.tsx": "533a41a9eed6fd30fa3791b3243288328c3fd0ab35137af4223e8d3bdae1757b",
     "applications/pass-extension/src/app/popup/Views/Main.tsx": "4662e31105ddaec5e18e322852191dc299518b2dee9a66de1e75c416fd2a332b",
@@ -105,11 +111,13 @@
     "applications/pass-extension/src/app/popup/Views/Sidebar.tsx": "d998e5d49dbffd8ebde21a82508c0bac3285bf4bcf3261a5ecb7d1c310c1c7c8",
     "applications/pass-extension/src/app/worker/channel.fork.spec.ts": "8d50caf59d2963e5d8d78f1a370846da9f21f7e7d42a1ad6054474095d2f7c24",
     "applications/pass-extension/src/app/worker/channel.ts": "3f6bfc58ddc56f137848ec2a4e2586272c35e9d79fa5650d8656a673e33e6cec",
+    "applications/pass-extension/src/app/worker/services/accountBusy.ts": "675eb5f47dd1362982399314f7f9f01ce2271b389c08eea7b47b0c0bb5dc6d16",
     "applications/pass-extension/src/app/worker/services/auth/auth.alarms.ts": "6bb80792f17e8467a65cebead28521d47cb081bd94285b6a7e2b3e374acd7aec",
     "applications/pass-extension/src/app/worker/services/auth/auth.service.integration.spec.ts": "bcdbfb20e0639bb62874900353cc3f4631eeb2649352a5c92736dad11c17ea1c",
     "applications/pass-extension/src/app/worker/services/auth/auth.service.spec.ts": "30bcb5d681616f1f2ea4300eb35df52b99a52b3e21a9bdcaaefb61721568d579",
-    "applications/pass-extension/src/app/worker/services/auth/auth.service.ts": "b38ee3baf0e5d26f41e551cc0cb22d8f137159d8dad6c575da998c668183a697",
+    "applications/pass-extension/src/app/worker/services/auth/auth.service.ts": "f7d1b0d8db3987458e4781fd0e2c16ceea59398d5382df43ca93ce5b4a5d8ebc",
     "applications/pass-extension/src/app/worker/services/auth/auth.switch.spec.ts": "c9de201a5924f1f4d6fbaa5eb0bdf95f1a10c5188a641e273029616f4b58f86e",
+    "applications/pass-extension/src/app/worker/services/spotlight.ts": "a8c6746eb113d96cc4575f0a3a089e0e7d0204293271944dd32242010f445810",
     "applications/pass-extension/src/lib/auth/multi-sessions.ts": "2d19efec1eb775cb8442e32f69f1c992f85c3f3eeccff17939df8f766a12997a",
     "applications/pass-extension/src/lib/components/Extension/AccountSwitchList.tsx": "d74c4dbac344c9720250ec65742702837b33f4e35241fbc9251fcf0d5a9af7f2",
     "applications/pass-extension/src/lib/components/Extension/ExtensionClient.tsx": "92a70c8aef830f82d9fcdffd14d6395e2ccba3d34d146c9cbe7a5fc5e7f670f6",

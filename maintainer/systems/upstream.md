@@ -194,6 +194,24 @@ One entry per file in `patches/switcher/`. Answer every bullet for each patch on
 - [ ] `AUTH_SESSIONS` returns revocation rows without tokens. Pending rows are omitted from the popup switcher.
 - [ ] Anchors `scheduleRevokeRetry`, `manualRevoke`, `REVOKE_RETRY_ALARM` and `AUTH_REVOKE_RETRY` pass.
 
+#### `11-session-keep.patch`
+
+- **Changes:** `auth.service.ts`, `auth.alarms.ts`, `auth.switch.spec.ts`, `auth.service.integration.spec.ts`, `Lobby.tsx`, `SettingsTabs.tsx` and `AccountSwitchList.tsx`.
+- **Security and behaviour:** refreshes saved token sessions with that account's own tokens, removes only the account Proton reports inactive, and offers the other saved accounts on the popup, expanded popup, and settings lock screens. Cookie sessions are not refreshed this way. No tokens are logged.
+- [ ] A parked token refresh writes rotated tokens only for that account.
+- [ ] An inactive or unauthorized refresh removes only that account, and an offline failure leaves it in the list.
+- [ ] The lock screens can switch to another saved account, and the target keeps its own lock.
+- [ ] Anchors `keepSessionsAlive`, `SESSION_KEEP_ALARM` and `account-switch-list` pass.
+
+#### `12-account-ops.patch`
+
+- **Changes:** `auth.service.ts`, `accountBusy.ts`, `spotlight.ts` and `Accounts.tsx`.
+- **Security and behaviour:** onboarding navigation is skipped while a switch or add is running, a successful add closes that login tab, and Copy token renders only when the baked tag is `fork-dev`.
+- [ ] A switch or add does not navigate a tab to `/onboarding.html#/welcome`.
+- [ ] A successful add closes the login tab.
+- [ ] A non-dev build does not render Copy token, and the worker refuses `AUTH_COPY_TOKEN`.
+- [ ] Anchors `isAccountBusy` and `setAccountBusy` pass.
+
 #### `06-reproducible-build.patch`
 
 - **Changes:** `packages/pack/lib/config.ts` only; the baked build date is read from `SOURCE_DATE_EPOCH`.

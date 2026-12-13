@@ -66,6 +66,9 @@ if [[ "${SKIP_BUILD:-0}" != 1 ]]; then
     if [[ "$FORK_RELEASE_TAG" != fork-dev ]]; then
         grep -rqF --include='*.js' "$FORK_RELEASE_TAG" "$DIST" || \
             die "release tag $FORK_RELEASE_TAG is not baked into the dist bundles"
+        if grep -rqF --include='*.js' 'Copy token' "$DIST"; then
+            die "release build still contains the Copy token action"
+        fi
     fi
     note "release tag baked: $FORK_RELEASE_TAG"
 

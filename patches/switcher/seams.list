@@ -83,3 +83,7 @@ applications/pass-extension/src/app/worker/services/auth/auth.alarms.ts	SESSION_
 applications/pass-extension/src/lib/components/Extension/AccountSwitchList.tsx	account-switch-list
 applications/pass-extension/src/app/popup/Views/Lobby/Lobby.tsx	renderAccountSwitcher
 applications/pass-extension/src/app/pages/settings/SettingsTabs.tsx	AccountSwitchList
+applications/pass-extension/src/app/worker/services/accountBusy.ts	isAccountBusy
+applications/pass-extension/src/app/worker/services/spotlight.ts	isAccountBusy
+applications/pass-extension/src/app/worker/services/auth/auth.service.ts	setAccountBusy
+applications/pass-extension/src/app/pages/settings/Views/Accounts.tsx	FORK_RELEASE_TAG === 'fork-dev'

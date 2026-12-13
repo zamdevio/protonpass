@@ -29,7 +29,7 @@ Out of scope:
 | Lock configuration | stored with each account's session | Upstream lock adapters; every resume of a saved account (switch, sign-out fallback, failed add rollback) locks it like a browser start, and a newly added account keeps its own lock |
 | Account list | worker registry, mirrored to UI by message | Metadata only: `DisplayName`, `PrimaryEmail`, `UserID`, `UID`, `lastUsedAt`. Stored in plaintext in `storage.local`; shown unmasked in Settings -> Accounts |
 | Token sets of saved accounts | `AccessToken` and `RefreshToken` inside each `switch:sessions` entry | Plaintext in `storage.local`, exactly as in upstream's active `ps`; `keyPassword`, `offlineKD` and `sessionLockToken` are in the AES-GCM blob. N saved accounts mean N token sets at rest |
-| Clipboard | system clipboard | Upstream clipboard service auto-clears per user setting (default "Never"). The fork's Copy token action bypasses that service |
+| Clipboard | system clipboard | Upstream clipboard service auto-clears per user setting (default "Never"). Copy token exists only in `fork-dev` builds and is refused by the worker otherwise |
 | Release status | `fork-status.json` on `main`, read over HTTPS from `api.github.com` | Schema check only (`version === 1`); unsigned (open, V-5) |
 | Build artifacts | `versions/<tag>/<target>/` and CI artifacts | `checksums.sha256`, `build-info.json`, catalog hashes |
 
@@ -68,7 +68,7 @@ Out of scope:
 | Switch logic safety | Correct current account pointer | `authStore` and `ps` are updated together on switch | Implemented; audited through r18 |
 | Switch logic safety | No stale session pointer | `getPersistedSession`, `onSessionRefresh` and `onSessionPersist` are UID/account-epoch guarded | Implemented; audited through r18 |
 | Message origin | A compromised content script lists, switches or signs out saved accounts | External senders are blocked (`allowExternal` lists only `ACCOUNT_*`). `AUTH_ACCOUNT_ADD`, `AUTH_ACCOUNT_LOGOUT`, `AUTH_ACCOUNT_SWITCH` and `AUTH_SESSIONS` are in `strictOriginCheck`, so only extension pages can send them | Implemented (C-2). Test: `channel.fork.spec.ts`; anchored in `seams.list` |
-| Clipboard exposure | Copy token puts UID, access and refresh token of any saved account (including locked ones) on the clipboard in one click, with no reauth and no auto-clear | None in the shipped r31-r34 builds | **Open (B-1).** Planned: remove from release builds; dev-only build flag; release smoke test asserts it is absent |
+| Clipboard exposure | Copy token puts UID, access and refresh token of any saved account (including locked ones) on the clipboard in one click, with no reauth and no auto-clear | Accounts shows the action only when the baked tag is `fork-dev`, and the worker refuses it otherwise. Release smoke rejects a non-dev dist that still contains the label | Implemented locally (B-1). Dev builds keep it for revocation checks |
 | Default lock state | With "Unlock with" = None (upstream default), every saved account's vault opens without a lock and N token sets sit in storage | Lock adapters per account; every resume forces the lock the account has (`forceLock`). Accounts with no lock open directly | **Open (B-2).** Planned: keep the upstream default; one-time prompt to set a lock when a second account is added; lock badge per row |
 | Revocation | Offline sign-out leaves its token valid on the server without telling the user | Every hard logout records the revoke first, retries with backoff, and after 7 days keeps a failed row with a manual Revoke limited to 3 tries per rolling 24 hours | Implemented locally. Test: `auth.switch.spec.ts` |
 | Status spoofing and validation | A bad or tampered `fork-status.json` shows a fake banner, a phishing link, or crashes the popup | Strict schema: known keys only, length limits, no control characters, `https` links under `https://github.com/zamdevio/protonpass/` (sunset links may also point to `ProtonMail/WebClients`); a bad file is rejected whole and clears the stored status. React renders text; MV3 CSP blocks `javascript:` URLs | Implemented (C-3). Test: `forkReleases.spec.ts`. **Open (V-5):** the file is not signed (decision Q9) |
@@ -78,7 +78,7 @@ Out of scope:
 | Supply chain: CI | A mutable action tag or a broad token runs attacker code with write access | Both workflows set `permissions`, pin actions by commit SHA and check out with `persist-credentials: false` | Implemented (S-1). **Open:** zizmor does not run in CI |
 | Supply chain: dependencies | Vulnerable upstream packages or an altered registry package | `--frozen-lockfile` integrity check; install scripts disabled; the public-npm packages are published by Proton's bot | Upstream lockfile has 26 packages with advisories, none added by the fork; dompurify (HIGH) is not reachable because upstream never sets `SAFE_FOR_TEMPLATES`. `--trust-lockfile` skips pnpm's lockfile policy checks (S-3, S-4) |
 | Reproducibility | A local build cannot be compared to the release | Catalog hashes and `checksums.sha256` | `DATE_VERSION` comes from `SOURCE_DATE_EPOCH`, which `smoke.sh` sets to the upstream commit time (R-2). **Open:** no CI job compares two builds |
-| Unexpected tabs | Account operations open tabs the user did not ask for | None | **Open (B-7).** Live test: add and switch each opened an onboarding tab; attribution pending (upstream `ACCOUNT_EXTENSION` redirect vs fork) |
+| Unexpected tabs | Account operations open tabs the user did not ask for | Onboarding navigation is skipped while a switch or add is running, and a successful add closes that login tab | Implemented locally (B-7). Live tab check stays for the later manual batch |
 | Operator error | Wrong account signed out, or all accounts signed out by accident | Per-account sign-out asks for confirmation naming the email; "Sign out all" needs a second click that names the account count and disarms after 5 seconds; rows show the email first | Implemented (B-4, B-11). Test: `fork-accounts.spec.tsx` |
 | Passkey coexistence | Correct WebAuthn routing | Not modified; relies on upstream per-session routing | Unchanged upstream behavior |
 | Passkey coexistence | Correct RP ID mapping | Not modified; relies on upstream | Unchanged upstream behavior |
@@ -130,7 +130,7 @@ Out of scope:
 | Reproducible build | `scripts/patcher.sh run proton-pass@1.45.0` plus CI (planned: double build with identical `checksums.sha256`) |
 | Registry never drops a queued write (C-1) | `multiSessions.spec.ts` "queued writes"; worker-level `auth.switch.spec.ts` |
 | Switcher messages reject non-extension origins (C-2) | `channel.fork.spec.ts`; `seams.list` anchor |
-| Release build has no token-copy action (B-1) | Planned: `smoke.sh` greps `dist/` |
+| Release build has no token-copy action (B-1) | `smoke.sh` rejects `Copy token` in a non-dev `dist/` |
 | Baked tag parses (R-1) | `forkReleases.spec.ts`; `smoke.sh` tag check |
 | Status file is validated (C-3) | `forkReleases.spec.ts` malformed-file cases |
 
