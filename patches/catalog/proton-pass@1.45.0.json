@@ -2,7 +2,7 @@
   "tag": "proton-pass@1.45.0",
   "upstreamSha": "dff435a6bfd387b7b70b5303427751a4dc291b74",
   "manifestVersion": "1.45.0",
-  "verifiedAt": "2026-12-12",
+  "verifiedAt": "2026-12-13",
   "patches": [
     {
       "file": "00-install-registry.patch",
@@ -43,12 +43,17 @@
     {
       "file": "10-release-status.patch",
       "sha256": "d24589138874e09707ffc6f86ba7685594ebff1891bec69d0a5cc462d732763a"
+    },
+    {
+      "file": "11-session-keep.patch",
+      "sha256": "a010978e0a8b8a60f3efb42a9850a3158d5a3ee86a25197b74c5476a1192c79c"
     }
   ],
   "files": [
     "applications/pass-extension/src/app/pages/settings/SettingsTabs.tsx",
     "applications/pass-extension/src/app/pages/settings/Views/Accounts.tsx",
     "applications/pass-extension/src/app/pages/settings/Views/Releases.tsx",
+    "applications/pass-extension/src/app/popup/Views/Lobby/Lobby.tsx",
     "applications/pass-extension/src/app/popup/Views/Main.tsx",
     "applications/pass-extension/src/app/popup/Views/ReleaseGate.tsx",
     "applications/pass-extension/src/app/popup/Views/ReleaseNotice.tsx",
@@ -56,10 +61,12 @@
     "applications/pass-extension/src/app/worker/channel.fork.spec.ts",
     "applications/pass-extension/src/app/worker/channel.ts",
     "applications/pass-extension/src/app/worker/services/auth/auth.alarms.ts",
+    "applications/pass-extension/src/app/worker/services/auth/auth.service.integration.spec.ts",
     "applications/pass-extension/src/app/worker/services/auth/auth.service.spec.ts",
     "applications/pass-extension/src/app/worker/services/auth/auth.service.ts",
     "applications/pass-extension/src/app/worker/services/auth/auth.switch.spec.ts",
     "applications/pass-extension/src/lib/auth/multi-sessions.ts",
+    "applications/pass-extension/src/lib/components/Extension/AccountSwitchList.tsx",
     "applications/pass-extension/src/lib/components/Extension/ExtensionClient.tsx",
     "applications/pass-extension/src/lib/components/Extension/ExtensionCore.tsx",
     "applications/pass-extension/src/lib/components/Extension/SwitchProgressOverlay.tsx",
@@ -88,20 +95,23 @@
     "packages/pass/types/worker/state.ts"
   ],
   "sourceHashes": {
-    "applications/pass-extension/src/app/pages/settings/SettingsTabs.tsx": "9101cd1d05c6a8a5ac3e9ee8da0d4ff424070d1633d629a34394cd5e11769403",
+    "applications/pass-extension/src/app/pages/settings/SettingsTabs.tsx": "4e58f9360c0a19b14dc1230c57e40f0eb4de49f6cf40c27f05a4be398694142c",
     "applications/pass-extension/src/app/pages/settings/Views/Accounts.tsx": "ea8a26b39433df11849695c51f0d150388ce0bba6a41a1ae5f9a958ebb701170",
     "applications/pass-extension/src/app/pages/settings/Views/Releases.tsx": "8abe0c3193e30128e3bf33a8dfca88dee11593d448e22f16ff0907b2e21bc925",
+    "applications/pass-extension/src/app/popup/Views/Lobby/Lobby.tsx": "533a41a9eed6fd30fa3791b3243288328c3fd0ab35137af4223e8d3bdae1757b",
     "applications/pass-extension/src/app/popup/Views/Main.tsx": "4662e31105ddaec5e18e322852191dc299518b2dee9a66de1e75c416fd2a332b",
     "applications/pass-extension/src/app/popup/Views/ReleaseGate.tsx": "d4d3d4ae3d7e3d400f384a19ee3635c3ad795f4f71b38b90f27a6757787e17b5",
     "applications/pass-extension/src/app/popup/Views/ReleaseNotice.tsx": "0c8321abb8a9891b437e3e97c635226e0dd42c0444d4b9ffb0bfd0824e9f158c",
     "applications/pass-extension/src/app/popup/Views/Sidebar.tsx": "d998e5d49dbffd8ebde21a82508c0bac3285bf4bcf3261a5ecb7d1c310c1c7c8",
     "applications/pass-extension/src/app/worker/channel.fork.spec.ts": "8d50caf59d2963e5d8d78f1a370846da9f21f7e7d42a1ad6054474095d2f7c24",
     "applications/pass-extension/src/app/worker/channel.ts": "3f6bfc58ddc56f137848ec2a4e2586272c35e9d79fa5650d8656a673e33e6cec",
-    "applications/pass-extension/src/app/worker/services/auth/auth.alarms.ts": "596e730deeead5d5f35bad174e05aa11db493168f876bd54e0cd26df270eec0b",
+    "applications/pass-extension/src/app/worker/services/auth/auth.alarms.ts": "6bb80792f17e8467a65cebead28521d47cb081bd94285b6a7e2b3e374acd7aec",
+    "applications/pass-extension/src/app/worker/services/auth/auth.service.integration.spec.ts": "bcdbfb20e0639bb62874900353cc3f4631eeb2649352a5c92736dad11c17ea1c",
     "applications/pass-extension/src/app/worker/services/auth/auth.service.spec.ts": "30bcb5d681616f1f2ea4300eb35df52b99a52b3e21a9bdcaaefb61721568d579",
-    "applications/pass-extension/src/app/worker/services/auth/auth.service.ts": "f68998b8722c88bcd40f62a1c39484a373c1aac88731796cbc6f3c0c726c7403",
-    "applications/pass-extension/src/app/worker/services/auth/auth.switch.spec.ts": "5b00a773dadf44fd8c180d1551e83419475f1a1777b4f383673bd1e9d13e65d6",
+    "applications/pass-extension/src/app/worker/services/auth/auth.service.ts": "b38ee3baf0e5d26f41e551cc0cb22d8f137159d8dad6c575da998c668183a697",
+    "applications/pass-extension/src/app/worker/services/auth/auth.switch.spec.ts": "c9de201a5924f1f4d6fbaa5eb0bdf95f1a10c5188a641e273029616f4b58f86e",
     "applications/pass-extension/src/lib/auth/multi-sessions.ts": "2d19efec1eb775cb8442e32f69f1c992f85c3f3eeccff17939df8f766a12997a",
+    "applications/pass-extension/src/lib/components/Extension/AccountSwitchList.tsx": "d74c4dbac344c9720250ec65742702837b33f4e35241fbc9251fcf0d5a9af7f2",
     "applications/pass-extension/src/lib/components/Extension/ExtensionClient.tsx": "92a70c8aef830f82d9fcdffd14d6395e2ccba3d34d146c9cbe7a5fc5e7f670f6",
     "applications/pass-extension/src/lib/components/Extension/ExtensionCore.tsx": "8f4bdf9f3c59eb2109375b215f17d5de4892f7624f5757e1f100fd60de45acb8",
     "applications/pass-extension/src/lib/components/Extension/SwitchProgressOverlay.tsx": "0f478878b242f30c1f1007257213772c79ca00e4ae70607beecbebc8036b6a5d",

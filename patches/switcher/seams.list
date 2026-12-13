@@ -78,3 +78,8 @@ applications/pass-extension/src/lib/forkReleases.ts	checkForkSecurity
 applications/pass-extension/src/lib/forkReleases.ts	requiresUpdate
 applications/pass-extension/src/app/popup/Views/ReleaseGate.tsx	release-required-update
 applications/pass-extension/src/app/popup/Views/ReleaseNotice.tsx	release-severity-
+applications/pass-extension/src/app/worker/services/auth/auth.service.ts	keepSessionsAlive
+applications/pass-extension/src/app/worker/services/auth/auth.alarms.ts	SESSION_KEEP_ALARM
+applications/pass-extension/src/lib/components/Extension/AccountSwitchList.tsx	account-switch-list
+applications/pass-extension/src/app/popup/Views/Lobby/Lobby.tsx	renderAccountSwitcher
+applications/pass-extension/src/app/pages/settings/SettingsTabs.tsx	AccountSwitchList

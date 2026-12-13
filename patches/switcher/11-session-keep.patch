@@ -1,0 +1,537 @@
+diff --git a/applications/pass-extension/src/app/pages/settings/SettingsTabs.tsx b/applications/pass-extension/src/app/pages/settings/SettingsTabs.tsx
+--- a/applications/pass-extension/src/app/pages/settings/SettingsTabs.tsx
++++ b/applications/pass-extension/src/app/pages/settings/SettingsTabs.tsx
+@@ -24,6 +24,7 @@
+ import type { Unpack } from '@proton/pass/types/utils';
+ import { PASS_APP_NAME } from '@proton/shared/lib/constants';
+ 
++import { AccountSwitchList } from '../../../lib/components/Extension/AccountSwitchList';
+ import { ExtensionHead } from '../../../lib/components/Extension/ExtensionHead';
+ import { ReleaseGate } from '../../popup/Views/ReleaseGate';
+ import { ReleaseNotice } from '../../popup/Views/ReleaseNotice';
+@@ -174,6 +175,7 @@
+                         .t`Unlock it with your PIN to access the settings`}</span>
+                 </>
+             )}
++            <AccountSwitchList />
+         </div>
+     );
+ };
+diff --git a/applications/pass-extension/src/app/popup/Views/Lobby/Lobby.tsx b/applications/pass-extension/src/app/popup/Views/Lobby/Lobby.tsx
+--- a/applications/pass-extension/src/app/popup/Views/Lobby/Lobby.tsx
++++ b/applications/pass-extension/src/app/popup/Views/Lobby/Lobby.tsx
+@@ -14,6 +14,7 @@
+ import { PASS_APP_NAME, PASS_SHORT_APP_NAME } from '@proton/shared/lib/constants';
+ import noop from '@proton/utils/noop';
+ 
++import { AccountSwitchList } from '../../../../lib/components/Extension/AccountSwitchList';
+ import { useExtensionClient } from '../../../../lib/components/Extension/ExtensionClient';
+ import { PromptForReload } from '../../../../lib/components/Extension/ExtensionError';
+ import { useRequestForkWithPermissions } from '../../../../lib/hooks/useRequestFork';
+@@ -62,6 +63,7 @@
+                 onLogout={logout}
+                 onOfflineFallback={() => sendMessage(popupMessage({ type: WorkerMessageType.AUTH_OFFLINE_SWITCH }))}
+                 onRegister={() => requestFork(ForkType.SIGNUP)}
++                renderAccountSwitcher={() => <AccountSwitchList />}
+                 renderError={(message) => <PromptForReload message={message} autoReload={autoReload} browserError />}
+                 renderFooter={() =>
+                     errored ? (
+diff --git a/applications/pass-extension/src/app/worker/services/auth/auth.alarms.ts b/applications/pass-extension/src/app/worker/services/auth/auth.alarms.ts
+--- a/applications/pass-extension/src/app/worker/services/auth/auth.alarms.ts
++++ b/applications/pass-extension/src/app/worker/services/auth/auth.alarms.ts
+@@ -27,11 +27,14 @@
+     scheduleRevokeRetry: (when: number) => Promise<void>;
+     clearRevokeRetry: () => Promise<void>;
+     listenRevokeRetry: (handler: () => void) => void;
++    scheduleSessionKeep: (when: number) => Promise<void>;
++    listenSessionKeep: (handler: () => void) => void;
+ }
+ 
+ export const SESSION_RESUME_ALARM = 'alarm::session-resume';
+ export const SESSION_LOCK_ALARM = 'alarm::session-lock';
+ export const REVOKE_RETRY_ALARM = 'switch::revoke-retry';
++export const SESSION_KEEP_ALARM = 'switch::session-keep';
+ 
+ export const createAuthAlarms = (): AuthAlarms => {
+     let resumeCount = 0;
+@@ -41,6 +44,7 @@
+     const autoResumeAlarm = createBrowserAlarm(SESSION_RESUME_ALARM);
+     const autoLockAlarm = createBrowserAlarm(SESSION_LOCK_ALARM);
+     const revokeRetryAlarm = createBrowserAlarm(REVOKE_RETRY_ALARM);
++    const sessionKeepAlarm = createBrowserAlarm(SESSION_KEEP_ALARM);
+ 
+     const persist = withContext<() => Promise<void>>(async (ctx) => {
+         await ctx.service.storage.session.setItems({
+@@ -162,5 +166,14 @@
+         listenRevokeRetry: (handler) => {
+             revokeRetryAlarm.listen(handler);
+         },
++
++        scheduleSessionKeep: async (when) => {
++            await sessionKeepAlarm.reset();
++            await sessionKeepAlarm.set(when);
++        },
++
++        listenSessionKeep: (handler) => {
++            sessionKeepAlarm.listen(handler);
++        },
+     };
+ };
+diff --git a/applications/pass-extension/src/app/worker/services/auth/auth.service.ts b/applications/pass-extension/src/app/worker/services/auth/auth.service.ts
+--- a/applications/pass-extension/src/app/worker/services/auth/auth.service.ts
++++ b/applications/pass-extension/src/app/worker/services/auth/auth.service.ts
+@@ -67,7 +67,7 @@
+ import { deobfuscate } from '@proton/pass/utils/obfuscate/xor';
+ import { deserialize } from '@proton/pass/utils/object/serialize';
+ import { getEpoch } from '@proton/pass/utils/time/epoch';
+-import { revoke } from '@proton/shared/lib/api/auth';
++import { revoke, setRefreshCookies } from '@proton/shared/lib/api/auth';
+ import { getUser } from '@proton/shared/lib/api/user';
+ import { InvalidPersistentSessionError } from '@proton/shared/lib/authentication/error';
+ import { ForkType } from '@proton/shared/lib/authentication/fork/constants';
+@@ -101,6 +101,8 @@
+     listen: () => void;
+     /** Retries server-side revokes of signed-out accounts that failed earlier. */
+     retryPendingRevokes: () => Promise<void>;
++    /** Refreshes saved token sessions so a parked account stays usable. */
++    keepSessionsAlive: () => Promise<void>;
+ }
+ 
+ const POPUP_REOPEN_FOCUS_TIMEOUT = 2_000;
+@@ -113,7 +115,23 @@
+     }
+ };
+ 
++/** Parked token sessions are refreshed on this interval. The observed failure
++ * is an unused account becoming inactive after several days. Twelve hours is
++ * inside that window and stays clear of the 7-day revoke retry window. */
++const SESSION_KEEP_INTERVAL_MS = 12 * 60 * 60 * 1000;
++/** Skip a refresh when this session was refreshed more recently than this. */
++const SESSION_KEEP_FRESH_MS = 6 * 60 * 60 * 1000;
++
+ export const createAuthService = (api: Api, authStore: AuthStore) => {
++    /** Registered before the core auth service so an inactive-session event
++     * still names the account that owns it. */
++    let inactiveUserID: string | undefined;
++    api.subscribe((event) => {
++        if (event.type === 'session' && event.status === 'inactive') {
++            inactiveUserID = authStore.getUserID() ?? inFlightResumes.values().next().value;
++        }
++    });
++
+     const alarms = createAuthAlarms();
+ 
+     /** A refresh that starts for account A but lands after account B is active
+@@ -604,6 +622,116 @@
+         await multiSessions.patch(userID, pending);
+     };
+ 
++    const sessionDead = (error: unknown) =>
++        getIsSessionInvalid(error) || (error instanceof Error && error.name === 'InactiveSession');
++
++    const refreshTimeMs = (value?: number) => {
++        if (!value) return 0;
++        return value < 1e12 ? value * 1000 : value;
++    };
++
++    /** Removes one dead account. Other saved accounts stay in the registry. */
++    const dropDeadSession = async (userID: string) => {
++        if (!userID) return;
++        await multiSessions.remove(userID);
++    };
++
++    const resumeNextSavedAccount = withContext<() => Promise<boolean>>(async (ctx) => {
++        if (switching || authStore.getUserID()) return false;
++        for (const { UserID } of multiSessions.list()) {
++            if (await resumeAccount(UserID, true)) {
++                switching = false;
++                originalSetSession(authStore.getSession());
++                return true;
++            }
++        }
++        await ctx.service.storage.local.removeItem('ps');
++        return false;
++    });
++
++    const refreshSavedSession = withContext<(userID: string) => Promise<void>>(async (ctx, userID) => {
++        const session = await multiSessions.get(userID);
++        if (!session?.UID || session.cookies || !session.AccessToken || !session.RefreshToken) return;
++        if (signingOutUIDs.has(session.UID)) return;
++        const pending = await multiSessions.pendingRevokes();
++        if (pending.some((row) => row.UID === session.UID || row.UserID === userID)) return;
++        const refreshedAt = refreshTimeMs(session.RefreshTime);
++        if (refreshedAt && Date.now() - refreshedAt < SESSION_KEEP_FRESH_MS) return;
++
++        const generation = accountEpoch;
++        const startedUID = session.UID;
++        try {
++            const result = await api<{ UID?: string; AccessToken?: string; RefreshToken?: string }>({
++                ...setRefreshCookies({ RefreshToken: session.RefreshToken }),
++                sideEffects: false,
++                silence: true,
++                auth: {
++                    type: AuthMode.TOKEN,
++                    UID: session.UID,
++                    AccessToken: session.AccessToken,
++                    RefreshToken: session.RefreshToken,
++                    RefreshTime: session.RefreshTime,
++                },
++            });
++            if (!result?.AccessToken || !result?.RefreshToken) return;
++            if (result.UID && result.UID !== startedUID) return;
++            const current = await multiSessions.get(userID);
++            if (!current || current.UID !== startedUID) return;
++            if (accountEpoch !== generation && authStore.getUID() !== startedUID && current.UID !== startedUID) return;
++
++            const RefreshTime = Date.now();
++            await multiSessions.patch(userID, {
++                AccessToken: result.AccessToken,
++                RefreshToken: result.RefreshToken,
++                RefreshTime,
++            });
++
++            if (authStore.getUID() !== startedUID) return;
++            authStore.setAccessToken(result.AccessToken);
++            authStore.setRefreshToken(result.RefreshToken);
++            authStore.setRefreshTime(RefreshTime);
++            const raw = safeParse(await ctx.service.storage.local.getItem('ps'));
++            if (authStore.validPersistedSession(raw) && raw.UserID === userID && raw.UID === startedUID) {
++                await ctx.service.storage.local.setItem(
++                    'ps',
++                    JSON.stringify({
++                        ...raw,
++                        AccessToken: result.AccessToken,
++                        RefreshToken: result.RefreshToken,
++                        RefreshTime,
++                    })
++                );
++            }
++            if (authStore.getUID() === startedUID) {
++                await ctx.service.storage.session.setItems({
++                    AccessToken: result.AccessToken,
++                    RefreshToken: result.RefreshToken,
++                    RefreshTime,
++                });
++            }
++        } catch (error) {
++            if (!sessionDead(error)) return;
++            const current = await multiSessions.get(userID);
++            if (!current || current.UID !== startedUID) return;
++            const wasActive = authStore.getUserID() === userID;
++            await dropDeadSession(userID);
++            if (wasActive && !switching) {
++                authStore.clear();
++                await resumeNextSavedAccount();
++            }
++        }
++    });
++
++    const keepSessionsAlive = withContext<(ctx: WorkerContextInterface) => Promise<void>>((ctx) =>
++        serialize(async () => {
++            await multiSessions.hydrate();
++            if (!ctx.service.connectivity.online || switching) return;
++            for (const { UserID } of multiSessions.list()) {
++                await refreshSavedSession(UserID);
++            }
++        })
++    );
++
+     const toPendingRevoke = (session: any, PrimaryEmail = ''): PendingRevoke | null => {
+         if (!session?.UID || !session?.UserID) return null;
+         return {
+@@ -861,6 +989,8 @@
+     authService.logout = async (options) => {
+         let recorded: PendingRevoke | null = null;
+         logoutFailureSnapshot = null;
++        const logoutUserID = authStore.getUserID();
++        const inactiveAtLogout = inactiveUserID;
+         if (!options?.soft) {
+             recorded = await recordActiveRevoke();
+             const userID = recorded?.UserID ?? authStore.getUserID();
+@@ -877,6 +1007,11 @@
+             }
+             if (recorded || (await multiSessions.pendingRevokes()).length) await retryPendingRevokes();
+         }
++        if (options?.soft && logoutUserID && inactiveAtLogout === logoutUserID) {
++            inactiveUserID = undefined;
++            await dropDeadSession(logoutUserID);
++            if (!switching) await resumeNextSavedAccount();
++        }
+         return result;
+     };
+ 
+@@ -934,6 +1069,10 @@
+         }
+ 
+         const ok = authStore.getUserID() === userID && !clientErrored(ctx.getState().status);
++        if (!ok && inactiveUserID === userID) {
++            await multiSessions.remove(userID);
++            inactiveUserID = undefined;
++        }
+         if (!ok && invalidUserID === userID) {
+             /** The account was revoked elsewhere: drop its dead blob so the
+              * switcher doesn't keep offering an account that can never resume. */
+@@ -1434,6 +1573,14 @@
+             void retryPendingRevokes();
+         });
+ 
++        const runSessionKeep = () => {
++            void keepSessionsAlive().finally(() => {
++                void alarms.scheduleSessionKeep(Date.now() + SESSION_KEEP_INTERVAL_MS);
++            });
++        };
++        alarms.listenSessionKeep(runSessionKeep);
++        runSessionKeep();
++
+         alarms.autoLockAlarm.listen(async () => {
+             const booted = clientBooted(ctx.getState().status);
+             logger.info(`[AuthService] session lock alarm detected [booted=${booted}]`);
+@@ -1516,6 +1663,7 @@
+ 
+     authService.alarms = alarms;
+     authService.retryPendingRevokes = retryPendingRevokes;
++    authService.keepSessionsAlive = keepSessionsAlive;
+ 
+     return authService;
+ };
+diff --git a/applications/pass-extension/src/app/worker/services/auth/auth.switch.spec.ts b/applications/pass-extension/src/app/worker/services/auth/auth.switch.spec.ts
+--- a/applications/pass-extension/src/app/worker/services/auth/auth.switch.spec.ts
++++ b/applications/pass-extension/src/app/worker/services/auth/auth.switch.spec.ts
+@@ -186,6 +186,7 @@
+         auth.listen();
+         /** `listen` starts a revoke retry and clears a stale progress flag. */
+         await auth.retryPendingRevokes();
++        await auth.keepSessionsAlive();
+         hoisted.writes.length = 0;
+     });
+ 
+@@ -712,6 +713,150 @@
+             expect(sessions.trackRevokeHistory).toBe(false);
+         });
+ 
++        test('a parked token session refresh stores rotated tokens on that account only', async () => {
++            const { multiSessions } = registry;
++            await multiSessions.put(makeSession('a'));
++            await multiSessions.put(makeSession('b'));
++            authStore.setSession(makeSession('b'));
++            hoisted.data.set('ps', JSON.stringify(makeSession('b')));
++            (api as any).mockImplementation(async (config: any) => {
++                if (String(config?.url ?? '').includes('auth/refresh')) {
++                    const token = String(config?.data?.RefreshToken ?? '');
++                    const id = token.replace('refresh-', '');
++                    return {
++                        UID: `uid-${id}`,
++                        AccessToken: `access-${id}-kept`,
++                        RefreshToken: `refresh-${id}-kept`,
++                    };
++                }
++                return { Code: 1000 };
++            });
++
++            await auth.keepSessionsAlive();
++
++            const saved = savedSessions();
++            expect(saved.find(({ UserID }) => UserID === 'user-a')).toMatchObject({
++                AccessToken: 'access-a-kept',
++                RefreshToken: 'refresh-a-kept',
++            });
++            expect(saved.find(({ UserID }) => UserID === 'user-b')).toMatchObject({
++                AccessToken: 'access-b-kept',
++                RefreshToken: 'refresh-b-kept',
++            });
++            expect(authStore.getUserID()).toBe('user-b');
++            expect(JSON.parse(hoisted.data.get('ps')).UserID).toBe('user-b');
++            expect(JSON.parse(hoisted.data.get('ps')).RefreshToken).toBe('refresh-b-kept');
++        });
++
++        test('a cookie session is not refreshed by session keepalive', async () => {
++            const { multiSessions } = registry;
++            await multiSessions.put(makeSession('a', { cookies: true }));
++            await multiSessions.put(makeSession('b'));
++            authStore.setSession(makeSession('b'));
++            (api as any).mockImplementation(async (config: any) => {
++                if (String(config?.url ?? '').includes('auth/refresh')) {
++                    return { UID: 'uid-b', AccessToken: 'access-b-kept', RefreshToken: 'refresh-b-kept' };
++                }
++                return { Code: 1000 };
++            });
++
++            await auth.keepSessionsAlive();
++
++            expect(savedSessions().find(({ UserID }) => UserID === 'user-a')).toMatchObject({
++                RefreshToken: 'refresh-a',
++                cookies: true,
++            });
++            expect(
++                (api as any).mock.calls.some(
++                    ([config]: any) =>
++                        String(config?.url ?? '').includes('auth/refresh') && config?.auth?.UID === 'uid-a'
++                )
++            ).toBe(false);
++        });
++
++        test('an offline keepalive failure leaves the parked account in the list', async () => {
++            const { multiSessions } = registry;
++            await multiSessions.put(makeSession('a'));
++            await multiSessions.put(makeSession('b'));
++            authStore.setSession(makeSession('b'));
++            (ctx.service.connectivity as any).online = false;
++
++            await auth.keepSessionsAlive();
++
++            expect(savedSessions().map(({ UserID }) => UserID).sort()).toEqual(['user-a', 'user-b']);
++            expect(savedSessions().find(({ UserID }) => UserID === 'user-a')).toMatchObject({
++                RefreshToken: 'refresh-a',
++            });
++        });
++
++        test('an inactive keepalive response removes only that account', async () => {
++            const { multiSessions } = registry;
++            await multiSessions.put(makeSession('a'));
++            await multiSessions.put(makeSession('b'));
++            authStore.setSession(makeSession('b'));
++            hoisted.data.set('ps', JSON.stringify(makeSession('b')));
++            (api as any).mockImplementation(async (config: any) => {
++                if (String(config?.url ?? '').includes('auth/refresh') && config?.auth?.UID === 'uid-a') {
++                    throw createApiError('Error', { status: 401 } as Response, {} as any, {});
++                }
++                if (String(config?.url ?? '').includes('auth/refresh')) {
++                    return { UID: 'uid-b', AccessToken: 'access-b-kept', RefreshToken: 'refresh-b-kept' };
++                }
++                return { Code: 1000 };
++            });
++
++            await auth.keepSessionsAlive();
++
++            expect(savedSessions().map(({ UserID }) => UserID)).toEqual(['user-b']);
++            expect(authStore.getUserID()).toBe('user-b');
++        });
++
++        test('an inactive active session leaves the list and resumes the next saved account', async () => {
++            const { multiSessions } = registry;
++            await multiSessions.put(makeSession('a'));
++            await multiSessions.put(makeSession('b'));
++            authStore.setSession(makeSession('b'));
++            hoisted.data.set('ps', JSON.stringify(makeSession('b')));
++            auth.resumeSession = vi.fn(async () => {
++                authStore.setSession(makeSession('a'));
++                ctx.setStatus(AppStatus.READY);
++                return true;
++            });
++
++            const onEvent = (api.subscribe as any).mock.calls[0][0];
++            await onEvent({ type: 'session', status: 'inactive' });
++            await auth.logout({ soft: true, broadcast: false });
++
++            expect(savedSessions().map(({ UserID }) => UserID)).toEqual(['user-a']);
++            expect(authStore.getUserID()).toBe('user-a');
++        });
++
++        test('an inactive switch target is removed and the previous account stays signed in', async () => {
++            const { multiSessions } = registry;
++            await multiSessions.put(makeSession('a'));
++            await multiSessions.put(makeSession('b'));
++            authStore.setSession(makeSession('a'));
++            hoisted.data.set('ps', JSON.stringify(makeSession('a')));
++            auth.resumeSession = vi.fn(async () => {
++                const raw = JSON.parse(hoisted.data.get('ps') ?? 'null');
++                if (raw?.UserID === 'user-b') {
++                    const onEvent = (api.subscribe as any).mock.calls[0][0];
++                    await onEvent({ type: 'session', status: 'inactive' });
++                    await auth.logout({ soft: true, broadcast: false });
++                    return false;
++                }
++                authStore.setSession(makeSession('a'));
++                ctx.setStatus(AppStatus.READY);
++                return true;
++            });
++
++            await expect(send(WorkerMessageType.AUTH_ACCOUNT_SWITCH, { userID: 'user-b' })).resolves.toMatchObject({
++                ok: true,
++            });
++            expect(savedSessions().map(({ UserID }) => UserID)).toEqual(['user-a']);
++            expect(authStore.getUserID()).toBe('user-a');
++        });
++
+         test('copy token is limited to fork-dev and resolves pending, saved and active sessions', async () => {
+             const { multiSessions } = registry;
+             await multiSessions.put(makeSession('a'));
+diff --git a/applications/pass-extension/src/app/worker/services/auth/auth.service.integration.spec.ts b/applications/pass-extension/src/app/worker/services/auth/auth.service.integration.spec.ts
+index c219b4f8..86cec145 100644
+--- a/applications/pass-extension/src/app/worker/services/auth/auth.service.integration.spec.ts
++++ b/applications/pass-extension/src/app/worker/services/auth/auth.service.integration.spec.ts
+@@ -281,7 +281,9 @@ describe('Auth integration', () => {
+                 await auth.config.onSessionFailure?.({ retryable: true }, errors[i % errors.length]);
+             }
+ 
+-            expect(browser.alarms.create).toHaveBeenCalledTimes(SESSION_RESUME_MAX_RETRIES);
++            expect(
++                browser.alarms.create.mock.calls.filter(([name]) => name === SESSION_RESUME_ALARM)
++            ).toHaveLength(SESSION_RESUME_MAX_RETRIES);
+         });
+     });
+ });
+diff --git a/applications/pass-extension/src/lib/components/Extension/AccountSwitchList.tsx b/applications/pass-extension/src/lib/components/Extension/AccountSwitchList.tsx
+new file mode 100644
+--- /dev/null
++++ b/applications/pass-extension/src/lib/components/Extension/AccountSwitchList.tsx
+@@ -0,0 +1,59 @@
++import { type FC, useState } from 'react';
++
++import { c } from 'ttag';
++
++import { Button } from '@proton/atoms/Button/Button';
++import { useAvailableSessions } from '@proton/pass/components/Core/SessionsProvider';
++import { usePassCore } from '@proton/pass/components/Core/PassCoreProvider';
++import { formatAccountLabel, maskParkedEmail } from '@proton/pass/lib/auth/accountLabel';
++import { canSwitchAccounts } from '@proton/pass/lib/auth/switch';
++
++/** Saved accounts the current lock or signed-out screen can switch to.
++ * Pending revocation rows stay hidden. The target keeps its own lock. */
++export const AccountSwitchList: FC = () => {
++    const { switchAccount } = usePassCore();
++    const sessions = useAvailableSessions();
++    const [revealed, setRevealed] = useState<string | null>(null);
++    const [busy, setBusy] = useState(false);
++
++    if (!canSwitchAccounts || !switchAccount || sessions.length === 0) return null;
++
++    return (
++        <div className="flex flex-column gap-2 mt-4 w-full" data-testid="account-switch-list">
++            <span className="text-sm color-weak">{c('Label').t`Switch account`}</span>
++            {sessions.map((session) => {
++                const email = session.PrimaryEmail || session.DisplayName || session.UserID;
++                const shown = revealed === session.UserID ? email : maskParkedEmail(email);
++                const label = formatAccountLabel({
++                    ...session,
++                    PrimaryEmail: shown,
++                });
++                return (
++                    <div key={session.UserID} className="flex flex-row items-center gap-2">
++                        <Button
++                            className="flex-1"
++                            shape="ghost"
++                            color="weak"
++                            disabled={busy}
++                            onClick={() => setRevealed(session.UserID)}
++                        >
++                            {label}
++                            {session.lockMode && session.lockMode !== 'NONE' ? ` (${c('Label').t`Locked`})` : ''}
++                        </Button>
++                        <Button
++                            shape="solid"
++                            color="norm"
++                            disabled={busy}
++                            onClick={() => {
++                                setBusy(true);
++                                void switchAccount(session.UserID).finally(() => setBusy(false));
++                            }}
++                        >
++                            {c('Action').t`Switch`}
++                        </Button>
++                    </div>
++                );
++            })}
++        </div>
++    );
++};

@@ -2,7 +2,7 @@
 
 > **Skim:** Keep parked accounts usable after they sit unused, remove an account whose Proton session is already inactive, and let the lock screens switch to another saved account. Manual browser checks stay on hold until this work is built.
 
-**Status:** planned. Not started.
+**Status:** implemented locally. Chrome and Firefox builds passed. Manual browser checks are ready for the user.
 **Branch:** `main` (working tree).
 **Related:** [`issuemap.md`](./issuemap.md) C-7 and B-13 · [`behaviour.md`](./behaviour.md) BH-S13 and BH-S14 · [`queue.md`](./queue.md) · [`../focus.md`](../focus.md) · [`../../docs/security.md`](../../docs/security.md)
 
@@ -18,10 +18,15 @@ When Proton reports a session inactive, that account should leave the saved list
 
 ## Current behaviour
 
-- The active account refreshes through Proton's request path. A refresh writes the new `AccessToken`, `RefreshToken` and `RefreshTime` into that account's registry entry, and into `ps` only while that UID is still active. Verified in `auth.service.ts`.
-- A parked account keeps the tokens it had when it was parked. Nothing refreshes those tokens while the account stays parked. Verified by reading the park and resume path. The exact idle time after which Proton marks the session inactive is not measured yet.
-- `onSessionInvalid` clears `ps` for an invalid persistent session and records the affected `UserID`. Resume of a saved account removes that account when the resume fails as invalid. Verified in `auth.service.ts`. Whether every inactive-session path removes the row is not confirmed by a live run.
-- The popup lock screen, the expanded `popup.html` view, and the settings lock screen do not offer a switch to another saved account. Verified from the issue map and the current lock views. B-13 and BH-S13 remain open.
+Recorded before the implementation, from `auth.service.ts` and the core auth service.
+
+- The active account refreshes through Proton's request path. A refresh writes the new `AccessToken`, `RefreshToken` and `RefreshTime` into that account's registry entry, and into `ps` only while that UID is still active.
+- A parked account kept the tokens it had when it was parked. Nothing refreshed those tokens while the account stayed parked.
+- `onSessionInvalid` clears `ps` for an invalid persistent session and records the affected `UserID`. Resume of a saved account removes that account when the resume fails as invalid, or when `invalidUserID` matches the target.
+- Proton's inactive-session path shows "Your session is inactive." and then signs out softly. Soft logout keeps `switch:sessions`, so the dead account stayed in the saved list.
+- The popup lock screen is `Lobby`, which is also the expanded `popup.html` view. Settings has its own unauthorized lock page. Neither offered a switch to another saved account.
+
+After this change, saved token sessions refresh with their own tokens, an inactive account leaves the list, and those lock screens can switch to another saved account.
 
 ## Target design
 
@@ -57,14 +62,14 @@ When Proton reports a session inactive, that account should leave the saved list
 
 | Slice | Goal | Status |
 |-------|------|--------|
-| **SK-1** | Record the current inactive-session removal paths and the idle case that shows "Your session is inactive." | Not started |
-| **SK-2** | Refresh parked token sessions with that account's own tokens, and store the rotated tokens on that account only. | Not started |
-| **SK-3** | Remove an inactive or invalid account from the saved list, keep other accounts, and resume the next saved account when the active one is gone. | Not started |
-| **LS-1** | Add the saved-account switcher to the popup lock screen. | Not started |
-| **LS-2** | Add the same switcher to the expanded `popup.html` lock screen. | Not started |
-| **LS-3** | Add the same switcher to the settings lock screen. | Not started |
-| **SK-4** | Document keepalive, dead-session removal, and lock-screen switching in the phase doc, `docs/security.md`, `docs/decisions.md` and `docs/capabilities.md`. | Not started |
-| **SK-5** | Rebuild Chrome and Firefox after the slices above, then hand the manual browser checks back to the user. | Not started |
+| **SK-1** | Record the current inactive-session removal paths and the idle case that shows "Your session is inactive." | Implemented locally |
+| **SK-2** | Refresh parked token sessions with that account's own tokens, and store the rotated tokens on that account only. | Implemented locally |
+| **SK-3** | Remove an inactive or invalid account from the saved list, keep other accounts, and resume the next saved account when the active one is gone. | Implemented locally |
+| **LS-1** | Add the saved-account switcher to the popup lock screen. | Implemented locally |
+| **LS-2** | Add the same switcher to the expanded `popup.html` lock screen. | Implemented locally |
+| **LS-3** | Add the same switcher to the settings lock screen. | Implemented locally |
+| **SK-4** | Document keepalive, dead-session removal, and lock-screen switching in the phase doc, `docs/security.md`, `docs/decisions.md` and `docs/capabilities.md`. | Implemented locally |
+| **SK-5** | Rebuild Chrome and Firefox after the slices above, then hand the manual browser checks back to the user. | Implemented locally. Chrome and Firefox builds passed 15 test files and 327 tests. |
 
 ### SK-1: Record the inactive-session paths
 
@@ -72,7 +77,7 @@ When Proton reports a session inactive, that account should leave the saved list
 - **Scope:** Read `onSessionInvalid`, resume failure handling, and the welcome screen shown after "Your session is inactive." Note the idle case separately from a switch failure.
 - **Files touched:** This plan only, until the reading is recorded here.
 - **Acceptance / verify:** The plan names each removal path and whether the dead account leaves the list.
-- **Status:** Not started.
+- **Status:** Implemented locally. The inactive-session path signs out softly and previously left the account in `switch:sessions`. Resume already removed an invalid target. The active inactive session is now removed by `UserID`.
 
 ### SK-2: Refresh parked token sessions
 
@@ -80,7 +85,7 @@ When Proton reports a session inactive, that account should leave the saved list
 - **Scope:** Worker alarm, account-queue serialization, per-account refresh, registry write of rotated tokens, offline skip, removal on inactive or unauthorized response.
 - **Files touched:** Worker auth service, alarms, and a later patch. Patch `08-account-security.patch` stays reserved. Use `11-session-keep.patch` unless a later patch number is already taken.
 - **Acceptance / verify:** A parked token session receives rotated tokens without changing the active account. A refresh for account A does not write A's tokens into account B. An offline failure leaves the account in the list. An inactive response removes only that account.
-- **Status:** Not started.
+- **Status:** Implemented locally. Interval is 12 hours, and a session refreshed within 6 hours is skipped. Cookie sessions are skipped.
 
 ### SK-3: Drop a dead session from the list
 
@@ -88,7 +93,7 @@ When Proton reports a session inactive, that account should leave the saved list
 - **Scope:** Invalid and inactive resume failures, attributed by `UserID`. Fall back to the next saved account when the active session is the one that died.
 - **Files touched:** Worker auth service and switch tests.
 - **Acceptance / verify:** The dead account is absent from the popup list and from Settings → Accounts. A healthy account stays signed in. The welcome screen appears only when no saved account remains.
-- **Status:** Not started.
+- **Status:** Implemented locally. Worker tests cover an inactive active session and an inactive switch target.
 
 ### LS-1 to LS-3: Switch from the lock screens
 
@@ -96,21 +101,21 @@ When Proton reports a session inactive, that account should leave the saved list
 - **Scope:** Popup lock screen, expanded popup lock screen, settings lock screen. Reuse the existing account list and switch message.
 - **Files touched:** Popup, settings, and the shared lock view if both popup forms use it.
 - **Acceptance / verify:** With two saved accounts, each lock screen can switch to the other account. The target stays locked when that account has a lock. With one saved account, the lock screen stays as it is.
-- **Status:** Not started.
+- **Status:** Implemented locally. The popup and the expanded popup share `Lobby`, which renders `AccountSwitchList`. Settings renders the same list on its lock page. The live switch check stays manual.
 
 ### SK-4: Document the behaviour
 
 - **Goal:** The docs describe keepalive, removal, and lock-screen switching as built.
 - **Scope:** This plan, `docs/security.md`, `docs/decisions.md`, `docs/capabilities.md`, and the seam list if new anchors are added.
 - **Acceptance / verify:** The docs state that parked token sessions are refreshed with their own tokens, that an inactive session is removed from the list, and that the lock screens can switch accounts. Cookie keepalive stays described as not included.
-- **Status:** Not started.
+- **Status:** Implemented locally.
 
 ### SK-5: Rebuild, then return the manual checks
 
 - **Goal:** Produce fresh Chrome and Firefox builds after the behaviour is in place.
 - **Scope:** `scripts/patcher.sh run proton-pass@1.45.0` for Chrome and Firefox. Manual browser checks stay on hold until those builds exist.
 - **Acceptance / verify:** Both builds pass the automated tests. The user then runs the held manual checks, including idle-account switch, lock-screen switch, and inactive-session removal.
-- **Status:** Not started.
+- **Status:** Implemented locally. Chrome log `logs/run-20261213-062917.log` and Firefox log `logs/run-20261213-063222.log` both report 15 test files and 327 tests passed.
 
 ## Risks
 

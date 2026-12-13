@@ -35,3 +35,7 @@
 | Serialize account operations and measure the resulting source tree | Rapid clicks cannot interleave; catalog source hashes prove the reviewed patches were applied. |
 | Per-account sign out with a red icon | Removes that account only; active accounts revoke and auto-activate the next one. |
 | Implement switch/sessions via worker messages, not local UI state | The worker owns the encrypted registry; the popup only renders it. |
+| Refresh saved token sessions every 12 hours | Proton refreshes when an access token expires and a request uses that session. A parked account makes no requests, and an unused account can become inactive after several days. Twelve hours keeps the session in use inside that window. The 7-day value is the revoke retry window, not the session lifetime. |
+| Do not refresh parked cookie sessions with keepalive | A cookie refresh is tied to the browser cookie session and could disturb the active account. |
+| Remove only the inactive account | An inactive or unauthorized session is removed by `UserID`. Other saved accounts stay, and the next saved account resumes when the active session is the one that died. |
+| Switch accounts from lock and signed-out screens | The popup, the expanded `popup.html` view, and the settings lock page list the other saved accounts. A switch uses the existing worker message, and the target resumes with its own lock. |
