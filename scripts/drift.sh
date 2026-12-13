@@ -37,7 +37,7 @@ REMIND_SECS="${DRIFT_REMIND_SECS:-302400}"      # 84 hours
 BACKOFFS="${DRIFT_BACKOFFS:-10 30 60}"          # seconds slept before each retry
 SLEEP_BIN="${DRIFT_SLEEP_BIN:-sleep}"
 CLONE_URL="${CLONE_URL:-https://github.com/ProtonMail/WebClients.git}"
-SUMMARY_FILE="${GITHUB_STEP_SUMMARY:-/dev/stdout}"
+SUMMARY_FILE="${GITHUB_STEP_SUMMARY:-}"
 TAG_RE='^proton-pass@[0-9]+\.[0-9]+\.[0-9]+$'
 REMINDER_MARKER='<!-- upstream-drift:reminder -->'
 
@@ -79,7 +79,7 @@ write_summary() {
     local mode='' newest_cell='none newer than the pin'
     [[ "$DRY_RUN" == 1 ]] && mode=' (dry run, nothing written)'
     [[ -n "$NEWEST" ]] && newest_cell="\`$NEWEST\`"
-    {
+    summary() {
         printf '### upstream-drift%s\n\n' "$mode"
         printf '| | |\n|---|---|\n'
         printf '| Pinned baseline | `%s` |\n' "$PIN"
@@ -87,7 +87,12 @@ write_summary() {
         printf '| Versions behind | %s |\n' "$BEHIND"
         printf '| Checked at | %s |\n' "$CHECKED"
         printf '| Action | %s |\n' "$(join_actions)"
-    } >> "$SUMMARY_FILE"
+    }
+    if [[ -n "$SUMMARY_FILE" ]]; then
+        summary >> "$SUMMARY_FILE"
+    else
+        summary
+    fi
 }
 
 # --- 1. Look up newer tags; retry, then fail red ---------------------------------
