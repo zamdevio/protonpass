@@ -10,7 +10,7 @@ for arg in "$@"; do
             cat <<'EOF'
 Usage: scripts/apply.sh [--check]
 
-Apply numbered patches from patches/switcher/ to up/ with git apply --3way.
+Apply numbered patches from patches/switcher/ to up/ with git apply --3way, in catalog order.
 Patches named 00-* are install-time only and are skipped.
 
 The checkout must be the catalog's pinned tag and commit. A patch that is
@@ -81,11 +81,15 @@ patches=("$PATCH_DIR"/[0-9][0-9]-*.patch)
 (( ${#patches[@]} )) || die "no numbered patches found in $PATCH_DIR"
 
 numbered=()
-for patch in "${patches[@]}"; do
-    name="$(basename "$patch")"
-    [[ "$name" == 00-* ]] && continue
-    numbered+=("$patch")
-done
+while IFS= read -r name; do
+    [[ -n "$name" && "$name" != 00-* ]] || continue
+    numbered+=("$PATCH_DIR/$name")
+done < <(node_run - "$CATALOG" <<'NODE'
+const fs = require('fs');
+const catalog = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+for (const entry of catalog.patches || []) console.log(entry.file);
+NODE
+)
 (( ${#numbered[@]} )) || die "no numbered patches found in $PATCH_DIR"
 
 assert_clean_apply() {
