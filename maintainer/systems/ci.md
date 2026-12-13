@@ -10,7 +10,7 @@ Facts read from `.github/workflows/` on 2026-12-08 (working tree).
 
 | File | Trigger | Role |
 |------|---------|------|
-| [`verify.yml`](../../.github/workflows/verify.yml) | push, pull request, manual | Rebuilds the validated build from a clean checkout for `chrome` and `firefox`, shows the build attestation and uploads the reproduced extension |
+| [`verify.yml`](../../.github/workflows/verify.yml) | push, pull request, manual | Rebuilds the validated build from a clean checkout for `chrome` and `firefox`, shows the build attestation, uploads the reproduced extension, and compares checksums from a second runner |
 | [`upstream-drift.yml`](../../.github/workflows/upstream-drift.yml) | daily at 06:17 UTC (14:17 MYT), manual (`dry_run`), push to `main` touching `config/fork.conf` | Keeps one GitHub issue per unhandled upstream Pass release; see [Upstream drift watcher](#upstream-drift-watcher) |
 
 

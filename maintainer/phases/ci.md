@@ -2,7 +2,7 @@
 
 > **Skim:** Workflow hardening: pinned actions, permissions, scanners, reproducibility double build.
 
-**Status:** partly implemented locally. **Related:** [`../systems/ci.md`](../systems/ci.md) · [`rollout.md`](./rollout.md) · [`issuemap.md`](./issuemap.md)
+**Status:** partly implemented locally. CI-5 compares checksums from separate runners. CI-3 stays blocked on Q11. **Related:** [`../systems/ci.md`](../systems/ci.md) · [`rollout.md`](./rollout.md) · [`issuemap.md`](./issuemap.md)
 
 ## Slices
 
@@ -12,7 +12,7 @@
 | **CI-2** | `patcher.sh` `run` case: duplicate `-h\|--help` is unreachable; actionlint flags `if: false` in `verify.yml`. | Implemented locally. |
 | **CI-3** | No CodeQL, zizmor, gitleaks, osv in CI; Dependabot security updates disabled; no branch protection or rulesets; secret scanning and push protection are enabled. | Blocked on Q11. |
 | **CI-4** | Upstream lockfile has 26 packages with advisories (cross-spawn CRITICAL on Windows batch spawn, dompurify HIGH not reachable, react-router ReDoS, tar, minimatch, xlsx, others in build tooling). None introduced by the fork. | Implemented locally. Weekly informational scan added. |
-| **CI-5** | A CI job builds twice on separate runners and compares checksums. | Partial. The verify job builds twice on the same runner and compares checksums. A separate-runner comparison is not added. |
+| **CI-5** | A CI job builds twice on separate runners and compares checksums. | Implemented locally. Separate verify jobs build Chrome and Firefox, and a compare job fails when their checksums differ. |
 | **CI-6** | Upstream drift watcher: one issue per upstream version, throttled reminders, fail red on lookup errors. | Implemented 2026-12-08. |
 
 ### CI-1: S-1
@@ -53,7 +53,7 @@
 - **Scope:** From [`../systems/build.md`](../systems/build.md) (Reproducibility).
 - **Files touched:** `.github/workflows/verify.yml`.
 - **Acceptance / verify:** Two builds produce identical checksums.
-- **Status:** Partial. The verify job builds twice on the same runner and compares checksums.
+- **Status:** Implemented locally. The verify workflow builds each target on a second runner and compares `checksums.sha256` from the two runners. The same-runner double build stays as an extra check.
 
 ### CI-6: Upstream drift watcher redesign
 

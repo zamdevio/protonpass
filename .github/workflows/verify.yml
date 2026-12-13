@@ -49,5 +49,67 @@ jobs:
           name: protonpass-fork-1.45.0-${{ matrix.target }}
           path: versions/proton-pass@1.45.0/${{ matrix.target }}/
 
+      - name: Upload checksums for the first runner
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: checksums-${{ matrix.target }}-a
+          path: versions/proton-pass@1.45.0/${{ matrix.target }}/checksums.sha256
+
+  reproduce-peer:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [chrome, firefox]
+    name: reproduce peer (${{ matrix.target }})
+    steps:
+      - name: Check out this repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Install Node.js 26
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '26.14.0'
+
+      - name: Enable pnpm 12.25.1 via corepack
+        run: |
+          corepack enable
+          corepack prepare pnpm@12.25.1 --activate
+
+      - name: Reproduce the validated build on a separate runner
+        run: bash scripts/patcher.sh run proton-pass@1.45.0 --force --silent -t ${{ matrix.target }}
+
+      - name: Upload checksums for the peer runner
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: checksums-${{ matrix.target }}-b
+          path: versions/proton-pass@1.45.0/${{ matrix.target }}/checksums.sha256
+
+  compare-runners:
+    needs: [reproduce, reproduce-peer]
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [chrome, firefox]
+    name: compare runners (${{ matrix.target }})
+    steps:
+      - name: Download checksums from the first runner
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: checksums-${{ matrix.target }}-a
+          path: checksums-a
+
+      - name: Download checksums from the peer runner
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: checksums-${{ matrix.target }}-b
+          path: checksums-b
+
+      - name: Compare checksums from separate runners
+        run: diff -u checksums-a/checksums.sha256 checksums-b/checksums.sha256
+
   # Safari stays on hold: it needs macOS 13+, a native Xcode wrapper and a Mac
   # test machine. No Safari job is defined while that target is unverified.

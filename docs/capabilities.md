@@ -79,12 +79,12 @@ Details: [`overview.md`](./overview.md#why-patch-now-instead-of-waiting-for-upst
 
 ## 6. Build integrity and tooling
 
-**Status:** In progress. The reproducible-build patch, the pinned CI actions and `scripts/revocation.sh` are on `main`. The CI double build that compares two builds, full build-info provenance, signed release tags and release artifacts are still open, and some wait on decisions.
+**Status:** In progress. The reproducible-build patch, the pinned CI actions, the same-runner double build, the separate-runner checksum comparison and `scripts/revocation.sh` are in the local tree. Signed release tags and release artifacts are still open, and some wait on decisions.
 
 Anyone can rebuild the extension from the pinned upstream source and check that it matches.
 
 - **Reproducible builds.** `scripts/patcher.sh run proton-pass@1.45.0` clones the pinned upstream release tag (`dff435a`), checks its commit, applies the numbered patches, hash-checks the patched source, runs the tests and builds. The catalog, `patches/catalog/proton-pass@1.45.0.json`, pins the upstream commit and every patch hash, and a patch edit without a catalog update is rejected. The reproducible-build patch pins the baked build date to the upstream commit time instead of the time of the build.
-- **Pinned CI.** The GitHub Actions workflows pin every action to a commit SHA with a version comment, run with top-level `permissions: contents: read` and `persist-credentials: false`. The verify workflow rebuilds the validated build from a clean checkout for Chrome and Firefox.
+- **Pinned CI.** The GitHub Actions workflows pin every action to a commit SHA with a version comment, run with top-level `permissions: contents: read` and `persist-credentials: false`. The verify workflow rebuilds the validated build from a clean checkout for Chrome and Firefox, and a second runner rebuild compares `checksums.sha256`.
 - **Revocation check.** `scripts/revocation.sh` asks Proton whether a saved access token is still valid. Exit codes: 0 valid, 1 rejected (revoked or expired), 2 usage error, 3 network error. It takes input as flags, from a file, from the `PP_*` environment variables, or pasted on stdin, and it never prints or saves tokens.
 
 Details: [`../maintainer/systems/build.md`](../maintainer/systems/build.md), [`../maintainer/systems/ci.md`](../maintainer/systems/ci.md), [`scripts.md`](./scripts.md), [`../maintainer/phases/buildrelease.md`](../maintainer/phases/buildrelease.md), [`../maintainer/phases/ci.md`](../maintainer/phases/ci.md)
