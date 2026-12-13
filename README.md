@@ -1,4 +1,4 @@
-> 🚧 Under active development. This fork can be ready in 3 to 7 days starting December 8, 2026. Behaviour may change between builds; see [maintainer/focus.md](maintainer/focus.md) for what's being worked on now.
+> 🚧 Under active development. 82 of 117 planned slices are implemented, which is 70% of the planned work. 8 of 16 phases have every slice implemented or decided. Manual checks and the release checklist are still open. The production release can be ready before 20 December 2026. Behaviour may change between builds.
 
 > What the fork delivers and the status of each capability: [docs/capabilities.md](docs/capabilities.md). The fork is under active development; capabilities marked **Planned** or **In progress** there are not ready yet.
 
@@ -92,7 +92,6 @@ Load `up/applications/pass-extension/dist` unpacked, or point your existing exte
 | `versions/<tag>/<target>/` | Flat built extension + `build-info.json` for instant rollback |
 | `docs/` | Overview, seams, setup, security, threats, audit guide, decisions, troubleshooting, and the origin story (`dualinstance.md`); index in [`docs/README.md`](./docs/README.md) |
 | `maintainer/` | Contributor and agent control plane: agents, phases, systems, shipped records, smoke runs, and local scratch space; script reference in `docs/scripts.md` |
-| `check.md` | Manual checks still to run |
 | `AGENT.md` | Repository map and first reads for a new agent chat |
 | `assets/` | Proton Pass icon/wordmark used by this README |
 
