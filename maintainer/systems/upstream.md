@@ -203,6 +203,15 @@ One entry per file in `patches/switcher/`. Answer every bullet for each patch on
 - [ ] The lock screens can switch to another saved account, and the target keeps its own lock.
 - [ ] Anchors `keepSessionsAlive`, `SESSION_KEEP_ALARM` and `account-switch-list` pass.
 
+#### `08-account-security.patch`
+
+- **Changes:** `multiSessions.ts` (+ spec), `switch.ts`, `state.ts`, `settings.ts`, `auth.service.ts`, worker auth specs, `Security.tsx`, `AccountSecurity.tsx`, `Accounts.tsx`, `forkReleases.ts` (+ spec), `ReleaseNotice.tsx` and `Releases.tsx`.
+- **Security and behaviour:** clipboard auto-clear is stored per `UserID`. Lock mode and lock timeout stay inside each account session. Autofill, theme, and the pause list stay global and survive a switch while another account remains. A leftover auto-lock alarm cannot lock the current account. Update checks stay off until the user answers Yes or No once. A second account shows a one-time prompt to set a lock, and the lock stays optional.
+- [ ] Clipboard auto-clear written for one account does not change another account.
+- [ ] A switch keeps global settings, and a new account starts with clipboard auto-clear unset.
+- [ ] The Security tab edits the active account only, and other accounts offer Switch to edit.
+- [ ] Anchors `MULTI_SESSIONS_SETTINGS_KEY`, `keepSettings`, `AccountSecurityHeader` and `release-consent` pass.
+
 #### `12-account-ops.patch`
 
 - **Changes:** `auth.service.ts`, `accountBusy.ts`, `spotlight.ts` and `Accounts.tsx`.

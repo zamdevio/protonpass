@@ -8,7 +8,7 @@
 
 | Slice | Goal | Status |
 |-------|------|--------|
-| **ID-1** | Builds use Proton's name, icons, Chrome `key` and Firefox gecko id (`78272b6f...@proton.me`). The extension cannot coexist with the Web Store copy; Proton's account pages' `externally_connectable` targets this ID; the README uses Proton's logo; NOTICE says publishing needs your own name and keys. | Blocked on Q1 and Q10. |
+| **ID-1** | Builds use Proton's name, icons, Chrome `key` and Firefox gecko id (`78272b6f...@proton.me`). The extension cannot coexist with the Web Store copy; Proton's account pages' `externally_connectable` targets this ID; the README uses Proton's logo; NOTICE says publishing needs your own name and keys. | Decided. The fork stays personal-use, and Proton's extension ID stays for now. |
 | **ID-2** | Release zips carry their own name, Chrome key, gecko id and icon, applied after the build. | Open. |
 | **ID-3** | Sign the Firefox package with Mozilla and set the public artifact policy. | Open. |
 
@@ -18,7 +18,7 @@
 - **Scope:** Issue-map fix: Packaging overlay (P-5): own name, own Chrome key, own gecko id, own icon. Spike first: confirm the sign-in handoff works with a new ID (Q10).
 - **Files touched:** Touches: new `scripts/package.sh`
 - **Acceptance / verify:** Tests: Manifest assertion in smoke Acceptance: Release manifest has no Proton key or id
-- **Status:** Blocked on Q1 and Q10.
+- **Status:** Decided 2026-12-14. The fork stays personal-use, and Proton's extension ID stays for now.
 
 ### ID-2: Packaging overlay
 

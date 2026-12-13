@@ -35,6 +35,20 @@ Source list: [`phases/questions.md`](./phases/questions.md).
 | # | Decision | Settled as | Date | Status | Source |
 |---|----------|------------|------|--------|--------|
 | 13 | Copy token in release builds (Q4) | Copy token never appears in release builds; it exists only in `fork-dev` builds. On which rows the button shows in `fork-dev`, see row 8. | 2026-12-08 | Decided | [Q4](./phases/questions.md) · [RS-5, Copy token rule](./phases/revocationstability.md#rs-5-settings-ui-built-once) |
+| 21 | Personal-use fork (Q1) | The fork stays for personal use. Packaged builds are not published as a Proton product. | 2026-12-14 | Decided | [Q1](./phases/questions.md) |
+| 22 | Release tag shape (Q2) | Release tags stay `fork-<upstream>-rN`. | 2026-12-14 | Decided | [Q2](./phases/questions.md) |
+| 23 | Build index reset (Q3) | The build index resets to `r1` on each upstream bump. Historical `r2` through `r34` stay as they are. A bad tag is flagged through `fork-status.json`. | 2026-12-14 | Decided | [Q3](./phases/questions.md) |
+| 24 | Update-check consent (Q5) | Update checks stay off by default. The extension asks once, with no preselected answer. Security notices for release builds stay independent of that toggle. | 2026-12-14 | Decided | [Q5](./phases/questions.md) |
+| 25 | Flagged-build severity (Q6) | Low stays dismissible, medium stays a banner, and high or critical require an update. There is no blanket hard gate. | 2026-12-14 | Decided | [Q6](./phases/questions.md) |
+| 26 | Lock prompt (Q7) | Adding a second account prompts once to set a lock. A lock is not forced, and Proton's default of no lock stays. | 2026-12-14 | Decided | [Q7](./phases/questions.md) |
+| 27 | Release artifacts (Q8) | Zips with provenance are published through a draft release that the owner approves. Artifacts wait for an actual release. | 2026-12-14 | Decided | [Q8](./phases/questions.md) |
+| 28 | Status signing (Q9) | `fork-status.json` is signed with an offline key before high or critical flags are treated as authoritative. Until that key exists, an unsigned file does not raise those severities. No private key is stored in the repository. | 2026-12-14 | Decided | [Q9](./phases/questions.md) |
+| 29 | Extension ID (Q10) | Release builds keep Proton's extension ID for now. | 2026-12-14 | Decided | [Q10](./phases/questions.md) |
+| 30 | Repository protection (Q11) | `main` and `fork-*` tags should be protected, commits should be signed, and Dependabot security updates should be enabled. Changing those repository settings stays a user-side step. | 2026-12-14 | Decided | [Q11](./phases/questions.md) |
+| 31 | Docs and CI tags (Q12) | Docs-only and CI-only commits get no new `rN` tag. | 2026-12-14 | Decided | [Q12](./phases/questions.md) |
+| 32 | Switch reboot (Q13) | A switch keeps the full reboot and the existing progress state. Decrypted vault state is not cached. | 2026-12-14 | Decided | [Q13](./phases/questions.md) |
+| 33 | Per-account security | Lock mode and auto-lock stay inside each account session. PINs, passwords, and lock tokens are not copied. Only clipboard auto-clear is stored per account in `switch:settings`, keyed by `UserID`. The Security tab edits the active account only. Other accounts stay read-only with Switch to edit. Autofill, theme, and the pause list stay global and are kept across a switch. A new account starts with clipboard auto-clear unset. The current shared clipboard value is copied once to every saved account. A rollback may ask for the clipboard value again. The other-accounts list stays visible while the active account is locked. A leftover auto-lock alarm cannot lock the current account. The lock prompt is separate from the per-account store. | 2026-12-14 | Decided | [`phases/peraccountsecurity.md`](./phases/peraccountsecurity.md) |
+| 34 | Fresh checkout flag (TL-6) | The current safe default stays. `--fresh` is not added. A stale `up/` is replaced only with consent or an explicit flag. | 2026-12-14 | Decided | [TL-6](./phases/tooling.md) |
 
 ## Revocation stability, continued
 

@@ -91,7 +91,8 @@ Load `up/applications/pass-extension/dist` unpacked, or point your existing exte
 | `up/` | Disposable shallow checkout of `ProtonMail/WebClients` |
 | `versions/<tag>/<target>/` | Flat built extension + `build-info.json` for instant rollback |
 | `docs/` | Overview, seams, setup, security, threats, audit guide, decisions, troubleshooting, and the origin story (`dualinstance.md`); index in [`docs/README.md`](./docs/README.md) |
-| `maintainer/` | Contributor and agent control plane: agents, phases, systems, shipped records, smoke runs, templates; script reference in `docs/scripts.md` |
+| `maintainer/` | Contributor and agent control plane: agents, phases, systems, shipped records, smoke runs, and local scratch space; script reference in `docs/scripts.md` |
+| `check.md` | Manual checks still to run |
 | `AGENT.md` | Repository map and first reads for a new agent chat |
 | `assets/` | Proton Pass icon/wordmark used by this README |
 
@@ -119,7 +120,7 @@ PROTON_MAX_REF=proton-pass@1.45.0
 
 ## Patch seams
 
-Applied in order by `scripts/apply.sh`:
+Applied by `scripts/apply.sh` in catalog order. `08-account-security.patch` is applied after `12-account-ops.patch`:
 
 | # | File | Purpose | Status |
 | --- | --- | --- | --- |
@@ -130,6 +131,12 @@ Applied in order by `scripts/apply.sh`:
 | 04 | UI providers, popup switcher, settings `Accounts` tab, switch overlay | Add/switch/sign-out controls, confirmations and live account list | done |
 | 05 | `forkReleases.ts`, Releases tab, popup notice, build defines | Baked release tag, validated `fork-status.json`, update and security notices | done |
 | 06 | `packages/pack/lib/config.ts` | Build date from `SOURCE_DATE_EPOCH` | done |
+| 07 | revocation store, worker retries, Accounts tab | Record hard logouts, retry revokes, and show pending rows | local |
+| 08 | per-account settings, Security tab, update question | Clipboard auto-clear per account, one update question, one lock prompt | local |
+| 09 | account labels, switch list, settings progress | Mask parked emails, show lock state, and show switch progress | local |
+| 10 | release status notices | Severity banners, and a required update for high and critical flags | local |
+| 11 | session keepalive and lock-screen switching | Refresh parked token sessions and switch accounts from lock screens | local |
+| 12 | account operation guards | Skip onboarding during a switch or add, and keep Copy token in development builds | local |
 
 Full evidence, exact anchors and design notes are in [`docs/seams.md`](./docs/seams.md).
 

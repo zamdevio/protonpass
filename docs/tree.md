@@ -60,7 +60,7 @@ Contributor and agent material. Start at [`maintainer/README.md`](../maintainer/
 | [`systems/`](../maintainer/systems/README.md) | How each subsystem is wired today: switcher, build, CI, releases, revocation queue, advisory pipeline. `upstream.md` is the version bump process and the permanent checklist for every new upstream version. |
 | [`shipped/`](../maintainer/shipped/README.md) | Dated record of what landed, so finished work is not redone. |
 | [`smoke/`](../maintainer/smoke/README.md) | Records of test runs (`runs/`), scrubbed of tokens and vault content. |
-| [`templates/`](../maintainer/templates/README.md) | Starting points for a new phase, system, shipped or smoke-run doc. |
+| [`temp/`](../maintainer/temp/.gitkeep) | Local scratch space. Contents stay untracked. |
 
 ## Related
 

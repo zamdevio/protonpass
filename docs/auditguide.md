@@ -21,6 +21,7 @@ context.
 | Location | Key | Writer | Reader |
 | --- | --- | --- | --- |
 | `browser.storage.local` | `switch:sessions` | `multiSessions` (worker) | worker registry, popup/settings via `AUTH_SESSIONS`, Accounts "Copy token" |
+| `browser.storage.local` | `switch:settings` | `multiSessions` (worker) | active account clipboard auto-clear, Security tab via `AUTH_SESSIONS` |
 | `browser.storage.local` | `ps` | upstream, plus `resumeAccount` / `parkActiveAccount` | upstream boot, refresh/persist guards |
 | `browser.storage.local` | `forceLock` | worker lock paths | upstream `shouldForceLock` |
 | `browser.storage.session` | session keys | upstream, `onLoginComplete` | upstream boot |

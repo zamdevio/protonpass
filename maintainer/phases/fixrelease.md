@@ -15,7 +15,7 @@
 | **FR-4** | Review the branch and get `verify.yml` green for Chrome and Firefox. | Partial. No pull request was opened; `verify.yml` is green for Chrome and Firefox on `main` at `b1ac4e1` (safari skipped). |
 | **FR-5** | Merge `fix/phase1-clear` into `main` with a clean, proper commit message. | Done. Signed merge commit `b1ac4e1`, author `zamdevio`. |
 | **FR-6** | Push `main` after the merge. | Done. `main` on GitHub is `b1ac4e1`, verified. |
-| **FR-7** | First release under the new tag rules. | Blocked on Q2, Q3, Q12 and the user green light. |
+| **FR-7** | First release under the new tag rules. | Waiting on the manual checks and the user's green light. |
 
 ### FR-1: Phase 1 fixes in the working tree
 
@@ -71,4 +71,4 @@
 - **Scope:** Rollout Phase 1 ([`rollout.md`](./rollout.md)). Depends on Q2, Q3 and Q12 (tag scheme).
 - **Files touched:** `config/release.conf`, changelog.
 - **Acceptance / verify:** Annotated signed tag; changelog entry.
-- **Status:** Blocked on Q2, Q3, Q12 and the user green light.
+- **Status:** Waiting on the manual checks and the user's green light.

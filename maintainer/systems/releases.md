@@ -1,10 +1,10 @@
 # Release and tags
 
-> **Skim:** Tag scheme, signing, artifacts and provenance, changelog. All of it is a proposal until the user approves it.
+> **Skim:** Tag scheme, signing, artifacts and provenance, changelog. The tag rules were decided on 2026-12-14. A release still waits for the manual checks and an explicit release request.
 
 **Source:** relocated verbatim from the former root `PLAN.md` ("Release and tag process (proposal)": Scheme, Tags and signing, Artifacts and provenance, Changelog) on 2026-12-08; nothing was reworded.
 
-## Release and tag process (proposal)
+## Release and tag process
 
 ### Scheme
 

@@ -23,6 +23,7 @@
 | --- | --- | --- |
 | Active session | in-memory `authStore` + `ps` in `storage.local` | upstream, unchanged |
 | Saved accounts | `switch:sessions` in `storage.local` | `multiSessions.ts` |
+| Per-account clipboard | `switch:settings` in `storage.local` | `multiSessions.ts` |
 | Vault data | worker Redux store, mirrored to clients | upstream, unchanged |
 | Account list in UI | `SessionsProvider` | read-only view of the worker registry |
 
@@ -34,7 +35,7 @@ The worker owns every account operation. Clients only send a message and render 
 - Design, registry API and worker operations: [`docs/seams.md`](../../docs/seams.md).
 - Threats and controls: [`docs/threats.md`](../../docs/threats.md).
 - Anchors grepped before every build: [`patches/switcher/seams.list`](../../patches/switcher/seams.list) via `scripts/seams.sh`.
-- Planned changes to this area: [`../phases/revocationstability.md`](../phases/revocationstability.md), [`../phases/peraccountsecurity.md`](../phases/peraccountsecurity.md) (draft), and the extension-account empty-state (BH-S13) and inactive-session (BH-S14) items in [`../phases/behaviour.md`](../phases/behaviour.md).
+- Account security behaviour: [`../phases/peraccountsecurity.md`](../phases/peraccountsecurity.md). Empty-state and inactive-session behaviour is recorded in [`../phases/behaviour.md`](../phases/behaviour.md) and [`../phases/sessionkeep.md`](../phases/sessionkeep.md).
 
 ---
 

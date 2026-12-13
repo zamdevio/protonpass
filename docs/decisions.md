@@ -39,3 +39,6 @@
 | Do not refresh parked cookie sessions with keepalive | A cookie refresh is tied to the browser cookie session and could disturb the active account. |
 | Remove only the inactive account | An inactive or unauthorized session is removed by `UserID`. Other saved accounts stay, and the next saved account resumes when the active session is the one that died. |
 | Switch accounts from lock and signed-out screens | The popup, the expanded `popup.html` view, and the settings lock page list the other saved accounts. A switch uses the existing worker message, and the target resumes with its own lock. |
+| Store clipboard auto-clear per account | Lock mode and auto-lock stay inside each account session. Only clipboard auto-clear is stored in `switch:settings`, keyed by `UserID`. Autofill, theme, and the pause list stay global and survive a switch. |
+| Ask once before update checks | Update checks stay off by default. The first popup asks once, with neither answer preselected. Security notices for release builds stay independent of that choice. |
+| Prompt once for a lock | A second saved account shows a one-time prompt to set a lock. A lock is not forced, and Proton's default of no lock stays. |

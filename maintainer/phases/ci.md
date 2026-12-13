@@ -10,7 +10,7 @@
 |-------|------|--------|
 | **CI-1** | Five actions on mutable tags (`@v4`); `verify.yml` has no `permissions:` block and no `persist-credentials: false`. | Implemented locally (zizmor not in CI). |
 | **CI-2** | `patcher.sh` `run` case: duplicate `-h\|--help` is unreachable; actionlint flags `if: false` in `verify.yml`. | Implemented locally. |
-| **CI-3** | No CodeQL, zizmor, gitleaks, osv in CI; Dependabot security updates disabled; no branch protection or rulesets; secret scanning and push protection are enabled. | Blocked on Q11. |
+| **CI-3** | No CodeQL, zizmor, gitleaks, osv in CI; Dependabot security updates disabled; no branch protection or rulesets; secret scanning and push protection are enabled. | Decided. Enabling repository protection stays a user-side step. |
 | **CI-4** | Upstream lockfile has 26 packages with advisories (cross-spawn CRITICAL on Windows batch spawn, dompurify HIGH not reachable, react-router ReDoS, tar, minimatch, xlsx, others in build tooling). None introduced by the fork. | Implemented locally. Weekly informational scan added. |
 | **CI-5** | A CI job builds twice on separate runners and compares checksums. | Implemented locally. Separate verify jobs build Chrome and Firefox, and a compare job fails when their checksums differ. |
 | **CI-6** | Upstream drift watcher: one issue per upstream version, throttled reminders, fail red on lookup errors. | Implemented 2026-12-08. |
@@ -37,7 +37,7 @@
 - **Scope:** Issue-map fix: Add scheduled CodeQL (JS) on the patched tree, zizmor/actionlint/gitleaks on PRs, enable Dependabot security updates, add a ruleset (see Q11).
 - **Files touched:** Touches: workflows, repo settings (user)
 - **Acceptance / verify:** Tests: - Acceptance: Jobs green
-- **Status:** Blocked on Q11.
+- **Status:** Decided 2026-12-14. Enabling repository protection stays a user-side step.
 
 ### CI-4: S-4
 

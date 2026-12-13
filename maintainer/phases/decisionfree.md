@@ -2,7 +2,7 @@
 
 > **Skim:** Issue-map items that no open question blocks. Each slice quotes the issue map for goal, fix, files and acceptance.
 
-**Status:** partial. Automated slices are implemented locally. DF-4 has the planned switch and add guard; the live tab check stays for the later manual batch. DF-5 records add-account timing in the worker log; the live cause check stays for that batch. DF-10 waits on Q2 and Q3. **Related:** [`issuemap.md`](./issuemap.md) · [`../shipped/phase1fixes.md`](../shipped/phase1fixes.md) (the "Skipped" list) · [`questions.md`](./questions.md)
+**Status:** partial. Automated slices are implemented locally. DF-4 has the planned switch and add guard; the live tab check stays for the later manual batch. DF-5 records add-account timing in the worker log; the live cause check stays for that batch. DF-10 tag grammar is implemented locally. **Related:** [`issuemap.md`](./issuemap.md) · [`../shipped/phase1fixes.md`](../shipped/phase1fixes.md) (the "Skipped" list) · [`questions.md`](./questions.md)
 
 Items that wait on a decision are in [`decisionblocked.md`](./decisionblocked.md).
 
@@ -21,7 +21,7 @@ Items that wait on a decision are in [`decisionblocked.md`](./decisionblocked.md
 | **DF-11** | Upstream lockfile has 26 packages with advisories (cross-spawn CRITICAL on Windows batch spawn, dompurify HIGH not reachable, react-router ReDoS, tar, minimatch, xlsx, others in build tooling). None introduced by the fork. | Implemented locally. Weekly informational osv-scanner workflow added. |
 | **DF-12** | Open settings pages flash a blank lock page and reload during a switch. | Implemented locally. Settings shows switch progress instead of the blank lock page, then reloads once. Manual flash check stays for the later batch. |
 | **DF-9** | Install uses `--trust-lockfile --ignore-scripts` and rewrites the `@protontech` scope to public npm (packages are published by Proton's `protontech-npm-bot`; lockfile integrity is still enforced). Four `@tpe/*` lockfile entries carry sha1 integrity (upstream). | Implemented locally. Residual risk documented in `docs/security.md`. Install logs resolved `@protontech` integrity values. |
-| **DF-10** | The parser accepts `-stable[.N]` tags that are never issued; `r1` does not exist; the reset rule on upstream bumps is undefined. | Open. |
+| **DF-10** | The parser accepts `-stable[.N]` tags that are never issued; `r1` does not exist; the reset rule on upstream bumps is undefined. | Implemented locally. Tags stay `fork-<upstream>-rN`, unused stable grammar is rejected, and the index resets to `r1` on an upstream bump. |
 
 ### DF-1: T-1
 
@@ -117,4 +117,4 @@ Items that wait on a decision are in [`decisionblocked.md`](./decisionblocked.md
 - **Scope:** Issue-map fix: Define in docs/release-process.md; drop the `stable` grammar and use GitHub's pre-release flag as the "stable" signal (the check already filters `prerelease`).
 - **Files touched:** Touches: 05, docs
 - **Acceptance / verify:** Tests: `forkReleases.spec.ts` Acceptance: Grammar and docs agree
-- **Status:** Open.
+- **Status:** Implemented locally. The parser accepts `fork-<upstream>-rN` and rejects unused `-stable` tags.

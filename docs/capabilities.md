@@ -29,16 +29,19 @@ Details: [`overview.md`](./overview.md), [`seams.md`](./seams.md), [`../maintain
 
 ## 2. Security layers per account
 
-**Status:** Planned. The per-account security settings plan is a draft and is not approved.
+**Status:** In progress. This is implemented in the local builds and is not in the latest published release. The live two-account check is still open.
 
-Each account keeps its own security settings, so changing a setting for one account never changes it for another.
+Each account keeps its own security settings, so changing a setting for one account does not change it for another.
 
-- **Lock and "Unlock with".** Each saved account keeps its own "Unlock with" choice (PIN, password or desktop biometrics) and its own auto-lock time. These values already live inside each account's stored session; the plan keeps them there and makes each account's lock state visible.
+- **Lock and "Unlock with".** Each saved account keeps its own "Unlock with" choice (PIN, password or desktop biometrics) and its own auto-lock time. These values stay inside that account's stored session. PINs, passwords, and lock tokens are not copied between accounts.
 - **Locked on switch.** An account that has a lock opens on its lock screen after every switch. An account with no lock opens directly.
-- **Clipboard auto-clear per account.** Today the clipboard auto-clear value is shared by all accounts and resets on every switch. The plan stores it per account, so each account keeps the delay you chose for it.
-- **Security tab.** The Security tab names the active account ("Security settings for <email>") and edits that account only. The other saved accounts are listed below, read-only, with their lock badge, auto-lock time and clipboard value, each with a `Switch to edit` button.
+- **Clipboard auto-clear per account.** Clipboard auto-clear is stored per account. The shared value from an earlier build is copied once to every saved account. A new account starts with clipboard auto-clear unset, so the first copy can ask.
+- **Shared preferences stay shared.** Autofill, theme, and the pause list stay the same for every account, and a switch keeps them.
+- **Security tab.** The Security tab names the active account and edits that account only. The other saved accounts are listed below, read-only, with their lock state, auto-lock time, and clipboard value, each with a `Switch to edit` button.
+- **Lock prompt.** When a second account is saved, the Accounts tab asks once whether to set a lock. `Not now` leaves the account unlocked. Proton's default of no lock stays.
+- **Update question.** The first popup asks once whether to check GitHub for new fork releases. Neither answer is preselected, and checks stay off unless the answer is Yes. Security notices for release builds stay independent of that choice.
 
-Details: [`../maintainer/phases/peraccountsecurity.md`](../maintainer/phases/peraccountsecurity.md) (draft plan)
+Details: [`../maintainer/phases/peraccountsecurity.md`](../maintainer/phases/peraccountsecurity.md)
 
 ## 3. Behaviour changes
 

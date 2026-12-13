@@ -1,6 +1,6 @@
 # Per-account security settings: implementation plan
 
-> **DRAFT.** Plan only. Not approved; no code or patch exists for it. Copied from the working drafts on 2026-12-08, with only the two cross-references above rewritten.
+> **Implemented locally** on 2026-12-14 as `patches/switcher/08-account-security.patch`. The live two-account check stays on the held manual list. Copied from the working drafts on 2026-12-08, with only the two cross-references above rewritten.
 
 Repo: `/workspace/review/protonpass`, branch `fix/phase1-clear` (uncommitted), upstream `proton-pass@1.45.0` (dff435a), patches `patches/switcher/00-06`, patched tree in `up/`.
 Status: plan only. No code, patch, tag or GitHub change comes with this document.
@@ -14,14 +14,14 @@ Added 2026-12-08. The slices are PAS-0 to PAS-7 from the checklist in [`revocati
 
 | Slice | Goal | Detail | Status |
 |-------|------|--------|--------|
-| **PAS-0** | Reproduction run with logging for the inconsistent lock (H1-H5) | [1.3](#13-likely-causes-of-the-inconsistent-lock-ranked-none-proven) | Not started |
-| **PAS-1** | Store: `switch:settings` keyed by `UserID`, queue integration, validation, second quarantine key | [2. Storage design](#2-storage-design) | Not started |
-| **PAS-2** | Worker: settings service split, `keepSettings`, awaited clears, `reload()`, alarm guard | [4. Switching](#4-switching) | Not started |
-| **PAS-3** | UI: Security tab header for the active account, other accounts read-only with "Switch to edit" | [3. Security tab UI](#3-security-tab-ui) | Not started; PAS-Q1 open |
-| **PAS-4** | Migration of the shared clipboard value to every saved account | [5. Migration](#5-migration) | Not started; PAS-Q3, PAS-Q4 open |
-| **PAS-5** | Sign-out and cleanup rules, orphan cleanup | [6. Sign-out and cleanup](#6-sign-out-and-cleanup) | Not started |
-| **PAS-6** | Patch 08, seams, catalog, docs, threat model | [7. Patch placement](#7-patch-placement) | Not started |
-| **PAS-7** | Live two-account test and retest of the "lock sometimes works" scenario | [8.5 Manual live test](#85-manual-live-test-two-accounts-chrome-or-edge-build-fork-dev) | Not started |
+| **PAS-0** | Reproduction run with logging for the inconsistent lock (H1-H5) | [1.3](#13-likely-causes-of-the-inconsistent-lock-ranked-none-proven) | Held for the later manual pass |
+| **PAS-1** | Store: `switch:settings` keyed by `UserID`, queue integration, validation, second quarantine key | [2. Storage design](#2-storage-design) | Implemented locally |
+| **PAS-2** | Worker: settings service split, `keepSettings`, awaited clears, `reload()`, alarm guard | [4. Switching](#4-switching) | Implemented locally |
+| **PAS-3** | UI: Security tab header for the active account, other accounts read-only with "Switch to edit" | [3. Security tab UI](#3-security-tab-ui) | Implemented locally |
+| **PAS-4** | Migration of the shared clipboard value to every saved account | [5. Migration](#5-migration) | Implemented locally |
+| **PAS-5** | Sign-out and cleanup rules, orphan cleanup | [6. Sign-out and cleanup](#6-sign-out-and-cleanup) | Implemented locally |
+| **PAS-6** | Patch 08, seams, catalog, docs, threat model | [7. Patch placement](#7-patch-placement) | Implemented locally |
+| **PAS-7** | Live two-account test and retest of the "lock sometimes works" scenario | [8.5 Manual live test](#85-manual-live-test-two-accounts-chrome-or-edge-build-fork-dev) | Held for the later manual pass |
 
 ## 0. Summary of the design
 

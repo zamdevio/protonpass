@@ -35,12 +35,12 @@ Added 2026-12-08 so the behaviour changes can be worked through one slice at a t
 
 | Slice | Goal | Status |
 |-------|------|--------|
-| **BH-S1** | After sign-in "Unlock with" is None (upstream default). With several accounts the vault of every saved account is one click from open, and N token sets sit in storage. Auto-lock never runs without a lock. | Blocked on Q7. |
+| **BH-S1** | After sign-in "Unlock with" is None (upstream default). With several accounts the vault of every saved account is one click from open, and N token sets sit in storage. Auto-lock never runs without a lock. | Implemented locally. A second saved account prompts once to set a lock. A lock is not forced. |
 | **BH-S2** | Confirmed live: per-row sign-out of an account acts on one click with no confirmation, removes the row and revokes the session. "Sign out all" has a two-click confirm (same button) with no timeout and no account count; not exercised live. | Implemented locally. |
 | **BH-S3** | Parked-account rows show the full email and no lock state. | Implemented locally. |
 | **BH-S4** | Confirmed live: with two accounts the popup menu has a "Switch account" submenu; the account header is still plain text and with one account only "Add account" appears. Switching depends on the submenu or Settings -> Accounts. | Implemented locally. |
 | **BH-S5** | Onboarding tabs: sign-in leaves two extra tabs; adding account B opened the onboarding new-account page; one plain switch opened a "Thank you for installing" tab. Upstream opens `/onboarding.html#/welcome` when an `account.proton.me/auth-ext` tab messages the worker while a session exists (`ACCOUNT_EXTENSION`, `spotlight.ts` L69-96). Hypothesis for the switch case: a leftover Proton account tab re-fires that message when the switch makes `authStore.hasSession()` true again. Not yet attributed. | Implemented locally. Live tab check stays for the later batch. |
-| **BH-S6** | Switching takes 5-12 s with a "Decrypting your data" screen each time: the switch parks the active account (full `stateDestroy`, logout teardown) and boots the target from scratch. | Partial; blocked on Q13 for the caching option. |
+| **BH-S6** | Switching takes 5-12 s with a "Decrypting your data" screen each time: the switch parks the active account (full `stateDestroy`, logout teardown) and boots the target from scratch. | Decided. The full reboot and the existing progress state stay. |
 | **BH-S7** | Open settings pages flash a blank lock page and reload during a switch. | Implemented locally. Live flash check stays for the later batch. |
 | **BH-S8** | Two accounts with the same display name are hard to tell apart: rows lead with the display name and the email is secondary. This also makes a wrong sign-out easier (B-4). | Implemented locally. |
 | **BH-S9** | The add-account login tab sat on "Loading..." for about 1 minute. | Partial. Timing is logged. Live cause check stays for the later batch. |
@@ -56,7 +56,7 @@ Added 2026-12-08 so the behaviour changes can be worked through one slice at a t
 - **Scope:** Issue-map fix: Keep the upstream default. Add a one-time prompt after "Add account" and when the Accounts tab first lists more than one account: "Several accounts are saved on this device. Set a PIN or password lock?" with "Set lock" and "Not now". Show a lock-state badge per row. (Behaviour change BH-2.)
 - **Files touched:** Touches: 04
 - **Acceptance / verify:** Tests: Component test: prompt shows once per account and is dismissible Acceptance: Prompt appears on the second account only
-- **Status:** Blocked on Q7.
+- **Status:** Implemented locally. The Accounts tab prompts once when more than one account is saved.
 
 ### BH-S2: B-4
 

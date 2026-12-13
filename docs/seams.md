@@ -18,6 +18,7 @@ Every change is a small patch in `patches/switcher/`. `scripts/seams.sh` greps t
 | `10-release-status.patch` | `forkReleases.ts` (+ spec), `releaseStatus.spec.ts`, `ReleaseNotice.tsx`, `ReleaseGate.tsx`, `Main.tsx`, `SettingsTabs.tsx`, `Views/Releases.tsx`, `webpack.config.ts`, `globals.d.ts` | Severity status schema, security check without the update toggle, severity banners, and required update for high and critical flags |
 | `11-session-keep.patch` | `auth.service.ts`, `auth.alarms.ts`, `auth.switch.spec.ts`, `auth.service.integration.spec.ts`, `Lobby.tsx`, `SettingsTabs.tsx`, `AccountSwitchList.tsx` | Refresh saved token sessions, remove an inactive account from the saved list, and switch accounts from the popup, expanded popup, and settings lock screens |
 | `12-account-ops.patch` | `auth.service.ts`, `accountBusy.ts`, `spotlight.ts`, `Accounts.tsx` | Skip onboarding navigation during a switch or add, close the add-account login tab after success, and keep Copy token out of non-dev builds |
+| `08-account-security.patch` | `multiSessions.ts`, `settings.ts`, `auth.service.ts`, `Security.tsx`, `AccountSecurity.tsx`, `Accounts.tsx`, `forkReleases.ts`, `ReleaseNotice.tsx` | Keep clipboard auto-clear per account, keep global preferences across a switch, guard a leftover auto-lock alarm, ask once before update checks, and prompt once to set a lock when a second account is present. Applied after `12-account-ops.patch`. |
 
 ## How it works
 
@@ -27,6 +28,7 @@ Every change is a small patch in `patches/switcher/`. `scripts/seams.sh` greps t
 | --- | --- | --- |
 | Active session | in-memory `authStore` + `ps` in `storage.local` | upstream, unchanged |
 | Saved accounts | `switch:sessions` in `storage.local` | `multiSessions.ts` |
+| Per-account clipboard | `switch:settings` in `storage.local` | `multiSessions.ts` |
 | Vault data | worker Redux store, mirrored to clients | upstream, unchanged |
 | Account list in UI | `SessionsProvider` | read-only view of the worker registry |
 
@@ -38,6 +40,7 @@ The worker owns every account operation. Clients only send a message and render 
 - Each entry is the account's `EncryptedAuthSession`, using the same encryption envelope as `ps`. Nothing is decrypted or re-encrypted here.
 - `hydrate()` collapses duplicates left by older builds, keeping the most recently used entry.
 - API: `hydrate`, `list`, `put`, `get`, `remove`, `clear`, plus `queueRevoke`, `pendingRevokes`, `dropRevoke` and `takeCorruption`.
+- Clipboard auto-clear is stored in `switch:settings`, keyed by `UserID`. Removing an account drops that account's clipboard value.
 - Writes run one at a time in call order. Each call records when it was made, so a `put` that started before a `remove` or `clear` of the same account is discarded instead of bringing the account back. Unrelated writes are never dropped.
 - An unreadable or wrong-shape `switch:sessions` value is moved to `switch:sessions:corrupt` instead of being overwritten, and the worker shows a one-time notice.
 
@@ -54,7 +57,8 @@ The worker owns every account operation. Clients only send a message and render 
 - All account operations go through one serialized queue, so rapid clicks can't interleave.
 - A failed token refresh clears its skip flag, so the next refresh of that session is saved to the registry again.
 - During a switch the worker writes `switch:progress` (target email, start time). It expires after 60 seconds and is cleared when the switch ends.
-- `onLogoutComplete` always keeps `switch:sessions`. During a switch it also keeps `ps`, because the next account is written there while upstream's asynchronous storage clear may still be running.
+- `onLogoutComplete` always keeps `switch:sessions` and `switch:settings`. During a switch, or when another saved account remains, it also keeps the global `settings` key so autofill, theme, and the pause list survive. During a switch it also keeps `ps`, because the next account is written there while upstream's asynchronous storage clear may still be running.
+- A leftover auto-lock alarm does not lock the account that is active when it fires if that account has no lock, or if its own auto-lock time has not elapsed.
 
 ### UI
 
@@ -67,5 +71,5 @@ The worker owns every account operation. Clients only send a message and render 
 ## Limits
 
 - The switcher is enabled through `canSwitchAccounts` (`chrome` and `firefox`); Safari keeps the stock UI.
-- Extension settings and the lock mode are part of upstream's per-session teardown, so they follow the active account.
+- Lock mode follows the active account, because it lives in that account's session. Clipboard auto-clear follows the active account from `switch:settings`. Autofill, theme, and the pause list stay global and are kept across a switch while another account remains.
 - An account whose server session was revoked elsewhere can't be resumed. Remove it with its red sign-out icon, then add it again.
