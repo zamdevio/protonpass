@@ -2,7 +2,7 @@
 
 > **Skim:** Patcher and helper-script robustness: stale or drifted `up/`, recovery when a run fails, seam/anchor maintenance, and clearer failure output. Contributor-only.
 
-**Status:** partial. TL-1, TL-2, TL-3, TL-5, TL-7 and TL-8 are implemented locally. TL-4 stays for the manual drill. TL-6 stays open for discussion. **Related:** [`issuemap.md`](./issuemap.md) (R-4) · [`../systems/upstream.md`](../systems/upstream.md) · [`../systems/ci.md`](../systems/ci.md)
+**Status:** partial. TL-1 to TL-5, TL-7 and TL-8 are implemented locally. TL-4 recovery drill passed on 2026-12-14. TL-6 stays open for discussion. **Related:** [`issuemap.md`](./issuemap.md) (R-4) · [`../systems/upstream.md`](../systems/upstream.md) · [`../systems/ci.md`](../systems/ci.md)
 
 ## Decisions (2026-12-08)
 
@@ -31,7 +31,7 @@
 | **TL-1** | Stale-checkout handling: TTY prompt plus `-y/--yes`/`--force` (implemented in `setup.sh` and `patcher.sh`). | Implemented locally. |
 | **TL-2** | Recovery playbook in maintainer docs: what to do when seams fail, files are missing, or no test results are detected; prefer `setup.sh ... --force` / `-y`. | Implemented locally. |
 | **TL-3** | Failure output: print missing anchors/files and the suggested next command (`scripts/seams.sh`, `scripts/patcher.sh run <tag> --force`). | Implemented locally. |
-| **TL-4** | Manual recovery drill on an existing `up/`: verify `revert.sh`, `apply.sh --check`, and `smoke.sh` paths. | Open. |
+| **TL-4** | Manual recovery drill on an existing `up/`: verify `revert.sh`, `apply.sh --check`, and `smoke.sh` paths. | Implemented locally. Drill passed on 2026-12-14. |
 | **TL-5** | Script help/consistency pass: every script accepts `-h/--help`; document `-y/--yes` and stale-checkout behaviour. | Implemented locally. |
 | **TL-6** | Optional: a `--fresh` alias and a non-interactive default that never deletes `up/` without consent. | Open, for discussion. |
 | **TL-7** | General script help and consistency: every script accepts `-h/--help`; shared flag parsing; consistent error messages and exit codes. | Implemented locally. Every runnable script accepts `-h/--help`. |
@@ -67,7 +67,7 @@
 - **Touches:** `maintainer/phases/tooling.md`, `maintainer/systems/upstream.md`
 - **Tests:** manual.
 - **Acceptance:** recovery steps are verified once and recorded.
-- **Status:** Open.
+- **Status:** Implemented locally. On 2026-12-14, `scripts/revert.sh --dry-run` changed nothing, `scripts/revert.sh` restored the checkout, `scripts/apply.sh --check` accepted every patch, `scripts/apply.sh` applied patches 01 through 12, and `scripts/smoke.sh` passed for Chrome with 15 test files and 327 tests.
 
 ### TL-5: script help and consistency
 

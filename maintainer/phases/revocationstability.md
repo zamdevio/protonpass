@@ -1,6 +1,6 @@
 # Revocation stability (workstream)
 
-**Status:** in progress. RS-1 to RS-7 are implemented locally. RS-8's automated path is covered by the worker tests; the real offline browser check is still open. RS-9 packaging is in the working tree, and the real offline checks plus Firefox verification remain.
+**Status:** implemented locally. RS-1 to RS-7 and the RS-9 packaging are in the tree. RS-8's automated path is covered by the worker tests. The real offline browser check stays for the later manual pass.
 **Branch:** `main` (working tree). The earlier note that this lived uncommitted on `fix/phase1-clear` is obsolete.
 **Related:** [`issuemap.md`](./issuemap.md), [`rollout.md`](./rollout.md) and [`questions.md`](./questions.md) (issue map, phased rollout, Q1-Q13), C-4 (revoke retry), BH-7 (revoke retry behaviour), the per-account security settings plan (patch 08).
 
@@ -163,14 +163,14 @@ Added 2026-12-08. Reordered 2026-12-08 so each slice builds on the one before it
 | Slice | Section | Goal | Status |
 |-------|---------|------|--------|
 | **RS-1** | [Record and sign-out path](#rs-1-record-and-sign-out-path) | Every sign-out (current, non-current, sign out all) records the revoke before logout; `onLogoutFailure` safety net; `saveAccount` guard against resurrection; full `PendingRevoke` record defined once | Implemented locally |
-| **RS-2** | [Worker retries](#rs-2-silent-background-retries-with-backoff) | Silent background retries with backoff, the `switch::revoke-retry` alarm and single-flight | Not started |
-| **RS-3** | [Failed flip](#rs-3-7-day-give-up-flips-the-row-to-failed) | After 7 days the pending record flips to "failed" and automatic retries stop | Not started |
-| **RS-4** | [Manual revoke](#rs-4-manual-revoke-limited-to-3-tries-per-day-worker-side) | Manual Revoke limited to 3 tries per rolling 24 hours, enforced in the worker | Not started |
-| **RS-5** | [Settings UI, built once](#rs-5-settings-ui-built-once) | Pending and failed rows in settings only, Revoke button with count and retry-after, ordered `AUTH_SESSIONS` replies, dev-only Copy token request | Not started |
-| **RS-6** | [Explainer](#rs-6-explainer-why-is-this-account-still-listed) | Info icon on pending and failed rows opens a sliding panel explaining the state | Not started |
-| **RS-7** | [Recent sign-outs](#rs-7-recent-sign-outs-visibility-gap-revocations-that-finish-unseen) | Recent sign-outs, with opt-out, Clear and expiry | Not started |
-| **RS-8** | [Close the offline bug end to end](#rs-8-close-the-offline-bug-end-to-end) | End-to-end worker test and the real offline test with `scripts/revocation.sh` for the current-account offline sign-out | Not started |
-| **RS-9** | [Package patch 07](#rs-9-package-patch-07) | Patch 07, catalog entry, seams, upstream per-patch entry, docs, green `patcher.sh run` | Not started |
+| **RS-2** | [Worker retries](#rs-2-silent-background-retries-with-backoff) | Silent background retries with backoff, the `switch::revoke-retry` alarm and single-flight | Implemented locally |
+| **RS-3** | [Failed flip](#rs-3-7-day-give-up-flips-the-row-to-failed) | After 7 days the pending record flips to "failed" and automatic retries stop | Implemented locally |
+| **RS-4** | [Manual revoke](#rs-4-manual-revoke-limited-to-3-tries-per-day-worker-side) | Manual Revoke limited to 3 tries per rolling 24 hours, enforced in the worker | Implemented locally |
+| **RS-5** | [Settings UI, built once](#rs-5-settings-ui-built-once) | Pending and failed rows in settings only, Revoke button with count and retry-after, ordered `AUTH_SESSIONS` replies, dev-only Copy token request | Implemented locally |
+| **RS-6** | [Explainer](#rs-6-explainer-why-is-this-account-still-listed) | Info icon on pending and failed rows opens a sliding panel explaining the state | Implemented locally |
+| **RS-7** | [Recent sign-outs](#rs-7-recent-sign-outs-visibility-gap-revocations-that-finish-unseen) | Recent sign-outs, with opt-out, Clear and expiry | Implemented locally |
+| **RS-8** | [Close the offline bug end to end](#rs-8-close-the-offline-bug-end-to-end) | End-to-end worker test and the real offline test with `scripts/revocation.sh` for the current-account offline sign-out | Implemented locally. The real offline browser check stays for the later manual pass |
+| **RS-9** | [Package patch 07](#rs-9-package-patch-07) | Patch 07, catalog entry, seams, upstream per-patch entry, docs, green `patcher.sh run` | Implemented locally |
 
 Verify with the [real offline test procedure](#real-offline-test-procedure) and [`scripts/revocation.sh`](../../scripts/revocation.sh).
 
