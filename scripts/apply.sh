@@ -170,6 +170,18 @@ if hashes_match_catalog; then
         note "already applied $(basename "$patch")"
     done
     if [[ $CHECK -eq 0 ]]; then
+        node_run - "$CATALOG" "$UP_DIR" <<'NODE'
+const fs = require('fs');
+const path = require('path');
+const { execFileSync } = require('child_process');
+const [catalogFile, upDir] = process.argv.slice(2);
+const catalog = JSON.parse(fs.readFileSync(catalogFile, 'utf8'));
+for (const name of catalog.files || []) {
+    if (fs.existsSync(path.join(upDir, name))) {
+        execFileSync('git', ['-C', upDir, 'add', '--', name]);
+    }
+}
+NODE
         record_applied
     fi
     rm -f "$PATHS_FILE"
@@ -304,5 +316,19 @@ fi
 if ! hashes_match_catalog; then
     die "patched files do not match the catalog hashes for $REF — not safe to apply"
 fi
+# New files created by a patch stay untracked until staged. Source verification
+# treats those as unexpected leftovers, so stage the catalogued source files.
+node_run - "$CATALOG" "$UP_DIR" <<'NODE'
+const fs = require('fs');
+const path = require('path');
+const { execFileSync } = require('child_process');
+const [catalogFile, upDir] = process.argv.slice(2);
+const catalog = JSON.parse(fs.readFileSync(catalogFile, 'utf8'));
+for (const name of catalog.files || []) {
+    if (fs.existsSync(path.join(upDir, name))) {
+        execFileSync('git', ['-C', upDir, 'add', '--', name]);
+    }
+}
+NODE
 record_applied
 ok "patches ready for $REF"
