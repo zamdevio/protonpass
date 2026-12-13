@@ -8,7 +8,7 @@
 ## Order
 
 1. Refresh the user docs and the maintainer statuses so they match the local builds. Done in this pass. The in-development banner stays.
-2. Run the held manual checks in [`../../check.md`](../../check.md), together, on the current Chrome and Firefox builds.
+2. Run the held manual checks in the local list `maintainer/temp/check.md`, together, on the current Chrome and Firefox builds.
 3. Fix anything those checks find, then rebuild Chrome and Firefox.
 4. Commit the local work when asked. Push only when asked.
 5. Run the release checklist after the manual checks pass. Keep the in-development banner until that release step.

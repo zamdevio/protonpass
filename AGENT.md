@@ -106,7 +106,7 @@ Full text: [`maintainer/agents/rules.md`](maintainer/agents/rules.md).
 | [`maintainer/shipped/`](maintainer/shipped/README.md) | Landed records, including work that is local and uncommitted |
 | [`maintainer/smoke/`](maintainer/smoke/README.md) | Dated test run records |
 | [`maintainer/temp/`](maintainer/temp/.gitkeep) | Local scratch space. Contents stay untracked |
-| [`check.md`](check.md) | Manual checks still to run |
+| `maintainer/temp/check.md` | Local manual-check list. This file stays untracked. |
 
 There is no root `PLAN.md`. It was split into the folders above on 2026-12-08; the section-by-section map is in [`maintainer/README.md`](maintainer/README.md).
 

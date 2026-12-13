@@ -11,7 +11,7 @@
 | **What not to redo** | [`shipped/README.md`](./shipped/README.md) |
 | **How subsystems wire** | [`systems/README.md`](./systems/README.md) |
 | **Test run records** | [`smoke/README.md`](./smoke/README.md) |
-| **Manual checks still to run** | [`../check.md`](../check.md) |
+| **Manual checks still to run** | Local list in `temp/check.md`. The file stays untracked. |
 
 ## Entrypoints
 

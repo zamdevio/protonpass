@@ -36,7 +36,7 @@ them and says what may run in parallel.
 
 | Slot | Vertical | Status | Plan |
 |------|----------|--------|------|
-| 1 | Held manual checks | **Next.** Run [`../check.md`](../check.md) together on the current Chrome and Firefox builds | [`../check.md`](../check.md) |
+| 1 | Held manual checks | **Next.** Run the local list in `temp/check.md` together on the current Chrome and Firefox builds | `temp/check.md` |
 | 2 | Fixes from those checks | **Waiting.** Fix only what the manual pass finds, then rebuild Chrome and Firefox | [`phases/queue.md`](./phases/queue.md) |
 | 3 | Release steps | **Waiting.** Commit when asked, then the release checklist, then `fork-1.45.0-r35` only after an explicit release request | [`phases/checklist.md`](./phases/checklist.md) |
 
