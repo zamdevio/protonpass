@@ -12,6 +12,6 @@
 ## Maintainer workflow
 
 1. Land the slice (tests green, `scripts/patcher.sh run` green).
-2. Copy [`../templates/shipped.md`](../templates/shipped.md) to a new file here and add a row above.
+2. Add a dated record here and a row above.
 3. Fold durable behaviour into [`../systems/`](../systems/README.md).
 4. Tick the item in the phase doc and update [`../focus.md`](../focus.md).

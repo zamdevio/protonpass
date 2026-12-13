@@ -9,3 +9,7 @@ logs/
 
 # Local read-only snapshots of upstream source used during research. Not redistributed.
 ref/
+
+# Maintainer scratch. Keep the folder.
+maintainer/temp/*
+!maintainer/temp/.gitkeep

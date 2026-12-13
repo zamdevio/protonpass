@@ -14,4 +14,4 @@
 
 Audit-facing references stay in [`../../docs/`](../../docs/README.md): [`seams.md`](../../docs/seams.md), [`security.md`](../../docs/security.md), [`threats.md`](../../docs/threats.md), [`decisions.md`](../../docs/decisions.md).
 
-New system doc: copy [`../templates/system.md`](../templates/system.md).
+New system docs describe how a subsystem is wired now.

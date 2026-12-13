@@ -1,6 +1,6 @@
 # Smoke runs
 
-> **Skim:** Dated records of manual and automated test runs. New record: copy [`../../templates/smokerun.md`](../../templates/smokerun.md).
+> **Skim:** Dated records of manual and automated test runs. New records stay dated and free of tokens.
 
 | Date | Record |
 |------|--------|

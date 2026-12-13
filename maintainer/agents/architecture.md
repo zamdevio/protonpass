@@ -50,7 +50,7 @@ protonpass/
 ├── versions/<tag>/<target>/  built extension + build-info.json (gitignored)
 ├── logs/                 full run logs (gitignored)
 ├── docs/                 user and auditor docs
-├── maintainer/           control plane: agents, phases, systems, shipped, smoke, templates
+├── maintainer/           control plane: agents, phases, systems, shipped, smoke, temp
 └── .github/workflows/    verify.yml, upstream-drift.yml
 ```
 

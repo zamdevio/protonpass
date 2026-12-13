@@ -11,7 +11,7 @@
 | **What not to redo** | [`shipped/README.md`](./shipped/README.md) |
 | **How subsystems wire** | [`systems/README.md`](./systems/README.md) |
 | **Test run records** | [`smoke/README.md`](./smoke/README.md) |
-| **Starting a new doc** | [`templates/README.md`](./templates/README.md) |
+| **Manual checks still to run** | [`../check.md`](../check.md) |
 
 ## Entrypoints
 
