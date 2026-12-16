@@ -29,4 +29,4 @@ the checksummed set. Node 26.14.0 and the pnpm version are pinned in CI and
 - [`../../docs/scripts.md`](../../docs/scripts.md) — patcher CLI, catalog, logs, environment overrides
 - [`releases.md`](./releases.md)
 - [`../../config/release.conf`](../../config/release.conf)
-- [`../../patches/switcher/06-reproducible-build.patch`](../../patches/switcher/06-reproducible-build.patch)
+- [`../../patches/switcher/latest/06-reproducible-build.patch`](../../patches/switcher/latest/06-reproducible-build.patch)

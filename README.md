@@ -84,7 +84,8 @@ Load `up/applications/pass-extension/dist` unpacked, or point your existing exte
 | Path | Role |
 | --- | --- |
 | `scripts/` | `patcher.sh` CLI plus setup, install, patch, verify, smoke, revert; shared helpers in `lib/` |
-| `patches/switcher/` | Numbered, one-concern patches + `seams.list` semantic anchors |
+| `patches/switcher/latest/` | Numbered, one-concern patches + `seams.list` semantic anchors (working set) |
+| `patches/switcher/<tag>/` | Frozen patch snapshot for a validated upstream tag (reproducibility) |
 | `patches/catalog/` | Per-tag JSON pinning upstream SHA and every patch hash |
 | `config/fork.conf` | `PROTON_MAX_REF`, the newest validated release |
 | `config/release.conf` | `FORK_RELEASE_TAG`, the release tag baked into the build (`fork-dev` for development builds) |

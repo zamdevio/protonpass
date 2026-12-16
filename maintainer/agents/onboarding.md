@@ -19,7 +19,7 @@ scripts/patcher.sh run proton-pass@1.45.0 [-t chrome|firefox]
   → setup.sh   shallow clone of ProtonMail/WebClients into up/
   → install.sh registry patch 00, pnpm install, restore .npmrc
   → apply.sh   git apply --3way patches 01–06
-  → seams.sh   grep anchors from patches/switcher/seams.list
+  → seams.sh   grep anchors from patches/switcher/latest/seams.list
   → smoke.sh   verify → vitest → production build → manifest assertions
   → snapshot   versions/<tag>/<target>/ + build-info.json
 ```

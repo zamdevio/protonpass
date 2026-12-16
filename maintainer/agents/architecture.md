@@ -41,7 +41,7 @@ Who owns the fork and how commits and tags are attributed.
 
 ```text
 protonpass/
-├── patches/switcher/     00–06 numbered patches + seams.list anchors   (source of truth)
+├── patches/switcher/latest/     00–06 numbered patches + seams.list anchors   (source of truth)
 ├── patches/catalog/      per-tag JSON: upstream SHA + every patch hash
 ├── scripts/              patcher.sh (list | verify | run), setup, install, apply, seams, smoke, revert,
 │                         revocation, upstream; shared helpers in lib/ (common.sh, logging.sh)
@@ -56,7 +56,7 @@ protonpass/
 
 | Layer | Owns | Does not |
 |-------|------|----------|
-| `patches/switcher/` | Every change to upstream source, as small unified diffs | Manifest, CSP, permissions, `externally_connectable` |
+| `patches/switcher/latest/` | Every change to upstream source, as small unified diffs | Manifest, CSP, permissions, `externally_connectable` |
 | `scripts/patcher.sh` | Clone, install, apply, verify, test, build, snapshot, from one supported tag | Choosing a release tag (that is `config/release.conf`) |
 | `up/` | Nothing durable: it is regenerated | Being edited by hand |
 | `maintainer/` | Plans, maps, records | Product code |

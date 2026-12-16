@@ -10,7 +10,7 @@ for arg in "$@"; do
             cat <<'EOF'
 Usage: scripts/apply.sh [--check]
 
-Apply numbered patches from patches/switcher/ to up/ with git apply --3way, in catalog order.
+Apply numbered patches from $PATCH_DIR (per-ref dir or latest/) to up/ with git apply --3way, in catalog order.
 Patches named 00-* are install-time only and are skipped.
 
 The checkout must be the catalog's pinned tag and commit. A patch that is

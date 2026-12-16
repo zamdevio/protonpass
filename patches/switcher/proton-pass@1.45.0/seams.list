@@ -1,0 +1,98 @@
+# Semantic anchors only (grep -E); line numbers are never used as truth.
+packages/pass/lib/auth/multiSessions.ts	MULTI_SESSIONS_KEY
+packages/pass/lib/auth/multiSessions.ts	metadata\.UserID === session\.UserID
+packages/pass/lib/auth/multiSessions.ts	patch: \(userID
+packages/pass/lib/auth/multiSessions.spec.ts	new UID and LocalID
+packages/pass/types/worker/state.ts	switch:sessions
+packages/pass/package.json	./lib/auth/multiSessions
+applications/pass-extension/src/lib/auth/multi-sessions.ts	createMultiSessionsStore
+applications/pass-extension/src/app/worker/services/auth/auth.service.ts	const parkActiveAccount
+applications/pass-extension/src/app/worker/services/auth/auth.service.ts	const resumeAccount
+applications/pass-extension/src/app/worker/services/auth/auth.service.ts	const serialize
+applications/pass-extension/src/app/worker/services/auth/auth.service.ts	let addIntent
+applications/pass-extension/src/app/worker/services/auth/auth.service.ts	addTabListener
+applications/pass-extension/src/app/worker/services/auth/auth.service.ts	invalidUserID
+applications/pass-extension/src/app/worker/services/auth/auth.service.ts	authStore.getUserID\(\) !== userID
+applications/pass-extension/src/app/worker/services/auth/auth.service.ts	AUTH_ACCOUNT_ADD, handleAccountAdd
+applications/pass-extension/src/app/worker/services/auth/auth.service.ts	addingAccount = false
+applications/pass-extension/src/types/messages.ts	AUTH_ACCOUNT_ADD
+applications/pass-extension/src/types/messages.ts	AUTH_ACCOUNT_SWITCH = 
+packages/pass/components/Core/PassCoreContext.ts	signOutAccount\?
+packages/pass/components/Core/SessionsProvider.tsx	export const useAllSessions
+applications/pass-extension/src/lib/components/Extension/ExtensionCore.tsx	storage\.onChanged
+applications/pass-extension/src/lib/hooks/useExtensionClientInit.ts	wakeup\(\)\.catch
+applications/pass-extension/src/lib/components/Extension/ExtensionClient.tsx	core\.signOutAccount
+applications/pass-extension/src/app/pages/settings/Views/Accounts.tsx	Sign out all
+applications/pass-extension/src/app/pages/settings/SettingsTabs.tsx	path: '/accounts'
+packages/pass/components/Menu/Dropdown/MenuDropdown.tsx	Add account
+packages/pass/components/Menu/Sidebar/MenuUserPanel.tsx	AccountSwitcher
+applications/pass-extension/src/app/worker/services/auth/auth.service.ts	authStore.getUID\(\) !== UID
+applications/pass-extension/src/app/worker/services/auth/auth.service.ts	const valid = adding
+applications/pass-extension/src/app/worker/services/auth/auth.service.ts	const wasSwitching = switching
+applications/pass-extension/src/app/worker/services/auth/auth.service.ts	authStore.validPersistedSession\(parked\)
+packages/pass/lib/auth/multiSessions.ts	hydrating = \(async
+applications/pass-extension/src/app/worker/services/auth/auth.service.ts	revokeStoredSessions
+applications/pass-extension/src/app/worker/services/auth/auth.service.ts	authStore.getUID\(\) !== UID
+packages/pass/lib/auth/multiSessions.ts	let queue: Promise<void>
+packages/pass/lib/auth/multiSessions.spec.ts	clears even when a hydrate
+packages/pass/lib/auth/multiSessions.ts	let queue: Promise<void>
+applications/pass-extension/src/app/worker/services/auth/auth.service.ts	skipRefreshSetSessionForUID
+applications/pass-extension/src/app/worker/services/auth/auth.service.ts	let accountEpoch = 0;
+applications/pass-extension/src/app/worker/services/auth/auth.service.ts	refreshCredentials
+packages/pass/lib/auth/multiSessions.ts	const cancelled = \(userID
+packages/pass/lib/auth/multiSessions.ts	MULTI_SESSIONS_CORRUPT_KEY
+packages/pass/lib/auth/multiSessions.ts	queueRevoke:
+packages/pass/lib/auth/multiSessions.ts	export const parseSwitchProgress
+packages/pass/lib/auth/accountLabel.ts	export const getAccountLabel
+applications/pass-extension/src/types/messages.ts	export const FORK_SWITCHER_MESSAGES
+applications/pass-extension/src/app/worker/channel.ts	strictOriginCheck: \[
+applications/pass-extension/src/app/worker/channel.ts	\.\.\.FORK_SWITCHER_MESSAGES,
+applications/pass-extension/src/app/worker/channel.fork.spec.ts	from a content script on a web page is unauthorized
+applications/pass-extension/src/app/worker/services/auth/auth.service.ts	const retryPendingRevokes
+applications/pass-extension/src/app/worker/services/auth/auth.service.ts	skipRefreshSetSessionForUIDs\.delete\(data\.UID\)
+applications/pass-extension/src/app/worker/services/auth/auth.service.ts	setSwitchProgress\(
+applications/pass-extension/src/app/worker/services/auth/auth.switch.spec.ts	registry writes from the worker
+applications/pass-extension/src/app/pages/settings/Views/Accounts.tsx	ConfirmationPrompt
+applications/pass-extension/src/lib/components/Extension/ExtensionCore.tsx	<SwitchProgressOverlay />
+applications/pass-extension/src/lib/forkReleases.ts	export const parseForkStatus
+applications/pass-extension/src/lib/forkReleases.ts	export const DEV_RELEASE_TAG
+packages/pack/lib/config.ts	SOURCE_DATE_EPOCH
+packages/pass/lib/auth/multiSessions.ts	updateRevoke:
+applications/pass-extension/src/app/worker/services/auth/auth.service.ts	const signingOutUIDs
+applications/pass-extension/src/app/worker/services/auth/auth.service.ts	const recordActiveRevoke
+applications/pass-extension/src/app/worker/services/auth/auth.service.ts	onLogoutFailure:
+applications/pass-extension/src/app/worker/services/auth/auth.service.ts	const scheduleRevokeRetry
+applications/pass-extension/src/app/worker/services/auth/auth.service.ts	const manualRevoke
+applications/pass-extension/src/app/worker/services/auth/auth.alarms.ts	REVOKE_RETRY_ALARM
+applications/pass-extension/src/types/messages.ts	AUTH_REVOKE_RETRY
+packages/pass/lib/auth/multiSessions.ts	revokeBackoffDelay
+packages/pass/lib/auth/multiSessions.ts	completeRevoke:
+applications/pass-extension/src/app/pages/settings/Views/Accounts.tsx	Pending revocation
+applications/pass-extension/src/app/pages/settings/Views/Accounts.tsx	Recent sign-outs
+packages/pass/lib/auth/accountLabel.ts	maskParkedEmail
+packages/pass/components/Menu/Dropdown/MenuUser.tsx	Manage accounts
+packages/pass/components/Menu/Sidebar/MenuUserPanel.tsx	Manage accounts
+applications/pass-extension/src/app/pages/settings/SettingsTabs.tsx	settings-switch-progress
+applications/pass-extension/src/lib/components/Extension/SwitchProgressOverlay.tsx	useSwitchProgressState
+applications/pass-extension/src/lib/forkReleases.ts	checkForkSecurity
+applications/pass-extension/src/lib/forkReleases.ts	requiresUpdate
+applications/pass-extension/src/app/popup/Views/ReleaseGate.tsx	release-required-update
+applications/pass-extension/src/app/popup/Views/ReleaseNotice.tsx	release-severity-
+applications/pass-extension/src/app/worker/services/auth/auth.service.ts	keepSessionsAlive
+applications/pass-extension/src/app/worker/services/auth/auth.alarms.ts	SESSION_KEEP_ALARM
+applications/pass-extension/src/lib/components/Extension/AccountSwitchList.tsx	account-switch-list
+applications/pass-extension/src/app/popup/Views/Lobby/Lobby.tsx	renderAccountSwitcher
+applications/pass-extension/src/app/pages/settings/SettingsTabs.tsx	AccountSwitchList
+applications/pass-extension/src/app/worker/services/accountBusy.ts	isAccountBusy
+applications/pass-extension/src/app/worker/services/spotlight.ts	isAccountBusy
+applications/pass-extension/src/app/worker/services/auth/auth.service.ts	setAccountBusy
+applications/pass-extension/src/app/pages/settings/Views/Accounts.tsx	FORK_RELEASE_TAG === 'fork-dev'
+packages/pass/lib/auth/multiSessions.ts	MULTI_SESSIONS_SETTINGS_KEY
+packages/pass/lib/auth/multiSessions.ts	setSettings:
+applications/pass-extension/src/app/worker/services/settings.ts	const reload
+applications/pass-extension/src/app/worker/services/auth/auth.service.ts	const keepSettings
+applications/pass-extension/src/app/pages/settings/Views/AccountSecurity.tsx	AccountSecurityHeader
+applications/pass-extension/src/app/pages/settings/Views/AccountSecurity.tsx	OtherAccountsSecurity
+applications/pass-extension/src/app/pages/settings/Views/Accounts.tsx	lock-prompt
+applications/pass-extension/src/app/popup/Views/ReleaseNotice.tsx	release-consent
+applications/pass-extension/src/lib/forkReleases.ts	consentAsked

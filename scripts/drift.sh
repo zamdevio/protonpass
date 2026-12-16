@@ -168,7 +168,7 @@ $(newer_list_md)
 
 Next steps (manual - the fork patches are anchored to the pinned upstream):
 1. \`scripts/patcher.sh run ${tag} --force\` and see which patches or seams drift.
-2. Update \`patches/switcher/\` and \`patches/catalog/${tag}.json\`.
+2. Update \`patches/switcher/latest/\` (and freeze it as \`patches/switcher/<new-tag>/\`) and \`patches/catalog/${tag}.json\`.
 3. Bump \`PROTON_MAX_REF\` in \`config/fork.conf\` only once the pipeline is green.
 
 Last checked: ${CHECKED}

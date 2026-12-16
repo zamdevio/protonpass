@@ -10,7 +10,7 @@ Patches and scripts live **outside** `up/`, so a fresh clone of upstream never l
 |--------|--------------------------------|---------|
 | `patcher.sh` | The main entry point. `list` shows supported tags, `verify` checks catalog hashes, `run` clones, patches, tests, builds and saves the result in `versions/`. Run it to produce a build. | `scripts/patcher.sh run proton-pass@1.45.0 --force --silent -t chrome` |
 | `smoke.sh` | Checks seams, runs the unit tests, builds, and checks the built manifest and release tag (verify, then vitest, then build, then manifest assertions). `patcher.sh run` calls it; run it alone after editing a patch. Flags: `--skip-tests`, `--skip-build`. | `scripts/smoke.sh --skip-build` |
-| `seams.sh` | Fails if any patch anchor listed in `patches/switcher/seams.list` is missing from `up/`. Run it to see whether a Proton change broke a patch. | `scripts/seams.sh` |
+| `seams.sh` | Fails if any patch anchor listed in `patches/switcher/latest/seams.list` is missing from `up/`. Run it to see whether a Proton change broke a patch. | `scripts/seams.sh` |
 
 ## Steps inside `patcher.sh run`
 

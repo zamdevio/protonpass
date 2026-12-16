@@ -19,7 +19,7 @@ Keep every version bump repeatable and complete. The fork patches are anchored t
 ## Primary artifacts
 
 - **Pin:** [`config/fork.conf`](../../config/fork.conf) (`PROTON_MAX_REF`). **Release identity:** [`config/release.conf`](../../config/release.conf) (`FORK_RELEASE_TAG`).
-- **Patches and anchors:** [`patches/switcher/`](../../patches/switcher) (`00` to `06`, `seams.list`).
+- **Patches and anchors:** [`patches/switcher/latest/`](../../patches/switcher/latest) (`00` to `06`, `seams.list`).
 - **Catalog:** `patches/catalog/<tag>.json` (upstream SHA, patch hashes, patched files and their hashes, targets).
 - **Scripts:** `scripts/upstream.sh`, `scripts/seams.sh`, `scripts/patcher.sh`, `scripts/smoke.sh`; described in [`../../docs/scripts.md`](../../docs/scripts.md).
 - **Workflow:** [`.github/workflows/upstream-drift.yml`](../../.github/workflows/upstream-drift.yml) and [`scripts/drift.sh`](../../scripts/drift.sh).
@@ -30,9 +30,9 @@ Keep every version bump repeatable and complete. The fork patches are anchored t
 2. **Confirm the tag.** `scripts/upstream.sh [--newest]` lists the tags newer than the pin (read-only; exit 1 when the list cannot be fetched). `drift.sh` uses it, and you can run it by hand.
 3. **Read the upstream change** for the areas the patches touch (see the checklist, section "Read the upstream change").
 4. **Check the seams.** `scripts/patcher.sh run <new tag> --force` clones the new tag, runs `apply.sh` (`git apply --3way`) and `seams.sh`. A patch that no longer applies or an anchor in `seams.list` that no longer matches fails loudly. A new tag newer than the pin needs `PROTON_ALLOW_UNTESTED=1` until its catalog entry exists.
-5. **Fix the patches** under `patches/switcher/`, never in `up/`. Re-run until `run` is green: seams, unit tests, build and the manifest assertions in `smoke.sh`.
+5. **Fix the patches** under `patches/switcher/latest/`, never in `up/`. Re-run until `run` is green: seams, unit tests, build and the manifest assertions in `smoke.sh`.
 6. **Walk the checklist below** for every patch and every whole-set item. This is the step that catches behaviour a green build does not.
-7. **Write the catalog entry.** Add `patches/catalog/<new tag>.json` only after `run` is green: the new upstream SHA, every patch hash, the patched files with their hashes and the supported targets. A patch edit without a catalog update is rejected, and `scripts/patcher.sh verify <tag>` must pass.
+7. **Freeze and write the catalog entry.** Before editing any patch under `patches/switcher/latest/` for the new tag, copy the current working set to a frozen per-ref directory: `cp -a patches/switcher/latest patches/switcher/<old-tag>` (skip if it already exists). Then add `patches/catalog/<new tag>.json` only after `run` is green: the new upstream SHA, every patch hash (resolved from `patches/switcher/<new-tag>/` if present, else `latest/`), the patched files with their hashes and the supported targets. A patch edit without a catalog update is rejected, and `scripts/patcher.sh verify <tag>` must pass. See `maintainer/phases/patchperref.md`.
 8. **Bump the pin.** Set `PROTON_MAX_REF` in `config/fork.conf` to the new tag and update every place that names the old version (CI, docs, `AGENT.md`, `README.md`).
 9. **Release identity.** Set `FORK_RELEASE_TAG` in `config/release.conf` to `fork-<new upstream version>-rN` in the release commit only; every other commit stays `fork-dev`. Tag and release only when the user asks ([`releases.md`](./releases.md), [`../agents/git.md`](../agents/git.md)).
 
@@ -43,7 +43,7 @@ Copy this section into the working notes of the version bump and tick it item by
 ### Read the upstream change
 
 - [ ] Read the release notes of every tag between the old pin and the new one, security fixes first.
-- [ ] Diff old pin to new tag for each file a patch changes: the paths in [`seams.list`](../../patches/switcher/seams.list) and the file lists below.
+- [ ] Diff old pin to new tag for each file a patch changes: the paths in [`seams.list`](../../patches/switcher/latest/seams.list) and the file lists below.
 - [ ] Diff the areas the patches lean on without changing them: `packages/pass/lib/auth/` (`session.ts`, `service.ts`, `lock/`), `packages/pass/lib/api/`, `applications/pass-extension/src/app/worker/` (storage, channel, auth service), the extension manifest templates and the webpack config.
 - [ ] Note any upstream change to `ForkType`, `consumeFork`, `resumeSession`, `logout`, `onLogoutFailure`, `onLogoutComplete`, `onSessionPersist` or `onForkConsumeStart`; the fork wraps all of them.
 - [ ] Note whether upstream finished or removed the multi-session code the fork builds on (the unused switch service and session list context). If it did, stop and decide with the user before patching on top.
@@ -103,7 +103,7 @@ Copy this section into the working notes of the version bump and tick it item by
 
 ### Per-patch entries
 
-One entry per file in `patches/switcher/`. Answer every bullet for each patch on every new version.
+One entry per file in `patches/switcher/latest/`. Answer every bullet for each patch on every new version.
 
 #### `00-install-registry.patch`
 
@@ -233,7 +233,7 @@ One entry per file in `patches/switcher/`. Answer every bullet for each patch on
 Contributor-only recovery; keep it out of `docs/*`. Full plan: [`../phases/tooling.md`](../phases/tooling.md).
 
 - A stale `up/` (wrong ref or upstream SHA) is detected by `verify_catalog`. Replace it with consent: `scripts/setup.sh <tag> -y` or `scripts/patcher.sh run <tag> -y` (or `--force`). Non-interactive runs need `-y` or `--force`.
-- Missing seams or anchors: `scripts/seams.sh` prints each missing file or anchor. Update the anchor in `patches/switcher/seams.list` semantically, never by line number, then run `scripts/seams.sh` again.
+- Missing seams or anchors: `scripts/seams.sh` prints each missing file or anchor. Update the anchor in `patches/switcher/latest/seams.list` semantically, never by line number, then run `scripts/seams.sh` again.
 - Missing files or source drift: compare the printed path with the catalog `files` list, restore with `scripts/revert.sh`, then `scripts/apply.sh`. Do not hand-merge generated output.
 - `no test results detected`: confirm vitest ran and the log parser found counts, then re-run `scripts/smoke.sh`. If `up/` is incomplete, rebuild with `scripts/patcher.sh run proton-pass@1.45.0 --force`.
 - Prefer a fresh clone over patching `up/` by hand: `scripts/revert.sh` restores tracked files to the pinned upstream state.

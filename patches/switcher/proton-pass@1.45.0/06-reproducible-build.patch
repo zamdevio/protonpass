@@ -1,0 +1,17 @@
+diff --git a/packages/pack/lib/config.ts b/packages/pack/lib/config.ts
+index 1caa39ff..e307cf4a 100644
+--- a/packages/pack/lib/config.ts
++++ b/packages/pack/lib/config.ts
+@@ -96,7 +96,11 @@ export const getWebpackOptions = (envArguments: WebpackEnvArguments, extra: Extr
+     const buildData: WebpackOptions['buildData'] = {
+         branch: process.env.CI_COMMIT_REF_NAME || getGitBranch(),
+         commit: process.env.CI_COMMIT_SHA || getGitCommitHash(),
+-        date: new Date().toUTCString(),
++        /** Reproducible builds: `SOURCE_DATE_EPOCH` (seconds) pins the baked build date. */
++        date: (process.env.SOURCE_DATE_EPOCH && /^\d+$/.test(process.env.SOURCE_DATE_EPOCH)
++            ? new Date(Number(process.env.SOURCE_DATE_EPOCH) * 1000)
++            : new Date()
++        ).toUTCString(),
+         version: appData.version,
+     };
+ 

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Restore tracked files in up/ to the pinned upstream state.
-# Our patches live in patches/switcher/ and are never touched here.
+# Our patches live in patches/switcher/latest/ (working set) and frozen
+# per-ref dirs under patches/switcher/<tag>/; they are never touched here.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/env.sh"
 
@@ -12,7 +13,7 @@ for arg in "$@"; do
 Usage: scripts/revert.sh [--dry-run]
 
 Restore tracked files in up/ to the pinned upstream state. Patches in
-patches/switcher/ and untracked state (.fork-ref, node_modules) are untouched.
+patches/switcher/<tag>/ and patches/switcher/latest/, plus untracked state (.fork-ref, node_modules) are untouched.
 
 Options:
   --dry-run    Show what would be restored without changing anything.

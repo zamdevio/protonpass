@@ -12,8 +12,13 @@ source "$FORK_ROOT/scripts/lib/common.sh"
 source "$FORK_ROOT/scripts/lib/logging.sh"
 
 UP_DIR="${UP_DIR:-$FORK_ROOT/up}"
-PATCH_DIR="${PATCH_DIR:-$FORK_ROOT/patches/switcher}"
-CATALOG_DIR="${CATALOG_DIR:-$(dirname "$PATCH_DIR")/catalog}"
+# Patches live per ref: patches/switcher/<tag>/ for frozen, validated tags and
+# patches/switcher/latest/ for the working set. PATCH_DIR defaults to latest so
+# day-to-day work (seams, apply, install) keeps editing the working set.
+PATCH_DIR="${PATCH_DIR:-$FORK_ROOT/patches/switcher/latest}"
+# Catalog is a sibling of switcher/, not of the per-ref patch dir (which would
+# put it under switcher/<tag>/catalog).
+CATALOG_DIR="${CATALOG_DIR:-$FORK_ROOT/patches/catalog}"
 VERSIONS_DIR="${VERSIONS_DIR:-$FORK_ROOT/versions}"
 CLONE_URL="${CLONE_URL:-https://github.com/ProtonMail/WebClients.git}"
 CONF_FILE="${FORK_CONF:-$FORK_ROOT/config/fork.conf}"

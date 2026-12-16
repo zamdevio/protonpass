@@ -1,0 +1,138 @@
+diff --git a/applications/pass-extension/src/app/pages/settings/Views/Accounts.tsx b/applications/pass-extension/src/app/pages/settings/Views/Accounts.tsx
+--- a/applications/pass-extension/src/app/pages/settings/Views/Accounts.tsx
++++ b/applications/pass-extension/src/app/pages/settings/Views/Accounts.tsx
+@@ -17,7 +17,6 @@
+ import { useNavigateToAccountHome } from '@proton/pass/hooks/useNavigateToAccount';
+ 
+ import { pageMessage, sendMessage } from '../../../../lib/message/send-message';
+-import { getCurrentRelease } from '../../../../lib/forkReleases';
+ import { WorkerMessageType } from '../../../../types/messages';
+ 
+ type HistoryEntry = {
+@@ -40,7 +39,7 @@
+     const [explainer, setExplainer] = useState<SwitchableSession>();
+     const [confirmClear, setConfirmClear] = useState(false);
+     const [revealed, setRevealed] = useState<string>();
+-    const devBuild = getCurrentRelease().dev;
++    const devBuild = typeof FORK_RELEASE_TAG !== 'undefined' && FORK_RELEASE_TAG === 'fork-dev';
+ 
+     const refreshHistory = () =>
+         sendMessage(pageMessage({ type: WorkerMessageType.AUTH_SESSIONS })).then((res) => {
+@@ -125,7 +124,7 @@
+                             {locked ? ` (${c('Label').t`Locked`})` : ''}
+                         </span>
+                         <div className="flex gap-2 shrink-0">
+-                            {devBuild ? (
++                            {typeof FORK_RELEASE_TAG !== 'undefined' && FORK_RELEASE_TAG === 'fork-dev' ? (
+                                 <Button size="small" shape="ghost" onClick={() => void copyTokens(session)}>
+                                     {copied === session.UID ? c('Action').t`Copied` : c('Action').t`Copy token`}
+                                 </Button>
+@@ -171,7 +170,7 @@
+                             >
+                                 {c('Action').t`Why is this account still listed?`}
+                             </Button>
+-                            {devBuild ? (
++                            {typeof FORK_RELEASE_TAG !== 'undefined' && FORK_RELEASE_TAG === 'fork-dev' ? (
+                                 <Button size="small" shape="ghost" onClick={() => void copyTokens(session)}>
+                                     {copied === session.UID ? c('Action').t`Copied` : c('Action').t`Copy token`}
+                                 </Button>
+diff --git a/applications/pass-extension/src/app/worker/services/auth/auth.service.ts b/applications/pass-extension/src/app/worker/services/auth/auth.service.ts
+--- a/applications/pass-extension/src/app/worker/services/auth/auth.service.ts
++++ b/applications/pass-extension/src/app/worker/services/auth/auth.service.ts
+@@ -90,6 +90,7 @@
+ import { withContext } from '../../context/inject';
+ import type { WorkerContextInterface } from '../../context/types';
+ import type { AuthAlarms } from './auth.alarms';
++import { setAccountBusy } from '../accountBusy';
+ import { createAuthAlarms } from './auth.alarms';
+ import { shouldForceLock, validateExtensionForkPayload } from './auth.utils';
+ 
+@@ -1104,6 +1105,7 @@
+             const wasSwitching = switching;
+             ++accountEpoch;
+             switching = true;
++            setAccountBusy(true);
+             let succeeded = false;
+             let progress = false;
+             try {
+@@ -1150,6 +1152,7 @@
+             } finally {
+                 if (!succeeded) switching = wasSwitching;
+                 if (progress) await clearSwitchProgress();
++                setAccountBusy(false);
+             }
+ 
+             /** Both accounts failed: drop the dead blob rather than leaving a
+@@ -1375,6 +1378,8 @@
+                     (intent.tabId === undefined || intent.tabId === tab?.id) &&
+                     Date.now() < intent.expires
+                 );
++                const forkStartedAt = Date.now();
++                if (adding) setAccountBusy(true);
+ 
+                 const result = await serialize(async () => {
+                     const wasSwitching = switching;
+@@ -1394,6 +1399,9 @@
+                 });
+ 
+                 addingAccount = false;
++                if (adding) {
++                    logger.info(`[AuthService] add-account fork finished in ${Date.now() - forkStartedAt}ms`);
++                }
+ 
+                 /** `consumeFork` suppresses `onLoginComplete`, so a newly added
+                  * account would stay unauthorized until a client re-inited. */
+@@ -1427,14 +1435,19 @@
+                      * onboarding redirection. At this point, the extension may be
+                      * locked causing the reauth action to be lost. */
+                     if (tab?.id) await browser.tabs.remove(tab.id);
++                    if (adding) setAccountBusy(false);
+                     return getAccountForkResponsePayload(AccountForkResponse.REAUTH);
+                 }
+ 
++                if (adding && tab?.id) await browser.tabs.remove(tab.id).catch(noop);
++                if (adding) setAccountBusy(false);
++
+                 if (clientSessionLocked(status)) await service.storage.session.setItems(authStore.getSession());
+                 return getAccountForkResponsePayload(AccountForkResponse.SUCCESS);
+             } catch (error: unknown) {
+                 addIntent = null;
+                 addingAccount = false;
++                setAccountBusy(false);
+                 if (!(error instanceof Error)) throw error;
+                 throw getAccountForkResponsePayload(AccountForkResponse.ERROR, error);
+             }
+diff --git a/applications/pass-extension/src/app/worker/services/spotlight.ts b/applications/pass-extension/src/app/worker/services/spotlight.ts
+--- a/applications/pass-extension/src/app/worker/services/spotlight.ts
++++ b/applications/pass-extension/src/app/worker/services/spotlight.ts
+@@ -25,6 +25,7 @@
+ import { getEpoch } from '@proton/pass/utils/time/epoch';
+ import noop from '@proton/utils/noop';
+ 
++import { isAccountBusy } from './accountBusy';
+ import type { MessageHandlerCallback } from '../../../lib/message/message-broker';
+ import { WorkerMessageType } from '../../../types/messages';
+ import WorkerMessageBroker from '../channel';
+@@ -66,6 +67,7 @@
+     const reset = () => setState({ acknowledged: [] });
+ 
+     const navigateToOnboarding = async (tabId: TabId): Promise<boolean> => {
++        if (isAccountBusy()) return false;
+         const welcomePage = browser.runtime.getURL('/onboarding.html#/welcome');
+         await browser.tabs.update(tabId, { url: welcomePage }).catch(noop);
+         return true;
+diff --git a/applications/pass-extension/src/app/worker/services/accountBusy.ts b/applications/pass-extension/src/app/worker/services/accountBusy.ts
+new file mode 100644
+--- /dev/null
++++ b/applications/pass-extension/src/app/worker/services/accountBusy.ts
+@@ -0,0 +1,10 @@
++/** True while a switch or add-account operation is running.
++ * Onboarding navigation is skipped during that window so a leftover
++ * Proton account tab does not open a welcome tab the user did not ask for. */
++let busy = false;
++
++export const setAccountBusy = (value: boolean) => {
++    busy = value;
++};
++
++export const isAccountBusy = () => busy;

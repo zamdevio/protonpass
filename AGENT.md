@@ -34,14 +34,14 @@ Do not re-litigate closed items. Prefer a fresh chat over replaying a long threa
 
 | Path | Role |
 |------|------|
-| `patches/switcher/00-install-registry.patch` | `.npmrc`: `@protontech` to public npm (install-time only) |
-| `patches/switcher/01-multi-sessions-store.patch` | Registry keyed by `UserID`, pending revokes, account labels |
-| `patches/switcher/02-switch-service.patch` | Worker operations: add, switch, sign out, revoke retry, switch progress |
-| `patches/switcher/03-switch-messages.patch` | Four worker message types, extension pages only |
-| `patches/switcher/04-switch-ui.patch` | Popup switcher, settings `Accounts` tab, switch overlay |
-| `patches/switcher/05-release-notice.patch` | Baked release tag, `fork-status.json` validation, Releases tab and notices |
-| `patches/switcher/06-reproducible-build.patch` | Build date from `SOURCE_DATE_EPOCH` |
-| `patches/switcher/seams.list` | Semantic anchors grepped before every build |
+| `patches/switcher/latest/00-install-registry.patch` | `.npmrc`: `@protontech` to public npm (install-time only) |
+| `patches/switcher/latest/01-multi-sessions-store.patch` | Registry keyed by `UserID`, pending revokes, account labels |
+| `patches/switcher/latest/02-switch-service.patch` | Worker operations: add, switch, sign out, revoke retry, switch progress |
+| `patches/switcher/latest/03-switch-messages.patch` | Four worker message types, extension pages only |
+| `patches/switcher/latest/04-switch-ui.patch` | Popup switcher, settings `Accounts` tab, switch overlay |
+| `patches/switcher/latest/05-release-notice.patch` | Baked release tag, `fork-status.json` validation, Releases tab and notices |
+| `patches/switcher/latest/06-reproducible-build.patch` | Build date from `SOURCE_DATE_EPOCH` |
+| `patches/switcher/latest/seams.list` | Semantic anchors grepped before every build |
 | `patches/catalog/proton-pass@1.45.0.json` | Pins the upstream SHA and every patch hash; a tag is supported only if its catalog exists |
 | `scripts/patcher.sh` | Canonical CLI: `list`, `verify`, `run` ([`docs/scripts.md`](docs/scripts.md)) |
 | `scripts/smoke.sh` | verify, vitest, production build, manifest assertions |
@@ -65,7 +65,7 @@ Do not re-litigate closed items. Prefer a fresh chat over replaying a long threa
 
 ## Build
 
-Node 26.14.0 and pnpm 12 are required. Patches in `patches/switcher/` are the source of truth.
+Node 26.14.0 and pnpm 12 are required. Patches in `patches/switcher/latest/` are the source of truth.
 
 ```bash
 COREPACK_HOME=$HOME/.corepack scripts/patcher.sh run proton-pass@1.45.0              # Chrome

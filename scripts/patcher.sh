@@ -71,6 +71,9 @@ case "$CMD" in
             [[ "$arg" == "-h" || "$arg" == "--help" ]] && { show_help; exit 0; }
             die "verify takes at most one tag (try --help)"
         done
+        if [[ -n "$TAG" && -d "$FORK_ROOT/patches/switcher/$TAG" ]]; then
+            export PATCH_DIR="$FORK_ROOT/patches/switcher/$TAG"
+        fi
         verify_catalog "$TAG"
         ;;
 
@@ -99,6 +102,11 @@ case "$CMD" in
         run_pipeline() {
             local tag="$1"
             assert_supported_ref "$tag"
+            # Resolve the per-ref patch directory: a frozen snapshot if one exists
+            # for this tag, otherwise the working set under latest/.
+            local patch_dir="$FORK_ROOT/patches/switcher/$tag"
+            [[ -d "$patch_dir" ]] || patch_dir="$FORK_ROOT/patches/switcher/latest"
+            export PATCH_DIR="$patch_dir"
             stage "1/6" "catalog verification: $tag"
             verify_catalog "$tag"
             stage "2/6" "clone into $UP_DIR"
