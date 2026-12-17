@@ -1,18 +1,26 @@
 # Focus
 
-Single map for agents. Specs stay in sibling `maintainer/phases/*.md` files; this file **orders**
-them and says what may run in parallel.
+Single map for agents. Open plans stay in [`phases/`](./phases/README.md). This file **orders** the work and says what may run in parallel.
 
-## Handoff (2026-12-08) — read this first
+## Freshness
 
-- **Branch:** `main` in `/workspace/review/protonpass` @ `b1ac4e1`, the signed merge commit of `fix/phase1-clear`, pushed to GitHub. `fix/phase1-clear` is deleted locally and on GitHub. Nothing is tagged or released. Commit author: `zamdevio <me@zamdev.io>`.
-- **Phase index (order, status, slices):** [`phases/README.md`](./phases/README.md).
-- **Past results:** [`shipped/status20261208.md`](./shipped/status20261208.md) (released through `fork-1.45.0-r34`) · [`shipped/phase1fixes.md`](./shipped/phase1fixes.md) (committed, merged and pushed) · run records [`smoke/runs/README.md`](./smoke/runs/README.md).
-- **Top priority:** manual checks come next, on the current Chrome and Firefox builds. The order is in [`phases/queue.md`](./phases/queue.md). A release waits until those checks pass.
-- **Settled decisions:** [`decisions.md`](./decisions.md) lists every decision the owner has settled, with its date and source.
-- **Restructure (done):** it landed in the merge `b1ac4e1` (root `AGENT.md`, `maintainer/agents/`, hyphen-free file names, this file, separate phase docs).
-- **Holds:** every release waits for the user green light. Q1 to Q13 are decided ([`phases/questions.md`](./phases/questions.md)).
-- **Build:** `COREPACK_HOME=$HOME/.corepack scripts/patcher.sh run proton-pass@1.45.0` (add `-t firefox`). Cheap checks: `bash -n scripts/*.sh scripts/lib/*.sh` and `shellcheck`.
+Priority docs (`focus.md`, `phases/queue.md`, `phases/README.md`, `AGENT.md`) must stay current without baking in values that rot:
+
+- Do **not** name the current `main` commit hash, “HEAD is …”, or “last commit …”
+- Do **not** pin a specific fork release tag as “the next release” unless that exact tag is the active release commit in `config/release.conf`
+- Prefer “the value in `config/release.conf`”, “the pin in `config/fork.conf`”, and “the latest published release on GitHub”
+- Upstream pin SHAs belong in the catalog and in systems docs that describe the pin, not in the handoff blurb
+
+## Handoff — read this first
+
+- **Branch:** `main`. Product work for the current pin is in the working tree until the owner asks for a commit. Author: `zamdevio <me@zamdev.io>`.
+- **Pin:** the value of `PROTON_MAX_REF` in [`../config/fork.conf`](../config/fork.conf).
+- **Baked tag:** the value of `FORK_RELEASE_TAG` in [`../config/release.conf`](../config/release.conf).
+- **Phase index:** [`phases/README.md`](./phases/README.md).
+- **Landed product work:** [`shipped/productpass.md`](./shipped/productpass.md). Older snapshots: [`shipped/README.md`](./shipped/README.md).
+- **Top priority:** finish the release docs refresh and the tag-triggered release workflow, then cut a release only after an explicit release request.
+- **Settled decisions:** [`decisions.md`](./decisions.md). Q1 to Q13 are decided ([`phases/questions.md`](./phases/questions.md)).
+- **Build:** `COREPACK_HOME=$HOME/.corepack scripts/patcher.sh run <pin>` (add `-t firefox`). Cheap checks: `bash -n scripts/*.sh scripts/lib/*.sh` and `shellcheck`.
 
 ---
 
@@ -23,12 +31,8 @@ them and says what may run in parallel.
 - Each landed slice: docs first → commit when asked → `scripts/patcher.sh run` green. Author `zamdevio <me@zamdev.io>`.
 - Landed → [`shipped/README.md`](./shipped/README.md). Design → [`systems/`](./systems/README.md).
 - **No commit, push, tag, merge or release unless the user explicitly asks for that exact action** ([`agents/git.md`](./agents/git.md)).
-- Every phase doc and slice in [`phases/`](./phases/README.md) is worked through with nothing missed or skipped. Update the status in the phase doc and in this file in the same change.
+- Every remaining phase doc in [`phases/`](./phases/README.md) is worked through with nothing missed or skipped. Update the status in the phase doc and in this file in the same change.
 - **Exception:** if any phase changes something security-relevant that the README already claims, fix that claim in the same commit; do not wait for the release checklist ([`phases/checklist.md`](./phases/checklist.md)).
-
-### Post-merge workflow (official)
-
-(1) Finish the current restructure (root AGENT.md singular, maintainer/agents/ lowercase plural, hyphen-free filenames, focus.md, separate phase docs in maintainer/phases/). (2) Merge branch fix/phase1-clear into main with a clean, proper commit message. (3) Push to GitHub. (4) After that, use focus.md as the intermediary guide for agents to continue implementation — every phase doc and slice in maintainer/phases/ must be worked through with nothing missed or skipped.
 
 ---
 
@@ -36,13 +40,13 @@ them and says what may run in parallel.
 
 | Slot | Vertical | Status | Plan |
 |------|----------|--------|------|
-| 1 | Held manual checks | **Next.** Run the local list in `temp/check.md` together on the current Chrome and Firefox builds | `temp/check.md` |
-| 2 | Fixes from those checks | **Waiting.** Fix only what the manual pass finds, then rebuild Chrome and Firefox | [`phases/queue.md`](./phases/queue.md) |
-| 3 | Release steps | **Waiting.** Commit when asked, then the release checklist, then `fork-1.45.0-r35` only after an explicit release request | [`phases/checklist.md`](./phases/checklist.md) |
+| 1 | Maintainer docs freshen | **Done for this pass.** Finished phases folded into `shipped/`; open ones trimmed; stale HEAD/tag claims scrubbed from priority docs | [`phases/queue.md`](./phases/queue.md) |
+| 2 | Tag release workflow | **Done for this pass.** `release.yml` + `packaging/INSTALL.md` pack Chrome and Firefox zips onto a draft release | [`systems/releases.md`](./systems/releases.md) |
+| 3 | Release cut | **Waiting.** Release commit (`config/release.conf`), changelog, annotated signed tag, owner promotes the draft | [`phases/checklist.md`](./phases/checklist.md) |
 
-Revocation slice order (reordered 2026-12-08): RS-1 record and sign-out path, RS-2 worker retries, RS-3 7-day flip to failed, RS-4 manual revoke (worker side, 3 per rolling 24 hours), RS-5 settings UI built once, RS-6 explainer, RS-7 Recent sign-outs, RS-8 close the offline bug end to end, RS-9 package patch 07.
+**Manual browser checks:** done for the current Chrome and Firefox builds.
 
-**Next up after the slots:** Firefox signed distribution ([`phases/firefox.md`](./phases/firefox.md)), the offline status-signing key, and the user-side repository settings. Per-account security, the recorded release decisions, revocation, decision-free automation, release status, and the patch-apply recovery are implemented locally. **Last:** the one-time release checklist ([`phases/checklist.md`](./phases/checklist.md)), after the manual checks. The 🚧 banner stays until that release step. Every later upstream version uses the permanent checklist in [`systems/upstream.md`](./systems/upstream.md).
+**Next up after the slots:** distribution discussion ([`phases/distribution.md`](./phases/distribution.md)), then signed Firefox if AMO allows Proton’s id, the offline status-signing key, and user-side repository settings. Upstream bump planning stays in [`phases/1.46.0.md`](./phases/1.46.0.md) and waits for an explicit go-ahead.
 
 ---
 
@@ -50,29 +54,18 @@ Revocation slice order (reordered 2026-12-08): RS-1 record and sign-out path, RS
 
 > **Skim:** What to work on first and how the two "Phase" numberings differ.
 
-**Source:** relocated verbatim from the former root `PLAN.md` ("Workstream order: revocation stability first") on 2026-12-08; nothing was reworded.
+**Source:** relocated from the former root `PLAN.md` ("Workstream order: revocation stability first") on 2026-12-08.
 
-**Workstream order: revocation stability first**
+**Workstream order**
 
-Tracked in [`maintainer/phases/revocationstability.md`](./phases/revocationstability.md).
+1. **Revocation stability first** — landed; see [`shipped/productpass.md`](./shipped/productpass.md) and [`systems/revocationqueue.md`](./systems/revocationqueue.md).
+2. **Everything else in the plan after that** — release plumbing, distribution, and long-tail items remain in [`phases/`](./phases/README.md).
 
-1. **Revocation stability (first).** Every sign-out, of the current account and of other
-   accounts, records the server revoke before it is sent and retries it in the background
-   with backoff. The signed-out account stays visible in Settings -> Accounts as "Pending
-   revocation" (hidden from the popup switcher, no Switch button). After 7 days it turns
-   "Revocation failed" with a manual Revoke button, limited to 3 tries per day. This
-   includes the confirmed bug where signing out the current account while offline never
-   retries. It completes and extends C-4 and BH-7.
-2. **Everything else in this plan (after revocation is solid).** The remaining issuemap
-   items, the per-account security settings plan (patch 08) and the open questions Q1-Q13
-   are listed with checkboxes in the same doc.
-
-"Phase 1" and "Phase 2" inside that doc are this workstream's phases and are separate from
-the "Phased rollout" below.
+The "Phased rollout" numbering (Phase 0 to Phase 6) is in [`phases/rollout.md`](./phases/rollout.md) and is separate from any older workstream phase labels.
 
 ---
 
 **Related:**
-- [`revocationstability.md`](./phases/revocationstability.md)
-- [`peraccountsecurity.md`](./phases/peraccountsecurity.md) — draft plan for patch 08
-- [`rollout.md`](./phases/rollout.md)
+- [`shipped/productpass.md`](./shipped/productpass.md)
+- [`phases/rollout.md`](./phases/rollout.md)
+- [`phases/queue.md`](./phases/queue.md)

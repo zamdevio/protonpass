@@ -24,13 +24,14 @@
 | Preserve `switch:sessions` on soft logout | A failed fork triggers a soft logout; saved accounts must survive it. |
 | Clear the auth store before switching accounts | `setSession` only writes truthy fields; stale tokens/cookies otherwise break the resumed session. |
 | Sign out removes the active account and auto-activates the next one in order | No prompt; if none remain, the extension falls back to its no-account state. |
-| `Sign out all` lives in the settings Accounts tab with a two-step confirmation | It clears the registry and performs a full logout. |
+| `Sign out all` uses the same confirmation dialog as a single sign-out | It clears the registry and performs a full logout. |
 | Settings `Accounts` tab replaces the external-link `Account` tab | Active row opens `account.proton.me`; other rows switch locally. Header controls removed. |
 | Popup switcher is beside the account name | Both actions are visible without opening the Account submenu. |
 | Key saved accounts by `UserID` | `UID` and `LocalID` both change on every sign-in; keying by either created duplicate rows. |
 | Park the active account before a switch or "Add account" | Copies `ps` (fresh refresh token) to the registry, then reuses upstream's logout teardown so the worker reboots the vault for the next account. |
 | No client-side state resets | Clients re-hydrate from the worker on boot (upstream `stateHydrate`); the account list refreshes from `storage.onChanged`. |
-| Worker-owned one-shot add intent | Bound to fork state and tab ID, five-minute expiry, cleared on use, cancel, failure and success. No reusable window. |
+| Worker-owned one-shot add intent | Bound to fork state and tab ID, five-minute expiry, cleared on use, cancel, failure and success. The intent is stored in `switch:add-intent` so a worker restart during login still recognizes that fork. A leftover fork in the short settle window after a successful add closes that tab and does not consume another login. |
+| Extension popup follows the window | A toolbar popup uses the compact vault layout and stays at least 600×430. The larger-window tab fills the window and shows the desktop sidebar at the large breakpoint. The popup is sized from the viewport. |
 | Re-run the client init handshake when the active account changes | Reuses upstream's hydration path; avoids client-side state resets that fought with it. |
 | Serialize account operations and measure the resulting source tree | Rapid clicks cannot interleave; catalog source hashes prove the reviewed patches were applied. |
 | Per-account sign out with a red icon | Removes that account only; active accounts revoke and auto-activate the next one. |
@@ -38,7 +39,7 @@
 | Refresh saved token sessions every 12 hours | Proton refreshes when an access token expires and a request uses that session. A parked account makes no requests, and an unused account can become inactive after several days. Twelve hours keeps the session in use inside that window. The 7-day value is the revoke retry window, not the session lifetime. |
 | Do not refresh parked cookie sessions with keepalive | A cookie refresh is tied to the browser cookie session and could disturb the active account. |
 | Remove only the inactive account | An inactive or unauthorized session is removed by `UserID`. Other saved accounts stay, and the next saved account resumes when the active session is the one that died. |
-| Switch accounts from lock and signed-out screens | The popup, the expanded `popup.html` view, and the settings lock page list the other saved accounts. A switch uses the existing worker message, and the target resumes with its own lock. |
+| Switch accounts from lock and signed-out screens | The popup, the expanded `popup.html` view, and the settings page unlock the active account with that account's own PIN or password. Other saved accounts stay behind `Switch account` until the user opens that list. A switch uses the existing worker message, and the target resumes with its own lock. |
 | Store clipboard auto-clear per account | Lock mode and auto-lock stay inside each account session. Only clipboard auto-clear is stored in `switch:settings`, keyed by `UserID`. Autofill, theme, and the pause list stay global and survive a switch. |
-| Ask once before update checks | Update checks stay off by default. The first popup asks once, with neither answer preselected. Security notices for release builds stay independent of that choice. |
+| Ordinary update checks default on | Ordinary update notices are on by default and can be turned off in Settings → Releases. Security notices for release builds stay on and are independent of that toggle. |
 | Prompt once for a lock | A second saved account shows a one-time prompt to set a lock. A lock is not forced, and Proton's default of no lock stays. |

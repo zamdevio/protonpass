@@ -12,11 +12,12 @@ If a tool is missing, the scripts print the exact fix instead of guessing.
 
 ```bash
 scripts/patcher.sh list
+scripts/patcher.sh view
 scripts/patcher.sh run proton-pass@1.45.0
 scripts/patcher.sh run proton-pass@1.45.0 --silent   # stages + summary only; full log in logs/
 ```
 
-`run` performs: catalog verification → shallow clone → install → patch → seam verification → vitest → production build → snapshot in `versions/<tag>/<target>/`.
+`view` prints the note stored with that version's patches. It does not clone, install, test, or build. `run` performs: catalog verification → shallow clone → install → patch → seam verification → vitest → production build → snapshot in `versions/<tag>/<target>/`.
 
 ## Step by step
 
@@ -31,7 +32,7 @@ scripts/smoke.sh [--skip-tests] [--skip-build]
 scripts/revert.sh [--dry-run]                # restore tracked files in up/
 ```
 
-Every script accepts `-h/--help`. `scripts/patcher.sh run` is the single build entry point.
+Every script accepts `-h/--help`. `scripts/patcher.sh view` prints the patch note. `scripts/patcher.sh run` is the single build entry point.
 
 ## Releases
 

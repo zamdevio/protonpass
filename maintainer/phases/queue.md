@@ -1,55 +1,23 @@
 # Work queue
 
-> **Skim:** Current order for the finished local builds, the held manual checks, and the steps that wait until those checks pass.
+> **Skim:** Current order after the product pass and the finished manual checks.
 
-**Status:** local implementation for the current product pass is in place. Docs now describe that behaviour. Manual browser checks come next. A release waits until those checks pass.
-**Related:** [`../focus.md`](../focus.md) · [`checklist.md`](./checklist.md) · [`peraccountsecurity.md`](./peraccountsecurity.md)
+**Status:** product work for the current pin is in the tree. Manual browser checks are done. Docs fold, draft `release.yml`, and packaging are in. Next: explicit release request (set `release.conf`, CHANGELOG, tag, promote draft).
+**Related:** [`../focus.md`](../focus.md) · [`checklist.md`](./checklist.md) · [`../shipped/productpass.md`](../shipped/productpass.md)
 
 ## Order
 
-1. Refresh the user docs and the maintainer statuses so they match the local builds. Done in this pass. The in-development banner stays.
-2. Run the held manual checks in the local list `maintainer/temp/check.md`, together, on the current Chrome and Firefox builds.
-3. Fix anything those checks find, then rebuild Chrome and Firefox.
-4. Commit the local work when asked. Push only when asked.
-5. Run the release checklist after the manual checks pass. Keep the in-development banner until that release step.
-6. Cut `fork-1.45.0-r35` only after the checklist and an explicit release request. Publish zips with provenance through a draft release that needs approval.
-7. Leave these until their own step: signed Firefox distribution, the offline status-signing key, and the user-side repository settings.
-
-A new release is not next. The current builds are `fork-dev`, the manual checks are still open, and the work is uncommitted.
-
-## Held manual checks
-
-These stay with the user and wait until the finished builds are ready. Run them together, not slice by slice.
-
-- Offline revocation for a non-current account, the current account, and sign out all, then `scripts/revocation.sh`.
-- Recent sign-outs notice, Clear, and the tracking toggle.
-- Masked parked emails, reveal on click, and the lock badge.
-- Account header opens the switch list, and one saved account shows Manage accounts.
-- Settings switch progress instead of a blank lock flash.
-- A switch does not open a welcome or "Thank you for installing" tab, including when a Proton account tab is already open.
-- Adding an account does not leave an onboarding tab, and the login tab closes after success.
-- Add-account loading delay: note how long the login tab stays on "Loading...", and the worker log line `add-account fork finished in`.
-- Sign-in does not leave extra tabs that the user did not open.
-- Firefox temporary add-on smoke test.
-- Idle parked account still resumes after sitting unused.
-- Lock-screen switch on the popup, the expanded popup, and settings.
-- An inactive session leaves the saved list, and another saved account can be chosen when one remains.
-- Live token rotation keeps the active account signed in, and a refresh of one account does not sign the other out.
-- Development builds still show Copy token. A release-tagged build does not.
-- Clipboard auto-clear stays with the account that chose it, including after a switch.
-- A new account starts with clipboard auto-clear unset, and the first copy can ask.
-- Autofill, theme, and the pause list stay the same after a switch.
-- The Security tab names the active account. Other accounts are read-only until Switch to edit.
-- The other-accounts list stays available while the active account is locked.
-- Adding a second account shows the lock prompt once. Not now leaves the account unlocked.
-- The first popup asks whether to check for updates, with neither Yes nor No preselected. Security notices still appear when update checks stay off.
-- Two-account lock check: record each account's lock mode, switch between them, and confirm an account with a lock opens locked while an account with no lock opens directly.
+1. Fold finished phase docs into [`../shipped/`](../shipped/README.md) and trim the open ones so priority docs stay fresh. **Done for this pass.**
+2. Add the tag-triggered release workflow: Chrome and Firefox zips with `INSTALL.md`, checksums, build info, and provenance on a draft release that needs approval. **Done for this pass** (`.github/workflows/release.yml`, `packaging/INSTALL.md`).
+3. Commit the local work when asked. Push only when asked.
+4. Release commit when asked: set `FORK_RELEASE_TAG` in `config/release.conf`, refresh `CHANGELOG.md`, finish the one-time checklist ([`checklist.md`](./checklist.md)).
+5. Cut the release tag only after the checklist and an explicit release request. Stable tags are `fork-<upstream>`; development tags are `fork-<upstream>-rN`.
+6. Owner promotes the draft release after checking the artifacts.
 
 ## Still later
 
-- Release `fork-1.45.0-r35` stays blocked on the manual checks and an explicit release request.
-- Firefox signed distribution stays later. The extension ID stays Proton's for now.
-- Publishing zips with provenance waits for an actual draft release.
-- Signing `fork-status.json` waits for an offline key. Until then, an unsigned file does not raise high or critical severity.
+- Distribution decisions ([`distribution.md`](./distribution.md)): zip releases keep Proton’s id; signed Firefox / stores wait on that constraint.
+- Signed Firefox distribution and update channel ([`firefox.md`](./firefox.md)).
+- Offline signing key for `fork-status.json`. Until that key exists, an unsigned file does not raise high or critical severity.
 - Protecting `main` and `fork-*` tags, and enabling Dependabot security updates, stays a user-side repository step.
-- The one-time release checklist stays after the manual checks.
+- Upstream bump to a newer Proton Pass tag ([`1.46.0.md`](./1.46.0.md)) waits for an explicit go-ahead.

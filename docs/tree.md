@@ -11,14 +11,16 @@
 | [`NOTICE.md`](../NOTICE.md) | States that this is an independent, unofficial fork of Proton's open source code, and credits it. | Everyone |
 | [`SECURITY.md`](../SECURITY.md) | How to report a vulnerability in this fork. | Reporters |
 | [`AGENT.md`](../AGENT.md) | Short map and first reads for an agent or contributor starting a new chat. | Contributors, agents |
-| [`fork-status.json`](../fork-status.json) | Small file the built extension reads from GitHub to show update and security notices. | Maintainers |
+| [`fork-status.json`](../fork-status.json) | Small file the built extension reads from GitHub to show update and security notices. Schema: [`docs/fork-status.md`](./fork-status.md). | Maintainers |
+| `fork-status.ack` | Present only in a change that newly hides the vault for the latest published release. Names the threshold, severity, and reason. | Maintainers |
 | [`assets/`](../assets) | Proton Pass logo and wordmark used by the README. | - |
+| [`packaging/`](../packaging) | `INSTALL.md` — only packaging doc; ships in every release zip and in the generated release body. | Everyone who installs a release zip |
 | [`config/`](../config) | `fork.conf` pins the newest validated Proton release (`PROTON_MAX_REF`); `release.conf` sets the fork release tag baked into a build. | Maintainers |
-| [`patches/`](../patches) | The fork itself. `switcher/` holds the numbered patches and `seams.list`; `catalog/` holds one JSON file per supported Proton tag, pinning the upstream commit and every patch hash. | Auditors, maintainers |
+| [`patches/`](../patches) | The fork itself. `switcher/<tag>/` holds the frozen patches, `seams.list`, and `NOTES.md` for that tag. `switcher/latest/` is the working set while the current pin is being edited. `catalog/` holds one JSON file per supported Proton tag, pinning the upstream commit and every patch hash. `scripts/patcher.sh view` prints the note for a tag. | Auditors, maintainers |
 | [`scripts/`](../scripts) | Shell tools that fetch, patch, verify, build and check the fork. Every script is documented in [`scripts.md`](./scripts.md). | Everyone who builds |
 | [`docs/`](.) | User and auditor documentation (this folder). | Users, auditors |
 | [`maintainer/`](../maintainer/README.md) | Planning, system maps and agent workflow. | Maintainers, agents |
-| [`.github/workflows/`](../.github/workflows) | CI: `verify.yml` rebuilds the validated build from a clean checkout; `upstream-drift.yml` watches for new Proton releases. | Maintainers |
+| [`.github/workflows/`](../.github/workflows) | CI: `verify.yml` rebuilds from a clean checkout; `release.yml` attaches Chrome and Firefox zips on a `fork-*` tag; `upstream-drift.yml` watches for new Proton releases; `fork-status.yml` checks `fork-status.json`; `osv-scan.yml` reports upstream lockfile advisories. | Maintainers |
 
 ### Generated folders (not committed)
 
@@ -45,7 +47,7 @@ These are listed in `.gitignore`. They appear on your machine after you build an
 | [`troubleshooting.md`](./troubleshooting.md) | Known errors and fixes. |
 | [`dualinstance.md`](./dualinstance.md) | Why this repository exists. |
 | [`capabilities.md`](./capabilities.md) | What the fork delivers and the status of each capability. |
-| [`scripts.md`](./scripts.md) | Every script in `scripts/`: what it does and when to run it, plus the patcher CLI, catalog, logs, release identity and environment overrides. The only scripts document. |
+| [`scripts.md`](./scripts.md) | Every script in `scripts/`: what it does and when to run it, plus the patcher CLI (`list`, `view`, `verify`, `run`), catalog, logs, release identity and environment overrides. The only scripts document. |
 | [`tree.md`](./tree.md) | This guide. |
 
 ## `maintainer/`

@@ -16,7 +16,7 @@
   `externally_connectable`. Release identity (name, key, gecko id, `update_url`)
   is applied by a packaging-time overlay, never by the patched source (P-5).
 - Chrome (Chromium: Chrome, Edge, Brave) is the tested target. Firefox builds
-  and passes tests; its manual smoke test is pending. Safari is on hold,
+  and passes tests; temporary-add-on smoke is done. Safari is on hold,
   unverified and unsupported (macOS 13+, native Xcode wrapper, Mac test machine).
 - No legacy or backward-compat layer.
 - Commits are authored `zamdevio <me@zamdev.io>` and SSH-signed. Release tags
@@ -29,7 +29,8 @@
 - **Do not commit, push, tag, release or change anything on GitHub unless the user explicitly asks for that exact action.** Leave edits unstaged in the working tree. Do not stash, reset or clean.
 - Edit patches under `patches/switcher/`, never `up/` (generated). After a patch edit, update `patches/catalog/<tag>.json` hashes only after a green `scripts/patcher.sh run`.
 - Never print, log or commit a token. `scripts/revocation.sh` takes tokens as input and never echoes them.
-- User-facing text (`README.md`, `docs/`, `SECURITY.md`, `NOTICE.md`) is written in the present tense, with no `v1` or "later" labels, no slice IDs, and no "placeholder" wording. The 🚧 banner, and the in-development note beside the capabilities link in `README.md`, are the only not-ready signals. Slice IDs (C-1, B-9, Q4 and so on) live under `maintainer/`.
+- User-facing text (`README.md`, `docs/`, `SECURITY.md`, `NOTICE.md`) is written in the present tense, with no `v1` or "later" labels, no slice IDs, and no "placeholder" wording. Slice IDs (C-1, B-9, Q4 and so on) live under `maintainer/`.
+- Priority maintainer docs (`focus.md`, `phases/queue.md`, `phases/README.md`, root `AGENT.md`) must not name the current `main` commit hash, “HEAD is …”, or a speculative next fork tag. Point at `config/release.conf`, `config/fork.conf`, or “the latest published release” instead.
 - **Exception:** if any phase changes something security-relevant that the README already claims, fix that claim in the same commit; do not wait for the release checklist ([`../phases/checklist.md`](../phases/checklist.md)).
 - **Upstream versions and patches:** any work on a new upstream version, and any new or changed patch, follows [`../systems/upstream.md`](../systems/upstream.md). A new patch adds its entry there in the same change.
 - Keep `maintainer/` as the control plane: plans in [`../phases/`](../phases/README.md), system maps in [`../systems/`](../systems/README.md), landed records in [`../shipped/`](../shipped/README.md), run records in [`../smoke/`](../smoke/README.md).

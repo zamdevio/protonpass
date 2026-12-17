@@ -7,7 +7,7 @@
 1. [`AGENT.md`](../../AGENT.md) — repository map and commands.
 2. [`architecture.md`](./architecture.md) and [`rules.md`](./rules.md) — goal and ground rules.
 3. [`../focus.md`](../focus.md) — what comes first.
-4. [`../phases/revocationstability.md`](../phases/revocationstability.md) — the current workstream.
+4. [`../shipped/productpass.md`](../shipped/productpass.md) — the current workstream.
 5. [`../systems/switcher.md`](../systems/switcher.md) then [`../../docs/seams.md`](../../docs/seams.md) — how the patches wire together.
 6. [`../shipped/README.md`](../shipped/README.md) — what is already done; check before re-implementing.
 

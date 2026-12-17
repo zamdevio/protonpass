@@ -31,7 +31,7 @@ Who owns the fork and how commits and tags are attributed.
 
 - **Repository:** `zamdevio/protonpass` on GitHub, an unofficial GPL-3.0 patches-only fork of the Proton Pass browser extension. It is not affiliated with Proton (see [`NOTICE.md`](../../NOTICE.md)).
 - **Owner and release authority:** the user. A release is never final until the user gives the green light.
-- **Commit author:** `zamdevio <me@zamdev.io>`, SSH-signed. Release tags are annotated and SSH-signed (item P-3 in the [issue map](../phases/issuemap.md); the process is in [`releases.md`](../systems/releases.md)).
+- **Commit author:** `zamdevio <me@zamdev.io>`, SSH-signed. Release tags are annotated and SSH-signed (item P-3 in the [issue map](../shipped/issuemap.md); the process is in [`releases.md`](../systems/releases.md)).
 - **Security reports:** follow [`SECURITY.md`](../../SECURITY.md).
 - **Agents:** may research, edit the working tree and propose changes. Commits, pushes, tags and releases need an explicit request ([`rules.md`](./rules.md)).
 
@@ -74,7 +74,7 @@ Summary of [`../../docs/seams.md`](../../docs/seams.md), which keeps the detail.
 - **Registry key:** one entry per `UserID`; `UID` and `LocalID` change on every sign-in. Each entry is the account's `EncryptedAuthSession` in the same envelope as `ps`. Writes run one at a time in call order.
 - **Switch:** `parkActiveAccount` (copy `ps` into the registry, sign out locally without a revoke) then `resumeAccount` (write the saved blob to `ps`, run upstream `resumeSession`). If the resume fails, the previous account is resumed, so the extension is never left half-switched.
 - **Add account:** `AUTH_ACCOUNT_ADD` builds a fork with `ForkType.LOGIN` and opens the tab; a one-shot intent with a five-minute expiry binds it to that fork.
-- **Sign out:** removes the account from the registry, revokes it with upstream `logout`, resumes the next saved account. Signing out another account queues its revoke. "Sign out all" clears the registry and runs a full upstream logout. The revoke queue is mapped in [`../systems/revocationqueue.md`](../systems/revocationqueue.md); the planned redesign is [`../phases/revocationstability.md`](../phases/revocationstability.md).
+- **Sign out:** removes the account from the registry, revokes it with upstream `logout`, resumes the next saved account. Signing out another account queues its revoke. "Sign out all" clears the registry and runs a full upstream logout. The revoke queue is mapped in [`../systems/revocationqueue.md`](../systems/revocationqueue.md); the planned redesign is [`../shipped/productpass.md`](../shipped/productpass.md).
 - **Messages:** `AUTH_ACCOUNT_ADD`, `AUTH_ACCOUNT_SWITCH`, `AUTH_ACCOUNT_LOGOUT`, `AUTH_SESSIONS`, accepted from extension pages only (patch 03).
 
 ---

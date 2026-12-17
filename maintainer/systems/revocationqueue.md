@@ -14,7 +14,7 @@
 
 ## Redesign
 
-Every sign-out records the server revoke before sending it, retries in the background with backoff, and shows the account as "Pending revocation" until Proton confirms. The full design, state machine, patch placement, test procedure and risks are in [`../phases/revocationstability.md`](../phases/revocationstability.md).
+Every sign-out records the server revoke before sending it, retries in the background with backoff, and shows the account as "Pending revocation" until Proton confirms. The full design, state machine, patch placement, test procedure and risks are in [`../shipped/productpass.md`](../shipped/productpass.md).
 
 ## Verifying a revocation
 
@@ -24,5 +24,5 @@ Every sign-out records the server revoke before sending it, retries in the backg
 
 **Related:**
 - [`switcher.md`](./switcher.md)
-- [`../phases/revocationstability.md`](../phases/revocationstability.md)
+- [`../shipped/productpass.md`](../shipped/productpass.md)
 - [`../phases/pending.md`](../phases/pending.md) — item 8, session revocation verification

@@ -1,37 +1,22 @@
 # Identity and distribution
 
-> **Skim:** Rollout Phase 5: own name, keys and icon for release builds, signing, artifact policy.
+> **Skim:** Extension id, name, and packaging. Hard constraint: Proton’s id is required for add-account handoff.
 
-**Status:** open, blocked on Q1 and Q10. Depends on rollout Phase 2. **Related:** [`../agents/architecture.md`](../agents/architecture.md) · [`rollout.md`](./rollout.md)
+**Status:** keep Proton’s extension id. Packaging overlay / “own id” stays blocked by that constraint. Broader install options: [`distribution.md`](./distribution.md).
+**Related:** [`distribution.md`](./distribution.md) · [`firefox.md`](./firefox.md) · [`questions.md`](./questions.md) · [`../../NOTICE.md`](../../NOTICE.md)
+
+## Hard rule
+
+Proton’s account pages target Proton’s extension id for fork / add-account login. Builds that change the Chrome `key` or Firefox gecko id lose that handoff. **Do not switch to a new id** unless the owner accepts broken add-account (or a new handoff exists).
+
+Same id also means this build cannot run beside the store Proton Pass copy.
 
 ## Slices
 
 | Slice | Goal | Status |
 |-------|------|--------|
-| **ID-1** | Builds use Proton's name, icons, Chrome `key` and Firefox gecko id (`78272b6f...@proton.me`). The extension cannot coexist with the Web Store copy; Proton's account pages' `externally_connectable` targets this ID; the README uses Proton's logo; NOTICE says publishing needs your own name and keys. | Decided. The fork stays personal-use, and Proton's extension ID stays for now. |
-| **ID-2** | Release zips carry their own name, Chrome key, gecko id and icon, applied after the build. | Open. |
-| **ID-3** | Sign the Firefox package with Mozilla and set the public artifact policy. | Open. |
+| **ID-1** | Keep Proton’s name, icons, Chrome `key`, and Firefox gecko id so add-account works | Decided (Q10). Reinforced by the handoff constraint |
+| **ID-2** | Packaging overlay for a distinct release identity | Open / likely blocked while ID-1 stands |
+| **ID-3** | AMO signing and public artifact policy | Open. See [`distribution.md`](./distribution.md) |
 
-### ID-1: D-1: extension identity and distribution
-
-- **Goal:** Builds use Proton's name, icons, Chrome `key` and Firefox gecko id (`78272b6f...@proton.me`). The extension cannot coexist with the Web Store copy; Proton's account pages' `externally_connectable` targets this ID; the README uses Proton's logo; NOTICE says publishing needs your own name and keys.
-- **Scope:** Issue-map fix: Packaging overlay (P-5): own name, own Chrome key, own gecko id, own icon. Spike first: confirm the sign-in handoff works with a new ID (Q10).
-- **Files touched:** Touches: new `scripts/package.sh`
-- **Acceptance / verify:** Tests: Manifest assertion in smoke Acceptance: Release manifest has no Proton key or id
-- **Status:** Decided 2026-12-14. The fork stays personal-use, and Proton's extension ID stays for now.
-
-### ID-2: Packaging overlay
-
-- **Goal:** Release zips carry their own name, Chrome key, gecko id and icon, applied after the build.
-- **Scope:** See [`../agents/architecture.md`](../agents/architecture.md) section 6.
-- **Files touched:** Planned `scripts/package.sh`.
-- **Acceptance / verify:** Release manifest has no Proton key or id.
-- **Status:** Open.
-
-### ID-3: AMO signing and public artifact policy
-
-- **Goal:** Sign the Firefox package with Mozilla and set the public artifact policy.
-- **Scope:** Rollout Phase 5.
-- **Files touched:** Packaging overlay.
-- **Acceptance / verify:** Signed package.
-- **Status:** Open.
+Unpacked and zip builds keep Proton’s id on purpose. Store publishing that needs “your own keys and a non-Proton name” conflicts with ID-1; that conflict is documented in [`distribution.md`](./distribution.md), not papered over.

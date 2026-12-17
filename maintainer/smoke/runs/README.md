@@ -4,6 +4,7 @@
 
 | Date | Record |
 |------|--------|
+| 2026-12-17 | [`20261217checklist.md`](./20261217checklist.md) — automated release-checklist pass; browser checks still open |
 | 2026-12-08 | [`20261208chromelive.md`](./20261208chromelive.md) — Chrome, real Proton Free account, one and two accounts |
 | 2026-12-08 | [`20261208scanclean.md`](./20261208scanclean.md) — secrets, shell, SAST, Actions, dependencies, web-ext |
 

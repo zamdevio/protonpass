@@ -69,6 +69,6 @@ C-1 is High: the worker-level test loses a write through `onSessionPersist` and 
 ---
 
 **Related:**
-- [`behaviour.md`](./behaviour.md)
+- [`behaviour.md`](../shipped/productpass.md)
 - [`rollout.md`](./rollout.md) — which phase fixes which ID
 - [`../shipped/phase1fixes.md`](../shipped/phase1fixes.md) — what is already implemented in the working tree

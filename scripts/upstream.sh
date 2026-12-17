@@ -9,7 +9,7 @@ usage() {
 Usage: scripts/upstream.sh [--newest]
 
 Lists upstream `proton-pass@<version>` tags newer than PROTON_MAX_REF.
-Exit code is always 0 (an empty list means the fork is up to date).
+An empty list means the fork is up to date. A failed tag lookup exits non-zero.
 
 Options:
   --newest     Print only the newest tag.

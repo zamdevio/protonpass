@@ -7,11 +7,20 @@ Everything here is verifiable from the pinned source.
 
 | Patch | Files | What it does |
 | --- | --- | --- |
+| `00-install-registry` | `.npmrc` | Points `@protontech` at the public npm registry at install time. |
 | `01-multi-sessions-store` | `packages/pass/lib/auth/multiSessions.ts` (+ spec), `packages/pass/package.json`, `packages/pass/types/worker/state.ts` | Registry of saved accounts in `browser.storage.local`, keyed by `UserID`, with a serialized queue. |
 | `02-switch-service` | `auth.service.ts` (+ spec), `lib/auth/multi-sessions.ts` | Worker account operations: add, switch, sign out, refresh/persist guards. |
-| `03-switch-messages` | `types/messages.ts` | New internal message types. |
+| `03-switch-messages` | `types/messages.ts`, `channel.ts` | New internal message types, accepted from extension pages only. |
 | `04-switch-ui` | popup/settings UI, `SessionsProvider`, `MenuDropdown`, `MenuUserPanel` | Switcher UI. Sends messages only. |
-| `05-release-notice` | `forkReleases.ts` (+ spec), Releases tab, popup notice, `tools/env.ts`, `webpack.config.ts`, `globals.d.ts`, `switch.ts` | Opt-in update notice and the build tag. |
+| `05-release-notice` | `forkReleases.ts` (+ spec), Releases tab, popup notice, `tools/env.ts`, `webpack.config.ts`, `globals.d.ts`, `switch.ts` | Baked release tag, validated status file, and release notices. |
+| `06-reproducible-build` | `packages/pack/lib/config.ts` | Build date from `SOURCE_DATE_EPOCH`. |
+| `07-revocation-stability` | registry, worker retries, Accounts tab | Record hard logouts, retry revokes, and keep pending rows. |
+| `08-account-security` | per-account settings and the Security tab | Clipboard auto-clear per account, and one lock prompt. |
+| `09-decision-free` | account labels, switch list, settings progress | Lock badge, account-header switch list, and settings switch progress. |
+| `10-release-status` | release status notices | Severity banners and a required update for high and critical flags. |
+| `11-session-keep` | worker refresh and lock screens | Refresh parked token sessions and switch accounts from the lock screens. |
+| `12-account-ops` | worker guards | Skip onboarding during a switch or add, and keep Copy token in development builds. |
+| `13-account-stability` | popup layout, settings unlock, sign-out dialogs | Compact toolbar popup, settings unlock, and confirmation dialogs. |
 
 ## 2. Storage map
 
@@ -37,11 +46,12 @@ implications.
 
 - No patch adds or changes an API endpoint, header or payload for Proton
   traffic.
-- The only new outbound request is the opt-in release check
+- The only new outbound request is the release check
   (`applications/pass-extension/src/lib/forkReleases.ts`): `fetch` to
   `api.github.com` for the fork release list, `fork-status.json` and Proton's
-  `proton-pass@` tags. It runs only when the user enabled it in
-  Settings → Releases or pressed "Check now". It sends no session data.
+  `proton-pass@` tags. A release build always fetches the status file.
+  The ordinary release list is fetched while update checks are on, or when
+  **Check now** is pressed. It sends no session data.
 - Revoking a removed account uses that account's own tokens with
   `sideEffects: false`.
 
@@ -49,9 +59,10 @@ implications.
 
 ```bash
 export PATH="/path/to/node26/bin:$PATH"
+scripts/patcher.sh view proton-pass@1.45.0         # note stored with this version's patches
 scripts/patcher.sh verify proton-pass@1.45.0       # patch hashes vs catalog
 (source scripts/env.sh && verify_source proton-pass@1.45.0)  # tree vs source hashes
-scripts/seams.sh                                   # 41 anchors still present
+scripts/seams.sh                                   # every seams.list anchor still present
 pnpm --filter @proton/pass exec vitest run lib/auth/multiSessions
 pnpm --filter proton-pass-extension exec vitest run src/app/worker/services/auth src/lib/forkReleases.spec.ts
 ```

@@ -1,7 +1,3 @@
-> 🚧 Under active development. 82 of 117 planned slices are implemented, which is 70% of the planned work. 8 of 16 phases have every slice implemented or decided. Manual checks and the release checklist are still open. The production release can be ready before 20 December 2026. Behaviour may change between builds.
-
-> What the fork delivers and the status of each capability: [docs/capabilities.md](docs/capabilities.md). The fork is under active development; capabilities marked **Planned** or **In progress** there are not ready yet.
-
 <div align="center">
   <img src="./assets/proton-pass.svg" width="72" height="72" alt="Proton Pass logo" />
 
@@ -30,7 +26,9 @@
 
 ---
 
-Proton Pass can switch accounts on web, Android, and iOS — but the browser extension still signs you out first. Upstream left the capability unfinished. This fork implements switching in the worker and popup, stores each account's session separately, and leaves upstream's lock behavior unchanged: a resumed account comes back locked.
+Proton Pass can switch accounts on web, Android, and iOS — but the browser extension still signs you out first. Upstream left the capability unfinished. This fork implements switching in the worker and popup, stores each account's session separately, and keeps upstream's lock adapters. Each saved account keeps its own lock, and a resumed account comes back locked.
+
+What the fork delivers today: [docs/capabilities.md](docs/capabilities.md).
 
 | Guarantee | How |
 | --- | --- |
@@ -69,13 +67,17 @@ scripts/apply.sh                     # apply our numbered patches
 scripts/smoke.sh                     # verify + tests + build + manifest assertions
 ```
 
-One command does the whole thing and snapshots the result:
+Print the note stored with the current pin, then build and snapshot the result:
 
 ```bash
+scripts/patcher.sh view
+scripts/patcher.sh view proton-pass@1.45.0
 scripts/patcher.sh run proton-pass@1.45.0
 # -> versions/proton-pass@1.45.0/<target>/ (flat build + build-info.json)
 # add --silent for stages + summary only; full output goes to logs/
 ```
+
+`view` is read-only. It prints the note beside that version's patches and does not clone, install, test, or build.
 
 Load `up/applications/pass-extension/dist` unpacked, or point your existing extension folder at it. Keep the Web Store copy uninstalled to avoid ID conflicts.
 
@@ -83,9 +85,9 @@ Load `up/applications/pass-extension/dist` unpacked, or point your existing exte
 
 | Path | Role |
 | --- | --- |
-| `scripts/` | `patcher.sh` CLI plus setup, install, patch, verify, smoke, revert; shared helpers in `lib/` |
-| `patches/switcher/latest/` | Numbered, one-concern patches + `seams.list` semantic anchors (working set) |
-| `patches/switcher/<tag>/` | Frozen patch snapshot for a validated upstream tag (reproducibility) |
+| `scripts/` | `patcher.sh` CLI (`list`, `view`, `verify`, `run`) plus setup, install, patch, verify, smoke, revert; shared helpers in `lib/` |
+| `patches/switcher/latest/` | Numbered, one-concern patches, `seams.list` semantic anchors, and `NOTES.md` (working set) |
+| `patches/switcher/<tag>/` | Frozen patch snapshot, `seams.list`, and `NOTES.md` for a validated upstream tag (reproducibility). `scripts/patcher.sh view <tag>` prints that note |
 | `patches/catalog/` | Per-tag JSON pinning upstream SHA and every patch hash |
 | `config/fork.conf` | `PROTON_MAX_REF`, the newest validated release |
 | `config/release.conf` | `FORK_RELEASE_TAG`, the release tag baked into the build (`fork-dev` for development builds) |
@@ -94,15 +96,27 @@ Load `up/applications/pass-extension/dist` unpacked, or point your existing exte
 | `docs/` | Overview, seams, setup, security, threats, audit guide, decisions, troubleshooting, and the origin story (`dualinstance.md`); index in [`docs/README.md`](./docs/README.md) |
 | `maintainer/` | Contributor and agent control plane: agents, phases, systems, shipped records, smoke runs, and local scratch space; script reference in `docs/scripts.md` |
 | `AGENT.md` | Repository map and first reads for a new agent chat |
+| `CHANGELOG.md` | Release notes, one section per tag |
+| `LICENSE` | GNU GPL v3.0 |
+| `NOTICE.md` | Attribution and the unofficial-fork notice |
+| `SECURITY.md` | How to report a vulnerability in this fork |
+| `fork-status.json` | Status file the release build reads from GitHub |
+| `logs/` | Full script logs, generated locally and not committed |
+| `ref/` | Local reference copies used while the switcher was wired |
 | `assets/` | Proton Pass icon/wordmark used by this README |
+| `packaging/` | `INSTALL.md` — only packaging doc; ships in every release zip and in the generated release body |
 
 A tour of every file and folder is in [`docs/tree.md`](./docs/tree.md); each script is explained in [`docs/scripts.md`](./docs/scripts.md).
 
 ## Releases
 
-Release tags use the `fork-1.45.0-rN` pattern; the latest is on the [releases page](https://github.com/zamdevio/protonpass/releases). Earlier releases are kept as history rather than rewritten.
+A stable release uses the tag `fork-<upstream>`. Development releases use `fork-<upstream>-rN`. The latest published release is on the [releases page](https://github.com/zamdevio/protonpass/releases). Earlier releases are kept as history rather than rewritten. The tag baked into a local build is the value in [`config/release.conf`](./config/release.conf).
 
-Every release is built by `scripts/patcher.sh` from the pinned upstream commit. [docs/scripts.md](./docs/scripts.md) describes the catalog, source hashes and CI verification.
+Tagged releases attach Chrome and Firefox zips that include [`packaging/INSTALL.md`](./packaging/INSTALL.md), plus checksums and build info. The zip is a convenience build; `scripts/patcher.sh run` stays the trusted path. Draft releases need the owner's approval before they become the latest published release.
+
+Release builds check GitHub once a day for urgent security notices from [`fork-status.json`](./fork-status.json). That check stays on. Ordinary update notices are on by default and can be turned off in Settings → Releases. The schema and the failure cases are in [docs/fork-status.md](./docs/fork-status.md).
+
+Every release is built by `scripts/patcher.sh run` from the pinned upstream commit. `scripts/patcher.sh view` prints the note stored with that version's patches. [docs/scripts.md](./docs/scripts.md) describes the catalog, source hashes and CI verification.
 
 ## Compatibility gate
 
@@ -116,7 +130,7 @@ PROTON_MAX_REF=proton-pass@1.45.0
 - Tags without a catalog are listed as `[older - untested]` or `[NEWER - unsupported]`.
 - Explicit newer refs fail unless `PROTON_ALLOW_UNTESTED=1`.
 - A tag is supported only when `patches/catalog/<tag>.json` exists; the catalog pins the upstream commit and every patch hash. `config/fork.conf` only sets the maximum validated version.
-- Add a catalog entry only after `scripts/patcher.sh run <new-tag>` is green.
+- Add a catalog entry only after `scripts/patcher.sh run <new-tag>` is green. After that, `scripts/patcher.sh view <new-tag>` prints the note stored with that tag.
 
 ## Patch seams
 
@@ -132,11 +146,12 @@ Applied by `scripts/apply.sh` in catalog order. `08-account-security.patch` is a
 | 05 | `forkReleases.ts`, Releases tab, popup notice, build defines | Baked release tag, validated `fork-status.json`, update and security notices | done |
 | 06 | `packages/pack/lib/config.ts` | Build date from `SOURCE_DATE_EPOCH` | done |
 | 07 | revocation store, worker retries, Accounts tab | Record hard logouts, retry revokes, and show pending rows | local |
-| 08 | per-account settings, Security tab, update question | Clipboard auto-clear per account, one update question, one lock prompt | local |
-| 09 | account labels, switch list, settings progress | Mask parked emails, show lock state, and show switch progress | local |
+| 08 | per-account settings, Security tab, Releases toggle | Clipboard auto-clear per account, ordinary update checks, one lock prompt | local |
+| 09 | account labels, switch list, settings progress | Show lock state, open the switch list from the account header, and show switch progress | local |
 | 10 | release status notices | Severity banners, and a required update for high and critical flags | local |
 | 11 | session keepalive and lock-screen switching | Refresh parked token sessions and switch accounts from lock screens | local |
 | 12 | account operation guards | Skip onboarding during a switch or add, and keep Copy token in development builds | local |
+| 13 | account stability | Compact toolbar popup, larger-window layout, settings unlock and chooser, and sign-out dialogs | local |
 
 Full evidence, exact anchors and design notes are in [`docs/seams.md`](./docs/seams.md).
 

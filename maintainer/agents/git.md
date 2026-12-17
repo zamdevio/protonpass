@@ -35,9 +35,9 @@ Commits are authored `zamdevio <me@zamdev.io>` and SSH-signed. Release tags are 
 
 ## 4. Branches and tags
 
-- Local work branch: `fix/phase1-clear`, uncommitted on top of `main` (2026-12-08).
-- Tag scheme `fork-<upstream version>-r<N>`. `N` increments only when extension output changes; docs, CI and plan commits get no tag.
-- On an upstream bump the series restarts (`fork-1.46.0-r1`). Old tags are never moved or deleted.
+- Day-to-day work stays on `main` unless the owner asks for another branch.
+- Tag scheme: stable `fork-<upstream>`, development `fork-<upstream>-rN`. `N` increments only when extension output changes; docs and CI-only commits get no tag.
+- On an upstream bump the development series restarts at `r1`. Old tags are never moved or deleted.
 - Releases are created as pre-releases; the user promotes one after the checklist.
 - A GitHub ruleset that forbids deleting or force-updating `fork-*` tags and requires signed commits on `main` is a user-side setting (Q11).
 

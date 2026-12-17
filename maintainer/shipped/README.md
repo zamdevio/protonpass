@@ -2,16 +2,18 @@
 
 > **Skim:** Dated record of what landed. Check here before re-implementing. Design lives in [`../systems/`](../systems/README.md); plans still ahead stay in [`../phases/`](../phases/README.md).
 
-**Convention:** one file per landed slice or status snapshot, newest first. A record that is only in the working tree says **Local and uncommitted** in its first lines until it is committed.
+**Convention:** one file per landed slice or status snapshot, newest first. A record that is only in the working tree says **Local and uncommitted** in its first lines until it is committed. Prefer durable facts over commit hashes; name a hash only when the record is a historical snapshot that needs that exact revision.
 
 | Date | Record | State |
 |------|--------|-------|
-| 2026-12-08 | [`phase1fixes.md`](./phase1fixes.md) — C-1 to C-6, B-4, B-11, R-1, S-1, S-2, D-2, D-3 and the partial B-9/B-10, R-2/R-3, S-2 items | Committed, merged into `main` (`b1ac4e1`, signed) and pushed; not released |
-| 2026-12-08 | [`status20261208.md`](./status20261208.md) — everything through `fork-1.45.0-r34` | Released |
+| 2026-12-18 | [`productpass.md`](./productpass.md) — revocation, per-account security, release notices, session keepalive, account ops/stability | Local and uncommitted |
+| 2026-12-08 | [`phase1fixes.md`](./phase1fixes.md) — Phase 1 critical fixes from `fix/phase1-clear` | Committed and on `main` |
+| 2026-12-08 | [`status20261208.md`](./status20261208.md) — snapshot through the then-latest published development release | Historical |
+| — | [`issuemap.md`](../shipped/issuemap.md) — historical issue list (relocated from `phases/`) | Archive |
 
 ## Maintainer workflow
 
 1. Land the slice (tests green, `scripts/patcher.sh run` green).
 2. Add a dated record here and a row above.
 3. Fold durable behaviour into [`../systems/`](../systems/README.md).
-4. Tick the item in the phase doc and update [`../focus.md`](../focus.md).
+4. Remove or shrink the phase doc that no longer has open slices, and update [`../focus.md`](../focus.md).

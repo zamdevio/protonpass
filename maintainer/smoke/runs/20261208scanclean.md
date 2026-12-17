@@ -19,5 +19,5 @@
 ---
 
 **Related:**
-- [`../../phases/issuemap.md`](../../phases/issuemap.md)
+- [`../../shipped/issuemap.md`](../../shipped/issuemap.md)
 - [`../README.md`](../README.md)

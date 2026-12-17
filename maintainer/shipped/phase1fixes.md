@@ -2,7 +2,7 @@
 
 > **Skim:** What landed from `fix/phase1-clear`. **Committed, merged and pushed:** five signed commits merged into `main` by the signed merge commit `b1ac4e1` and pushed to GitHub. `fix/phase1-clear` is deleted. Nothing here is tagged or released.
 
-**Source:** the implementation record kept next to the plan drafts, copied on 2026-12-08 (one sentence adjusted: the diff file is not in the repository). The former root `PLAN.md` was split into [`../phases/`](../phases/README.md), [`../systems/`](../systems/README.md) and [`../smoke/`](../smoke/README.md); issue IDs below are defined in [`../phases/issuemap.md`](../phases/issuemap.md).
+**Source:** the implementation record kept next to the plan drafts, copied on 2026-12-08 (one sentence adjusted: the diff file is not in the repository). The former root `PLAN.md` was split into [`../phases/`](../phases/README.md), [`../systems/`](../systems/README.md) and [`../smoke/`](../smoke/README.md); issue IDs below are defined in [`../shipped/issuemap.md`](../shipped/issuemap.md).
 
 
 Work started on branch `fix/phase1-clear` in `/workspace/review/protonpass` (from `main` @ 39658e8); it is now on `main` at the signed merge commit `b1ac4e1`, pushed to GitHub. Nothing is tagged or released. The full diff is not part of the repository.
@@ -36,6 +36,6 @@ Noted but not changed: in `refreshSession`, `active !== UID` compares a UserID w
 ---
 
 **Related:**
-- [`../phases/issuemap.md`](../phases/issuemap.md)
-- [`../phases/revocationstability.md`](../phases/revocationstability.md) — C-4 is superseded and completed by this workstream
+- [`../shipped/issuemap.md`](../shipped/issuemap.md)
+- [`../shipped/productpass.md`](../shipped/productpass.md) — C-4 is superseded and completed by this workstream
 - [`status20261208.md`](./status20261208.md)

@@ -6,7 +6,7 @@ Goal: patch the official Proton Pass extension source so it has a built-in accou
 
 - Add an account once; it stays in a reusable list, no password prompt on later use.
 - Each account's encrypted session is stored separately, keyed by `UserID`.
-- Lock configuration (PIN / biometrics / idle) is upstream's, unchanged. Each saved account keeps its own lock, and a resumed account comes back locked.
+- Lock adapters stay upstream's. Each saved account keeps its own lock, and a resumed account comes back locked.
 - Clipboard auto-clear is stored per account. Autofill, theme, and the pause list stay shared and survive a switch.
 - No per-account extension replica and no hand-patched minified `background.js`.
 
@@ -42,6 +42,6 @@ So the work is wiring, not invention. The genuinely new component is per-account
 
 - Baseline: `proton-pass@1.45.0`, commit `dff435a6bfd387b7b70b5303427751a4dc291b74`.
 - Install, build and both vitest subsets are green.
-- The numbered patches, including per-account clipboard settings, are catalogued and reproducible via `scripts/patcher.sh run proton-pass@1.45.0`.
+- The numbered patches, including per-account clipboard settings, are catalogued and reproducible via `scripts/patcher.sh run proton-pass@1.45.0`. `scripts/patcher.sh view proton-pass@1.45.0` prints the note stored with those patches.
 - The full run is green: seams, unit tests and the production build for each target, snapshotted in `versions/proton-pass@1.45.0/<target>/`.
 - The popup shows `Add account` next to a `Switch account` dropdown; `settings.html` has a normal `Accounts` tab with the saved list, `Add account`, `Sign out` and `Sign out all`; see [seams.md](./seams.md). The threat model is in [threats.md](./threats.md).

@@ -39,7 +39,7 @@ anything needed rolling back.
   per-tag catalog of hashes.
 - Adds account switching **inside one extension**: one login per account, one saved-account list,
   and a single lock policy.
-- Makes every update one command: `scripts/patcher.sh run <tag>`.
+- Makes every update one command: `scripts/patcher.sh run <tag>`. `scripts/patcher.sh view <tag>` prints the note stored with that version's patches.
 
 The original notes are not part of the repository. What is kept here is the reasoning above.
 For how the current design works, see [`seams.md`](./seams.md) and [`overview.md`](./overview.md).

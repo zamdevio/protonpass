@@ -7,10 +7,10 @@
 ## Decisions
 
 - **Q1.** Personal-use fork. Packaged builds are not published as a Proton product. **Decided 2026-12-14.**
-- **Q2.** Keep `fork-<upstream>-rN`. **Decided 2026-12-14.**
+- **Q2.** Stable releases use `fork-<upstream>`. Development releases keep `fork-<upstream>-rN`. **Updated 2026-12-17.** The 2026-12-14 decision kept every tag on `-rN`.
 - **Q3.** Reset to `r1` on each upstream bump. Leave `r2` through `r34` as they are, and flag a bad tag through `fork-status.json`. **Decided 2026-12-14.**
 - **Q4.** Copy token never appears in release builds; it exists only in `fork-dev` builds. **Decided 2026-12-08.**
-- **Q5.** Keep update checks off by default. Ask once, with no preselected answer. Security notices for release builds stay independent of that toggle. **Decided 2026-12-14.**
+- **Q5.** Ordinary update notices are on by default and can be turned off in Settings → Releases. Security notices for release builds stay independent of that toggle. **Updated 2026-12-17.** The 2026-12-14 decision kept update checks off until a first-run answer.
 - **Q6.** Keep the severity design: low dismissible, medium banner, high or critical require an update. No blanket hard gate. **Decided 2026-12-14.**
 - **Q7.** Prompt once to set a lock when a second account is added. Do not force a lock, and do not change Proton's default of no lock. **Decided 2026-12-14.**
 - **Q8.** Publish zips with provenance through a draft release that the owner approves. Release artifacts wait for an actual release. **Decided 2026-12-14.**
@@ -24,5 +24,5 @@
 
 **Related:**
 - [`rollout.md`](./rollout.md)
-- [`revocationstability.md`](./revocationstability.md) — its own questions
-- [`peraccountsecurity.md`](./peraccountsecurity.md) — PAS-Q1 to PAS-Q8
+- [`../decisions.md`](../decisions.md)
+- [`../shipped/productpass.md`](../shipped/productpass.md)
