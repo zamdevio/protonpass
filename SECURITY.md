@@ -10,7 +10,7 @@ Open a private security advisory on this repository, or email `me@zamdev.io` wit
 - a description of the issue and a concrete scenario,
 - steps to reproduce if possible.
 
-Please do not open a public issue for an unpatched vulnerability. You should receive an acknowledgement within seven days. Fix releases use the `fork-1.45.0-rN` tag pattern; the newest release is the supported one.
+Please do not open a public issue for an unpatched vulnerability. You should receive an acknowledgement within seven days. A fix is published as `fork-<upstream>` or, while that upstream version is still in development, as `fork-<upstream>-rN`. The newest published release is the supported one.
 
 ## Scope
 
