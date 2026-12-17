@@ -48,7 +48,8 @@ if [[ "${SKIP_TESTS:-0}" != 1 ]]; then
         lib/auth/accountLabel
     note "vitest: extension worker auth, broker and fork UI subset"
     pnpm_run --filter proton-pass-extension exec vitest run src/app/worker/services/auth src/app/worker/channel.fork.spec.ts \
-        src/lib/forkReleases.spec.ts src/lib/forkReleases.coverage.spec.ts src/lib/releaseStatus.spec.ts src/tests/fork-accounts.spec.tsx
+        src/lib/forkReleases.spec.ts src/lib/forkReleases.coverage.spec.ts src/lib/releaseStatus.spec.ts src/tests/fork-accounts.spec.tsx \
+        src/lib/utils/popup.spec.ts
 fi
 
 if [[ "${SKIP_BUILD:-0}" != 1 ]]; then

@@ -9,6 +9,7 @@ Usage: scripts/patcher.sh <command> [arguments]
 
 Commands:
   list                   List tags that have a catalog entry.
+  view [tag]             Print the note stored with that version's patches.
   verify [tag]           Verify catalog hashes (default: current up/ tag).
   run <tag> [-t target]  Clone, install, patch, smoke-test and snapshot.
   help                   Show this help.
@@ -30,6 +31,8 @@ Environment:
 
 Examples:
   scripts/patcher.sh list
+  scripts/patcher.sh view
+  scripts/patcher.sh view proton-pass@1.45.0
   scripts/patcher.sh verify proton-pass@1.45.0
   scripts/patcher.sh run proton-pass@1.45.0
   scripts/patcher.sh run proton-pass@1.45.0 --silent
@@ -75,6 +78,72 @@ case "$CMD" in
             export PATCH_DIR="$FORK_ROOT/patches/switcher/$TAG"
         fi
         verify_catalog "$TAG"
+        ;;
+
+    view)
+        for arg in "$@"; do
+            if [[ "$arg" == "-h" || "$arg" == "--help" ]]; then
+                show_help
+                exit 0
+            fi
+        done
+        if (( $# > 1 )); then
+            die "view takes at most one tag (try --help)"
+        fi
+        TAG="${1:-$PROTON_MAX_REF}"
+        if [[ "$TAG" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            TAG="proton-pass@$TAG"
+        fi
+        if [[ ! -f "$CATALOG_DIR/$TAG.json" ]]; then
+            die "unsupported tag '$TAG' — see 'scripts/patcher.sh list'"
+        fi
+        NOTE=""
+        if [[ -f "$FORK_ROOT/patches/switcher/$TAG/NOTES.md" ]]; then
+            NOTE="$FORK_ROOT/patches/switcher/$TAG/NOTES.md"
+        elif [[ "$TAG" == "$PROTON_MAX_REF" && -f "$FORK_ROOT/patches/switcher/latest/NOTES.md" ]]; then
+            NOTE="$FORK_ROOT/patches/switcher/latest/NOTES.md"
+        fi
+        if [[ -z "$NOTE" ]]; then
+            die "no note for $TAG"
+        fi
+        note_tag=""
+        note_title=""
+        in_header=0
+        header_done=0
+        line_no=0
+        while IFS= read -r line || [[ -n "$line" ]]; do
+            line_no=$((line_no + 1))
+            if (( line_no == 1 )); then
+                [[ "$line" == "---" ]] || die "note for $TAG is missing its header"
+                in_header=1
+                continue
+            fi
+            if (( in_header == 1 )); then
+                if [[ "$line" == "---" ]]; then
+                    in_header=0
+                    header_done=1
+                    continue
+                fi
+                case "$line" in
+                    tag:*) note_tag="${line#tag:}" ;;
+                    title:*) note_title="${line#title:}" ;;
+                esac
+                note_tag="${note_tag#"${note_tag%%[![:space:]]*}"}"
+                note_title="${note_title#"${note_title%%[![:space:]]*}"}"
+                continue
+            fi
+            break
+        done < "$NOTE"
+        (( header_done == 1 )) || die "note for $TAG is missing its header"
+        [[ -n "$note_title" ]] || die "note for $TAG is missing a title"
+        [[ "$note_tag" == "$TAG" ]] || die "note tag '$note_tag' does not match $TAG"
+        printf '%s\n' "$note_title"
+        printf 'tag: %s\n\n' "$TAG"
+        awk 'BEGIN { header=0; started=0 }
+            NR==1 && $0=="---" { header=1; next }
+            header==1 && $0=="---" { header=0; started=1; next }
+            started==1 { print }
+        ' "$NOTE"
         ;;
 
     run)

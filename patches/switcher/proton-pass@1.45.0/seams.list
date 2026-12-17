@@ -68,7 +68,6 @@ applications/pass-extension/src/types/messages.ts	AUTH_REVOKE_RETRY
 packages/pass/lib/auth/multiSessions.ts	revokeBackoffDelay
 packages/pass/lib/auth/multiSessions.ts	completeRevoke:
 applications/pass-extension/src/app/pages/settings/Views/Accounts.tsx	Pending revocation
-applications/pass-extension/src/app/pages/settings/Views/Accounts.tsx	Recent sign-outs
 packages/pass/lib/auth/accountLabel.ts	maskParkedEmail
 packages/pass/components/Menu/Dropdown/MenuUser.tsx	Manage accounts
 packages/pass/components/Menu/Sidebar/MenuUserPanel.tsx	Manage accounts
@@ -81,10 +80,19 @@ applications/pass-extension/src/app/popup/Views/ReleaseNotice.tsx	release-severi
 applications/pass-extension/src/app/worker/services/auth/auth.service.ts	keepSessionsAlive
 applications/pass-extension/src/app/worker/services/auth/auth.alarms.ts	SESSION_KEEP_ALARM
 applications/pass-extension/src/lib/components/Extension/AccountSwitchList.tsx	account-switch-list
-applications/pass-extension/src/app/popup/Views/Lobby/Lobby.tsx	renderAccountSwitcher
-applications/pass-extension/src/app/pages/settings/SettingsTabs.tsx	AccountSwitchList
+applications/pass-extension/src/lib/components/Extension/AccountSwitchList.tsx	Sign out of all accounts
+applications/pass-extension/src/app/pages/settings/Settings.scss	flex: 0 0 auto
+applications/pass-extension/src/app/pages/settings/Views/Releases.tsx	Check for new releases
+applications/pass-extension/src/app/popup/Views/Lobby/Lobby.tsx	renderAccountGate
+applications/pass-extension/src/app/pages/settings/SettingsTabs.tsx	<Lobby />
+packages/pass/components/Layout/Lobby/LobbyContent.tsx	renderAccountGate
+applications/pass-extension/src/lib/components/Extension/AccountSwitchPanel.tsx	account-switch-panel
 applications/pass-extension/src/app/worker/services/accountBusy.ts	isAccountBusy
-applications/pass-extension/src/app/worker/services/spotlight.ts	isAccountBusy
+applications/pass-extension/src/app/worker/services/accountBusy.ts	isAccountSettling
+applications/pass-extension/src/app/worker/services/spotlight.ts	isAccountSettling
+applications/pass-extension/src/lib/utils/popup.ts	resolvePopupLayout
+applications/pass-extension/src/app/worker/services/auth/auth.service.ts	switch:add-intent
+applications/pass-extension/src/app/popup/Views/Main.tsx	shouldShowPopupSidebar
 applications/pass-extension/src/app/worker/services/auth/auth.service.ts	setAccountBusy
 applications/pass-extension/src/app/pages/settings/Views/Accounts.tsx	FORK_RELEASE_TAG === 'fork-dev'
 packages/pass/lib/auth/multiSessions.ts	MULTI_SESSIONS_SETTINGS_KEY
@@ -94,5 +102,7 @@ applications/pass-extension/src/app/worker/services/auth/auth.service.ts	const k
 applications/pass-extension/src/app/pages/settings/Views/AccountSecurity.tsx	AccountSecurityHeader
 applications/pass-extension/src/app/pages/settings/Views/AccountSecurity.tsx	OtherAccountsSecurity
 applications/pass-extension/src/app/pages/settings/Views/Accounts.tsx	lock-prompt
-applications/pass-extension/src/app/popup/Views/ReleaseNotice.tsx	release-consent
 applications/pass-extension/src/lib/forkReleases.ts	consentAsked
+applications/pass-extension/src/lib/forkReleases.ts	releases/latest
+applications/pass-extension/src/lib/components/Extension/AccountSwitchPanel.tsx	data-account-chooser
+applications/pass-extension/src/app/pages/settings/Views/Releases.tsx	On by default
