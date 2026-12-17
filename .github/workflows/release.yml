@@ -1,0 +1,147 @@
+name: release
+
+# Builds Chrome and Firefox zips for a fork-* tag, attests them, and opens a
+# draft GitHub Release for the owner to promote. patcher.sh remains the
+# canonical trusted build path; the zip is a convenience artifact.
+
+on:
+  push:
+    tags:
+      - 'fork-*'
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    environment: release
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [chrome, firefox]
+    name: build (${{ matrix.target }})
+    steps:
+      - name: Check out this repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Install Node.js 26
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '26.14.0'
+
+      - name: Enable pnpm 12.25.1 via corepack
+        run: |
+          corepack enable
+          corepack prepare pnpm@12.25.1 --activate
+
+      - name: Require the tag to match config/release.conf
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          # shellcheck disable=SC1091
+          source config/release.conf
+          if [[ "$tag" != "$FORK_RELEASE_TAG" ]]; then
+            echo "Tag $tag does not match FORK_RELEASE_TAG=$FORK_RELEASE_TAG in config/release.conf" >&2
+            exit 1
+          fi
+          if [[ "$tag" == "fork-dev" ]]; then
+            echo "fork-dev is not a releasable tag" >&2
+            exit 1
+          fi
+
+      - name: Build the extension
+        run: bash scripts/patcher.sh run proton-pass@1.45.0 --force --silent -t ${{ matrix.target }}
+
+      - name: Pack the zip with INSTALL.md
+        run: |
+          set -euo pipefail
+          target="${{ matrix.target }}"
+          tag="${GITHUB_REF_NAME}"
+          snap="versions/proton-pass@1.45.0/${target}"
+          stage="dist-release/${target}"
+          mkdir -p "$stage"
+          cp -a "${snap}/." "${stage}/"
+          cp packaging/INSTALL.md "${stage}/INSTALL.md"
+          cp "${snap}/checksums.sha256" "dist-release/${target}-checksums.sha256"
+          cp "${snap}/build-info.json" "dist-release/${target}-build-info.json"
+          (
+            cd "$stage"
+            sha256sum INSTALL.md >> "../${target}-checksums.sha256"
+            zip -qr "../protonpass-${tag}-${target}.zip" .
+          )
+
+      - name: Upload packed target
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: release-${{ matrix.target }}
+          path: |
+            dist-release/protonpass-${{ github.ref_name }}-${{ matrix.target }}.zip
+            dist-release/${{ matrix.target }}-checksums.sha256
+            dist-release/${{ matrix.target }}-build-info.json
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: release
+    steps:
+      - name: Check out this repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Download Chrome artifacts
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: release-chrome
+          path: artifacts
+
+      - name: Download Firefox artifacts
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: release-firefox
+          path: artifacts
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            artifacts/protonpass-${{ github.ref_name }}-chrome.zip
+            artifacts/protonpass-${{ github.ref_name }}-firefox.zip
+
+      - name: Build the release body from NOTES + CHANGELOG
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          bash scripts/releasenotes.sh --check "$tag"
+          bash scripts/releasenotes.sh "$tag" > release-body.md
+          # Fail closed if the body is empty or missing the pin note section.
+          grep -q '## What this build includes' release-body.md
+          grep -q '## Downloads' release-body.md
+          grep -q '## Install' release-body.md
+
+      - name: Create or update the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release edit "$tag" --notes-file release-body.md
+            gh release upload "$tag" artifacts/* --clobber
+          else
+            gh release create "$tag" artifacts/* \
+              --draft \
+              --prerelease \
+              --title "$tag" \
+              --notes-file release-body.md
+          fi

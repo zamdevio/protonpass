@@ -8,7 +8,7 @@ Patches and scripts live **outside** `up/`, so a fresh clone of upstream never l
 
 | Script | What it does and when to run it | Example |
 |--------|--------------------------------|---------|
-| `patcher.sh` | The main entry point. `list` shows supported tags, `verify` checks catalog hashes, `run` clones, patches, tests, builds and saves the result in `versions/`. Run it to produce a build. | `scripts/patcher.sh run proton-pass@1.45.0 --force --silent -t chrome` |
+| `patcher.sh` | The main entry point. `list` shows supported tags, `view` prints the note stored with a version's patches, `verify` checks catalog hashes, `run` clones, patches, tests, builds and saves the result in `versions/`. Use `view` to read the note. Use `run` to produce a build. | `scripts/patcher.sh view proton-pass@1.45.0` and `scripts/patcher.sh run proton-pass@1.45.0 --force --silent -t chrome` |
 | `smoke.sh` | Checks seams, runs the unit tests, builds, and checks the built manifest and release tag (verify, then vitest, then build, then manifest assertions). `patcher.sh run` calls it; run it alone after editing a patch. Flags: `--skip-tests`, `--skip-build`. | `scripts/smoke.sh --skip-build` |
 | `seams.sh` | Fails if any patch anchor listed in `patches/switcher/latest/seams.list` is missing from `up/`. Run it to see whether a Proton change broke a patch. | `scripts/seams.sh` |
 
@@ -32,6 +32,13 @@ Patches and scripts live **outside** `up/`, so a fresh clone of upstream never l
 | `drifttest.sh` | Offline tests for `drift.sh` with a stub `gh` and a stub tag lister. Exits 0 when every check passes. Run it after changing `drift.sh`. | `scripts/drifttest.sh` |
 
 How a new upstream version is handled end to end: [`../maintainer/systems/upstream.md`](../maintainer/systems/upstream.md).
+
+## Check the status file
+
+| Script | What it does and when to run it | Example |
+|--------|--------------------------------|---------|
+| `forkstatus.sh` | Checks `fork-status.json` against the status schema and compares it with the previous file. A change that newly hides the vault for the latest published fork release fails unless `fork-status.ack` in the same change names `blockAtOrBelow`, `severity`, and a reason. Clearing a flag, editing a message, and a flag that does not newly lock that release pass. The `fork-status` workflow runs this check. | `scripts/forkstatus.sh --base HEAD^` |
+| `forkstatustest.sh` | Offline checks for `forkstatus.sh`. Exits 0 when every check passes. | `scripts/forkstatustest.sh` |
 
 ## Check a sign-out
 
@@ -68,12 +75,13 @@ What the check proves in the revocation design: [`../maintainer/systems/revocati
 | Command | Purpose |
 | --- | --- |
 | `list` | List tags with a catalog entry. Tags without one are unsupported. |
+| `view [tag]` | Print the note stored with that version's patches. No tag uses the pin in `config/fork.conf`. A short version such as `1.45.0` is accepted when that catalog entry exists. The command does not clone, install, test, or build. |
 | `verify [tag]` | Verify catalog hashes and the pinned upstream commit (default: the current `up/` tag). |
 | `run <tag> [--force] [-s] [-t target]` | Full pipeline, then a snapshot in `versions/<tag>/<target>/`. `-s` or `--silent` prints only stages, a summary and errors. `-t` or `--target` selects `chrome` (default), `firefox` or `safari`; the catalog lists which targets a tag supports. |
 
 ### Compatibility gate and catalog
 
-`config/fork.conf` declares only `PROTON_MAX_REF`. A tag is patchable only if `patches/catalog/<tag>.json` exists. The catalog upstream SHA is enforced after the clone, and the patched source tree is hash-checked before the build. `run` refuses a tag newer than `PROTON_MAX_REF` unless `PROTON_ALLOW_UNTESTED=1`. Add a catalog entry only after `patcher.sh run <tag>` is green.
+`config/fork.conf` declares only `PROTON_MAX_REF`. A tag is patchable only if `patches/catalog/<tag>.json` exists. The catalog upstream SHA is enforced after the clone, and the patched source tree is hash-checked before the build. `run` refuses a tag newer than `PROTON_MAX_REF` unless `PROTON_ALLOW_UNTESTED=1`. Add a catalog entry only after `patcher.sh run <tag>` is green. `patcher.sh view <tag>` prints the note stored beside that tag's patches and does not build.
 
 `patches/catalog/<tag>.json` is the source of truth for support:
 
@@ -93,6 +101,14 @@ What the check proves in the revocation design: [`../maintainer/systems/revocati
 ```
 
 The catalog pins the upstream commit, every patch hash, the list of patched files with the hash of each patched source file, and the supported targets. A patch edit without a catalog update is rejected. Full patched source files are deliberately **not** stored: the small diffs are reviewable and survive upstream refactors through `git apply --3way`.
+
+### Release artifacts
+
+Tag-triggered builds use `.github/workflows/release.yml`. Each zip includes [`../packaging/INSTALL.md`](../packaging/INSTALL.md). The release body is built by `scripts/releasenotes.sh` from the pin `NOTES.md`, the matching `CHANGELOG.md` section, a downloads table, and `INSTALL.md`. The workflow opens a **draft prerelease** for the tag that triggered it; it does not auto-mark Latest. Preview: `scripts/releasenotes.sh <fork-tag>`. Details: [`../maintainer/systems/releases.md`](../maintainer/systems/releases.md) and [`../maintainer/agents/releases.md`](../maintainer/agents/releases.md).
+
+| Script | What it does | Example |
+|--------|--------------|---------|
+| `releasenotes.sh` | Prints the GitHub Release body for a fork tag. `--check` validates NOTES and the footer without printing. | `scripts/releasenotes.sh fork-1.45.0` |
 
 ### Output and logs
 
@@ -116,7 +132,7 @@ Output uses the shared `[patcher]` prefix with colours when attached to a termin
 
 ### Release identity
 
-`config/release.conf` sets `FORK_RELEASE_TAG`, the tag baked into the build. It is read from the file only; a `FORK_RELEASE_TAG` in the environment is ignored. `fork-dev` marks a development build: the Releases tab says so, and update and security notices are off. Any other value must match `fork-<upstream version>-rN`, and `smoke.sh` checks that it is present in the built bundles.
+`config/release.conf` sets `FORK_RELEASE_TAG`, the tag baked into the build. It is read from the file only; a `FORK_RELEASE_TAG` in the environment is ignored. `fork-dev` marks a development build: the Releases tab says so, and update and security notices are off. Any other value must be `fork-<upstream version>` or `fork-<upstream version>-rN`, and `smoke.sh` checks that a release tag is present in the built bundles.
 
 `smoke.sh` sets `SOURCE_DATE_EPOCH` to the upstream commit time, so the build date baked by `06-reproducible-build.patch` is the same on every machine. `versions/<tag>/<target>/build-info.json` records `forkTag`, `forkCommit` and `forkDirty`.
 

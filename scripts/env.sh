@@ -38,14 +38,14 @@ if [[ -f "$RELEASE_CONF" ]]; then
     FORK_RELEASE_TAG="$(sed -n 's/^FORK_RELEASE_TAG=\([^[:space:]#]*\).*/\1/p' "$RELEASE_CONF" | tail -1)"
 fi
 FORK_RELEASE_TAG="${FORK_RELEASE_TAG:-fork-dev}"
-FORK_TAG_PATTERN='^fork-([0-9]+\.[0-9]+\.[0-9]+)-(r[0-9]+|stable(\.[0-9]+)?)$'
+FORK_TAG_PATTERN='^fork-([0-9]+\.[0-9]+\.[0-9]+)(-r[0-9]+)?$'
 
 # Fails unless the release tag is fork-dev or a fork tag for this upstream version.
 assert_release_tag() {
     local upstream_version="$1"
     [[ "$FORK_RELEASE_TAG" == fork-dev ]] && return 0
     [[ "$FORK_RELEASE_TAG" =~ $FORK_TAG_PATTERN ]] || \
-        die "config/release.conf: FORK_RELEASE_TAG='$FORK_RELEASE_TAG' is neither fork-dev nor fork-X.Y.Z-rN"
+        die "config/release.conf: FORK_RELEASE_TAG='$FORK_RELEASE_TAG' is neither fork-dev, fork-X.Y.Z, nor fork-X.Y.Z-rN"
     [[ "${BASH_REMATCH[1]}" == "$upstream_version" ]] || \
         die "config/release.conf: FORK_RELEASE_TAG='$FORK_RELEASE_TAG' does not match upstream $upstream_version"
 }

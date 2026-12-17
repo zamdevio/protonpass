@@ -6,12 +6,13 @@
 
 ## Current workflows
 
-Facts read from `.github/workflows/` on 2026-12-08 (working tree).
-
 | File | Trigger | Role |
 |------|---------|------|
-| [`verify.yml`](../../.github/workflows/verify.yml) | push, pull request, manual | Rebuilds the validated build from a clean checkout for `chrome` and `firefox`, shows the build attestation, uploads the reproduced extension, and compares checksums from a second runner |
+| [`verify.yml`](../../.github/workflows/verify.yml) | push, pull request, manual | Rebuilds the validated build from a clean checkout for `chrome` and `firefox`, uploads the reproduced extension, and compares checksums from a second runner |
+| [`release.yml`](../../.github/workflows/release.yml) | push of a `fork-*` tag | Builds Chrome and Firefox zips with `INSTALL.md`, attests provenance, and opens a draft prerelease. Gated by the `release` environment. See [`releases.md`](./releases.md) |
 | [`upstream-drift.yml`](../../.github/workflows/upstream-drift.yml) | daily at 06:17 UTC (14:17 MYT), manual (`dry_run`), push to `main` touching `config/fork.conf` | Keeps one GitHub issue per unhandled upstream Pass release; see [Upstream drift watcher](#upstream-drift-watcher) |
+| [`fork-status.yml`](../../.github/workflows/fork-status.yml) | push, pull request, manual | Validates `fork-status.json` and fails a change that newly hides the vault for the latest published fork release unless `fork-status.ack` names that threshold, severity, and reason. See [`docs/fork-status.md`](../../docs/fork-status.md). `main` must require this check before a direct push is blocked. |
+| [`osv-scan.yml`](../../.github/workflows/osv-scan.yml) | weekly, manual | Informational upstream lockfile advisory report. Findings do not fail the job. |
 
 
 ## CI hardening
