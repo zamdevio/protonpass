@@ -1,10 +1,10 @@
 # Changelog
 
-## fork-1.45.0-r36 - 2026-12-18
+## fork-1.45.0 - 2026-12-18
 
 Upstream: 1.45.0 (dff435a) | Extension changed: yes | Tests: 16 files / 345 | Seams: see `patches/switcher/proton-pass@1.45.0/seams.list`
 
-Current ship cut for the 1.45.0 pin. The bare tag `fork-1.45.0` already points at an older Dec 2026 commit and is never moved, so this release uses the next development tag. Manual browser checks for the current Chrome and Firefox builds are done. Draft GitHub Release zips are produced by the tag workflow; the owner publishes after checking artifacts.
+Stable release for the 1.45.0 pin. Reclaims the `fork-1.45.0` tag from an earlier Dec 2026 snapshot so the bare stable name matches the current ship cut (same content as `fork-1.45.0-r36`). Manual browser checks for Chrome and Firefox are done. Draft GitHub Release zips come from the tag workflow; the owner publishes after checking artifacts.
 
 ### Security
 
@@ -34,6 +34,28 @@ Current ship cut for the 1.45.0 pin. The bare tag `fork-1.45.0` already points a
 - Safari.
 - Offline signing of `fork-status.json` (unsigned status stays informational for high/critical).
 - Signed Firefox `.xpi` / store listings (blocked while the build keeps Proton’s extension id; see distribution notes).
+
+## fork-1.45.0-r36 - 2026-12-18
+
+Upstream: 1.45.0 (dff435a) | Extension changed: yes | Tests: 16 files / 345 | Seams: see `patches/switcher/proton-pass@1.45.0/seams.list`
+
+Ship cut that landed immediately before the stable `fork-1.45.0` reclaim. Same extension output as the stable tag above.
+
+### Security
+
+- Same as `fork-1.45.0`.
+
+### Added / Changed / Fixed
+
+- Same as `fork-1.45.0`.
+
+### Docs
+
+- Same as `fork-1.45.0`.
+
+### Not verified
+
+- Same as `fork-1.45.0`.
 
 ## fork-1.45.0-r35 - 2026-12-14
 

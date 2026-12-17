@@ -141,13 +141,22 @@ jobs:
         run: |
           set -euo pipefail
           tag="${GITHUB_REF_NAME}"
+          # fork-X.Y.Z is stable (draft only). fork-X.Y.Z-rN stays a draft prerelease.
+          extra=(--draft)
+          if [[ "$tag" =~ ^fork-[0-9]+\.[0-9]+\.[0-9]+-r[0-9]+$ ]]; then
+            extra+=(--prerelease)
+          fi
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release edit "$tag" --notes-file release-body.md
+            if [[ "$tag" =~ ^fork-[0-9]+\.[0-9]+\.[0-9]+-r[0-9]+$ ]]; then
+              gh release edit "$tag" --prerelease
+            else
+              gh release edit "$tag" --prerelease=false
+            fi
             gh release upload "$tag" artifacts/* --clobber
           else
             gh release create "$tag" artifacts/* \
-              --draft \
-              --prerelease \
+              "${extra[@]}" \
               --title "$tag" \
               --notes-file release-body.md
           fi
