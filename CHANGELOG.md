@@ -1,5 +1,34 @@
 # Changelog
 
+## fork-1.46.0 - 2026-12-23
+
+Upstream: 1.46.0 (f3dd084) | Extension changed: yes | Tests: 17 files / 347 | Seams: see `patches/switcher/proton-pass@1.46.0/seams.list`
+
+Stable release for the 1.46.0 pin. The multi-account switcher is unchanged in behaviour. Upstream renamed the Rust worker bridge, added Pass Lite, and opened Chrome settings in a tab. Builds now require Node 26.15.0. The owner loaded the Chrome/Edge and Firefox builds; multi-account switching works, including resume of an already signed-in account. Draft GitHub Release zips come from the tag workflow; the owner publishes after checking artifacts.
+
+### Security
+
+- Saved sessions still reuse upstream's encrypted envelope. No patch decrypts or re-encrypts a session.
+- Fork switcher messages stay limited to extension pages. Upstream `AUTH_LITE_FORK` stays registered and origin-checked.
+- Lock mode and auto-lock stay inside each account session. The leftover auto-lock alarm check is unchanged.
+
+### Added / Changed / Fixed
+
+- Pin moves from Proton Pass 1.45.0 to 1.46.0.
+- Switcher UI follows the renamed `createRustWorkerProxy` bridge and keeps upstream Pass Lite context fields.
+- Chrome settings open in a tab. The larger-window settings layout already covers that size.
+- CI and local scripts require Node 26.15.0, matching upstream `engines.node`.
+
+### Docs
+
+- Current-pin docs, catalog, and frozen patches name `proton-pass@1.46.0`.
+
+### Not verified
+
+- Safari.
+- Offline signing of `fork-status.json` (unsigned status stays informational for high/critical).
+- Signed Firefox `.xpi` / store listings (blocked while the build keeps Proton's extension id; see distribution notes).
+
 ## fork-1.45.0 - 2026-12-18
 
 Upstream: 1.45.0 (dff435a) | Extension changed: yes | Tests: 16 files / 345 | Seams: see `patches/switcher/proton-pass@1.45.0/seams.list`
