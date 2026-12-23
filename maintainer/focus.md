@@ -44,9 +44,9 @@ Priority docs (`focus.md`, `phases/queue.md`, `phases/README.md`, `AGENT.md`) mu
 | 2 | Tag release workflow | **Done for this pass.** `release.yml` + `packaging/INSTALL.md` pack Chrome and Firefox zips onto a draft release | [`systems/releases.md`](./systems/releases.md) |
 | 3 | Release cut | **Waiting.** Release commit (`config/release.conf`), changelog, annotated signed tag, owner promotes the draft | [`phases/checklist.md`](./phases/checklist.md) |
 
-**Manual browser checks:** done for the current Chrome and Firefox builds.
+**Manual browser checks:** done for the 1.46.0 Chrome/Edge and Firefox builds, including multi-account use.
 
-**Next up after the slots:** distribution discussion ([`phases/distribution.md`](./phases/distribution.md)), then signed Firefox if AMO allows Proton’s id, the offline status-signing key, and user-side repository settings. Upstream bump planning stays in [`phases/1.46.0.md`](./phases/1.46.0.md) and waits for an explicit go-ahead.
+**Next up after the slots:** finish the 1.46.0 release pipeline, then distribution discussion ([`phases/distribution.md`](./phases/distribution.md)), signed Firefox if AMO allows Proton’s id, the offline status-signing key, and user-side repository settings. The pin bump itself is in [`phases/1.46.0.md`](./phases/1.46.0.md).
 
 ---
 

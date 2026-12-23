@@ -1,0 +1,184 @@
+{
+  "tag": "proton-pass@1.46.0",
+  "upstreamSha": "f3dd084bcdceaae3e6d6101a2bd08d7e9168fdf5",
+  "manifestVersion": "1.46.0",
+  "verifiedAt": "2026-12-23",
+  "patches": [
+    {
+      "file": "00-install-registry.patch",
+      "sha256": "a3e388ff2d7a1621769c1c70b4b33e663c337f47f0c8334a7bb9d653893cb705"
+    },
+    {
+      "file": "01-multi-sessions-store.patch",
+      "sha256": "85556da43ff3fef9cf86b17c4af6d854fccd3d7bda4f56c6f8169d30af9a4c14"
+    },
+    {
+      "file": "02-switch-service.patch",
+      "sha256": "f999114b2d885423155fcfab4ce15cbb05159ed00cba1b05ec288e05a1a177a8"
+    },
+    {
+      "file": "03-switch-messages.patch",
+      "sha256": "f2c27a44e5913620049b21fb2dc8640823ea7a36f2c5a090bb3f8793291ff383"
+    },
+    {
+      "file": "04-switch-ui.patch",
+      "sha256": "03185b80eefbea680d34cfa36c7d6129021e630786ace01eb12b23589b9b1e9c"
+    },
+    {
+      "file": "05-release-notice.patch",
+      "sha256": "7425c6a57a9bd9d14100afd48a24255ef7788323bd898c89a94fe6d6d7435a9e"
+    },
+    {
+      "file": "06-reproducible-build.patch",
+      "sha256": "a20c2edc7119920b3453ffee69f61ac22958796cc1bcb0979f9303c5b5165d82"
+    },
+    {
+      "file": "07-revocation-stability.patch",
+      "sha256": "acaf7b727371b95c92d3859e8c82ef232408d59cc16587935b7814dbbaaa6741"
+    },
+    {
+      "file": "09-decision-free.patch",
+      "sha256": "79ad7e27bf09a09c1eed5f320f83204d4fe83ab45c0e5b4b04dee01cc56cf1b6"
+    },
+    {
+      "file": "10-release-status.patch",
+      "sha256": "d24589138874e09707ffc6f86ba7685594ebff1891bec69d0a5cc462d732763a"
+    },
+    {
+      "file": "11-session-keep.patch",
+      "sha256": "a010978e0a8b8a60f3efb42a9850a3158d5a3ee86a25197b74c5476a1192c79c"
+    },
+    {
+      "file": "12-account-ops.patch",
+      "sha256": "8051834e834fab9b0c2a8e294ba84219171aec036270963fa23a8a7fbf717efb"
+    },
+    {
+      "file": "08-account-security.patch",
+      "sha256": "f5d2b85568dfbf2755115144720c6dd22d1af936a476a447e7d0a7d4e7785838"
+    },
+    {
+      "file": "13-account-stability.patch",
+      "sha256": "d92c96fd4bd8f2d581131621ff5d2d60f9ad2893edf95b575814440fe96e204f"
+    }
+  ],
+  "files": [
+    "applications/pass-extension/public/popup.html",
+    "applications/pass-extension/src/app/pages/settings/Settings.scss",
+    "applications/pass-extension/src/app/pages/settings/SettingsTabs.tsx",
+    "applications/pass-extension/src/app/pages/settings/Views/AccountSecurity.tsx",
+    "applications/pass-extension/src/app/pages/settings/Views/Accounts.tsx",
+    "applications/pass-extension/src/app/pages/settings/Views/Releases.tsx",
+    "applications/pass-extension/src/app/pages/settings/Views/Security.tsx",
+    "applications/pass-extension/src/app/popup/Popup.scss",
+    "applications/pass-extension/src/app/popup/Views/Lobby/Lobby.tsx",
+    "applications/pass-extension/src/app/popup/Views/Main.tsx",
+    "applications/pass-extension/src/app/popup/Views/ReleaseGate.tsx",
+    "applications/pass-extension/src/app/popup/Views/ReleaseNotice.tsx",
+    "applications/pass-extension/src/app/worker/channel.fork.spec.ts",
+    "applications/pass-extension/src/app/worker/channel.ts",
+    "applications/pass-extension/src/app/worker/services/accountBusy.ts",
+    "applications/pass-extension/src/app/worker/services/auth/auth.alarms.ts",
+    "applications/pass-extension/src/app/worker/services/auth/auth.service.integration.spec.ts",
+    "applications/pass-extension/src/app/worker/services/auth/auth.service.spec.ts",
+    "applications/pass-extension/src/app/worker/services/auth/auth.service.ts",
+    "applications/pass-extension/src/app/worker/services/auth/auth.switch.spec.ts",
+    "applications/pass-extension/src/app/worker/services/settings.ts",
+    "applications/pass-extension/src/app/worker/services/spotlight.ts",
+    "applications/pass-extension/src/lib/auth/multi-sessions.ts",
+    "applications/pass-extension/src/lib/components/Extension/AccountSwitchList.tsx",
+    "applications/pass-extension/src/lib/components/Extension/AccountSwitchPanel.tsx",
+    "applications/pass-extension/src/lib/components/Extension/ExtensionClient.tsx",
+    "applications/pass-extension/src/lib/components/Extension/ExtensionCore.tsx",
+    "applications/pass-extension/src/lib/components/Extension/SwitchProgressOverlay.tsx",
+    "applications/pass-extension/src/lib/forkReleases.coverage.spec.ts",
+    "applications/pass-extension/src/lib/forkReleases.spec.ts",
+    "applications/pass-extension/src/lib/forkReleases.ts",
+    "applications/pass-extension/src/lib/hooks/useExtensionClientInit.ts",
+    "applications/pass-extension/src/lib/releaseStatus.spec.ts",
+    "applications/pass-extension/src/lib/utils/popup.spec.ts",
+    "applications/pass-extension/src/lib/utils/popup.ts",
+    "applications/pass-extension/src/tests/auth.ts",
+    "applications/pass-extension/src/tests/fork-accounts.spec.tsx",
+    "applications/pass-extension/src/types/messages.ts",
+    "applications/pass-extension/tools/env.ts",
+    "applications/pass-extension/webpack.config.ts",
+    "packages/pack/lib/config.ts",
+    "packages/pass/components/Confirmation/ConfirmationPrompt.tsx",
+    "packages/pass/components/Core/PassCoreContext.ts",
+    "packages/pass/components/Core/SessionsProvider.tsx",
+    "packages/pass/components/Layout/Lobby/LobbyContent.tsx",
+    "packages/pass/components/Menu/Dropdown/MenuDropdown.tsx",
+    "packages/pass/components/Menu/Dropdown/MenuUser.tsx",
+    "packages/pass/components/Menu/Sidebar/MenuUserPanel.tsx",
+    "packages/pass/globals.d.ts",
+    "packages/pass/lib/auth/accountLabel.spec.ts",
+    "packages/pass/lib/auth/accountLabel.ts",
+    "packages/pass/lib/auth/multiSessions.spec.ts",
+    "packages/pass/lib/auth/multiSessions.ts",
+    "packages/pass/lib/auth/switch.ts",
+    "packages/pass/package.json",
+    "packages/pass/types/worker/state.ts"
+  ],
+  "sourceHashes": {
+    "applications/pass-extension/public/popup.html": "16ccaeadedb22598b9b844bb67964733840b188b138b031a0c86a0aaa450d60b",
+    "applications/pass-extension/src/app/pages/settings/Settings.scss": "714f021caeb0e07a7f802ad1d1d31f62a4af6388dcaccd247501fd721647eceb",
+    "applications/pass-extension/src/app/pages/settings/SettingsTabs.tsx": "6520b4b192fd4855294ba3ae7a9e6985baba2131eab45b015a03f593d2f99eb7",
+    "applications/pass-extension/src/app/pages/settings/Views/AccountSecurity.tsx": "c564158e75d5d105c7f35a4019451363e50654314f275bc3a2d7ec99fb367556",
+    "applications/pass-extension/src/app/pages/settings/Views/Accounts.tsx": "5b99cec8889a5b1b2cc754cbcd246f025828b116c63022fdf1524dffa94cfe6b",
+    "applications/pass-extension/src/app/pages/settings/Views/Releases.tsx": "719933bf67b7d12b0c569ce79dd160d3990c82bc010550f55dfcc2f88e056262",
+    "applications/pass-extension/src/app/pages/settings/Views/Security.tsx": "eb0df54c636f1e78db7d738c1dc09da41866eb6fe5e69e0de21f86ec4a308f71",
+    "applications/pass-extension/src/app/popup/Popup.scss": "4b9018db811bbe88aba47c54887591a04740cd63e3b5fbf930d5ed9701041dcf",
+    "applications/pass-extension/src/app/popup/Views/Lobby/Lobby.tsx": "f3ada29074b37ed0be65db09693d691190746565cf36506859aeac39b7d297f7",
+    "applications/pass-extension/src/app/popup/Views/Main.tsx": "149aa3b1744bda28edc4b3db346cd92741f9e5d076cc1c3eca47f418274c2833",
+    "applications/pass-extension/src/app/popup/Views/ReleaseGate.tsx": "75bb28571f9b18c293d6f774b03ed03aa2bcddb1c0a0b71a37568a53135111d2",
+    "applications/pass-extension/src/app/popup/Views/ReleaseNotice.tsx": "953c086c2cc782e8396b15f36af68a8120d8afeb4278e583c4b7f388acd80c05",
+    "applications/pass-extension/src/app/worker/channel.fork.spec.ts": "8d50caf59d2963e5d8d78f1a370846da9f21f7e7d42a1ad6054474095d2f7c24",
+    "applications/pass-extension/src/app/worker/channel.ts": "8dbcc4382f03fe98cf3890bec2850a299b0666265a6e078cada8c8cad5aa349d",
+    "applications/pass-extension/src/app/worker/services/accountBusy.ts": "46fc4eb027df6a46fadf111c02afa8007efefb7639b4f1b1e5b37b30bf11391b",
+    "applications/pass-extension/src/app/worker/services/auth/auth.alarms.ts": "6bb80792f17e8467a65cebead28521d47cb081bd94285b6a7e2b3e374acd7aec",
+    "applications/pass-extension/src/app/worker/services/auth/auth.service.integration.spec.ts": "4ad4b762d93b580f189138b7a484a42cd4d25e3a4bcfda92d80b14753fcc2bd0",
+    "applications/pass-extension/src/app/worker/services/auth/auth.service.spec.ts": "85afe873cf58b7943478dc4739341952d6e34734339e6a1a3ece968ef6cbd840",
+    "applications/pass-extension/src/app/worker/services/auth/auth.service.ts": "4e019c1a6f08e65d11596a1c1c58e6eae8dc41bff350f8979dc5384ea3043727",
+    "applications/pass-extension/src/app/worker/services/auth/auth.switch.spec.ts": "c608a1b604fe42a7be70b9b60c01f224661dd77fae3ca889e921f3bfd5d41e8b",
+    "applications/pass-extension/src/app/worker/services/settings.ts": "8dfe6109dc52794f1617bd95ae87ac824257197d3ea33d045be684652c62ade0",
+    "applications/pass-extension/src/app/worker/services/spotlight.ts": "921f27e5782c033f9827b8eee956f7cbc893c7e5457ba152cc0528ac5ea25a73",
+    "applications/pass-extension/src/lib/auth/multi-sessions.ts": "2d19efec1eb775cb8442e32f69f1c992f85c3f3eeccff17939df8f766a12997a",
+    "applications/pass-extension/src/lib/components/Extension/AccountSwitchList.tsx": "4ab4ce4909067cb911a815044778b49d3dcac97ab4cde0724836a9b640941fe5",
+    "applications/pass-extension/src/lib/components/Extension/AccountSwitchPanel.tsx": "9e73f725b1b1668f42e47fdabb955ed7b2cda8694b6fbff81c8db211a57558b1",
+    "applications/pass-extension/src/lib/components/Extension/ExtensionClient.tsx": "92a70c8aef830f82d9fcdffd14d6395e2ccba3d34d146c9cbe7a5fc5e7f670f6",
+    "applications/pass-extension/src/lib/components/Extension/ExtensionCore.tsx": "e398feff39c7f811e527174b086a5f2a59f2daaa7bc73d99794de97601949ca2",
+    "applications/pass-extension/src/lib/components/Extension/SwitchProgressOverlay.tsx": "0f478878b242f30c1f1007257213772c79ca00e4ae70607beecbebc8036b6a5d",
+    "applications/pass-extension/src/lib/forkReleases.coverage.spec.ts": "8d25dfab6c82e5d1834b0b65e05d075c5da74b8e330bf689f41956a9c42662e0",
+    "applications/pass-extension/src/lib/forkReleases.spec.ts": "433547ceb438fad347559658ae322b5c211df224b81ab7e64cf35872ea15b9de",
+    "applications/pass-extension/src/lib/forkReleases.ts": "fc5c6b548d27f62603fce7472b7ac4965e94e84e0fac5de5471dabcc7a4241c4",
+    "applications/pass-extension/src/lib/hooks/useExtensionClientInit.ts": "23a3ec990224c51f0f3a072dc4eefcb787468e3f6810414690fa27765bd1f123",
+    "applications/pass-extension/src/lib/releaseStatus.spec.ts": "27a909d09f9333d41b3bfad33f5fdf30e10a2da2a689f485ebf1af2670a5a01a",
+    "applications/pass-extension/src/lib/utils/popup.spec.ts": "2b096f13469dfacc2db185f78707c6a151b902af88fe7ef79cc96b48dba666ee",
+    "applications/pass-extension/src/lib/utils/popup.ts": "3d9a4276bab12f1120fdb36e7f5cadcb7da677378c8d5b08c800fefb36c37279",
+    "applications/pass-extension/src/tests/auth.ts": "3f91c65ff2ec3c0e4b4b340302d8cf37041075141e6eb26ce4a418a2bfd17a0f",
+    "applications/pass-extension/src/tests/fork-accounts.spec.tsx": "fea6a2d15081342fd0087763e803a86cc33324948ec90de06afe0915ce0ccf15",
+    "applications/pass-extension/src/types/messages.ts": "83bc6c69582e715ecd619ce3bdbef06fdc36755a7c8c92573fb8f2162c8b079c",
+    "applications/pass-extension/tools/env.ts": "ab1621d199b8b13dc01bbf8e01549c4d40b1418eeb9f7de3f29f1ab4638444cb",
+    "applications/pass-extension/webpack.config.ts": "8a4ea53e831079171d0f215d7645df38d13dffa54181848a1dc698c3377107d4",
+    "packages/pack/lib/config.ts": "408e5e5d559bf3c25794c79b3f6d58fcdc0c849419fb31328f275b92a31658df",
+    "packages/pass/components/Confirmation/ConfirmationPrompt.tsx": "593256cec9c976eed2403ad7a643604686911e18da5bb1f2b96efebf31eaf3d7",
+    "packages/pass/components/Core/PassCoreContext.ts": "4e8bff708a296f648feff10e4672e3f35bcec53507b59011ba1d317ad2567014",
+    "packages/pass/components/Core/SessionsProvider.tsx": "b9af97c8c3ccfeb9c9f2ed42e3d0d2ccc9c1ae0c6bf223903dd02cbedd3dcb51",
+    "packages/pass/components/Layout/Lobby/LobbyContent.tsx": "35ec04dc84703ba6206da0cf896d8f4b1fc28383a90273a397b6f20d1dd89171",
+    "packages/pass/components/Menu/Dropdown/MenuDropdown.tsx": "4df07008c1902163c369ee260302a2c64f63dcbe0f211f0d6da1aa06a1a864d7",
+    "packages/pass/components/Menu/Dropdown/MenuUser.tsx": "b2e9e788e61bbea9208b187e055ee759e6e353f06a94553897ebd2a01a9d9a29",
+    "packages/pass/components/Menu/Sidebar/MenuUserPanel.tsx": "7a0bf8126e4cd8a3d6fb727547b1eda0be014b58bdbad63837ce434d179d7d43",
+    "packages/pass/globals.d.ts": "287bdad2adaf01152f7c612703a4dededbdf0ffd5a2d5a0d4390d7c6987097c3",
+    "packages/pass/lib/auth/accountLabel.spec.ts": "434ea6726137268164cdb62c98463e10e9ac7664d0abfdbc02664295ac64d4be",
+    "packages/pass/lib/auth/accountLabel.ts": "5e93c49ed77996a13272c3de7935597360463ee83da3e69c9e34043c8faf4ea1",
+    "packages/pass/lib/auth/multiSessions.spec.ts": "85e1b81da7066e34b95911a5344c4cd73feecbd5550e28672113b8f841cc1d6b",
+    "packages/pass/lib/auth/multiSessions.ts": "8e3db0d9c2db2f5991672c77b98eaf50af9ec192b0bc4942374730a07e9b7dbc",
+    "packages/pass/lib/auth/switch.ts": "69448735c6a78f490c19bcb8c0393c4c4b6f16d54534efc1fd836c05ce8bb720",
+    "packages/pass/package.json": "ef4bfea093e4ce21fbaf9551cb086a1e27bf2fa941eaef3f847bfc2237789f0d",
+    "packages/pass/types/worker/state.ts": "5aef1c84b211f327eadb2a19ac8ae762d5eef125e59ae30dc5f1bca71badb372"
+  },
+  "targets": [
+    "chrome",
+    "firefox"
+  ]
+}

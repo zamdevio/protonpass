@@ -231,7 +231,7 @@ index c489b2aa..a9651ef7 100644
  import { createPassThemeManager } from '@proton/pass/components/Layout/Theme/ThemeService';
  import type { PassThemeOption } from '@proton/pass/components/Layout/Theme/types';
  import { UnlockProvider } from '@proton/pass/components/Lock/UnlockProvider';
-@@ -13,7 +14,9 @@ import type { PassConfig } from '@proton/pass/hooks/usePassConfig';
+@@ -13,6 +14,8 @@ import type { PassConfig } from '@proton/pass/hooks/usePassConfig';
  import { getRequestIDHeaders } from '@proton/pass/lib/api/fetch-controller';
  import { imageResponsetoDataURL } from '@proton/pass/lib/api/images';
  import type { UnlockDTO } from '@proton/pass/lib/auth/lock/types';
@@ -239,12 +239,12 @@ index c489b2aa..a9651ef7 100644
  import { createAuthStore, exposeAuthStore } from '@proton/pass/lib/auth/store';
 +import type { SwitchableSession } from '@proton/pass/lib/auth/switch';
  import { textareaCopy } from '@proton/pass/lib/clipboard/utils';
- import { createPassCoreProxy } from '@proton/pass/lib/core/core.proxy';
  import { getExtensionLocalStorage } from '@proton/pass/lib/extension/storage';
-@@ -45,6 +48,7 @@ import { createPopupController } from '../../utils/popup';
+@@ -45,7 +48,8 @@ import { createPopupController } from '../../utils/popup';
  import { reloadManager } from '../../utils/reload';
  import { sendSafariMessage } from '../../utils/safari';
  import { assertTabsAPIAvailable } from '../../utils/tabs';
+ import { captureTotpFromPage } from '../../utils/totp-capture';
 +import { SwitchProgressOverlay } from './SwitchProgressOverlay';
  
  export type ExtensionCoreProps = {
@@ -267,7 +267,7 @@ index c489b2aa..a9651ef7 100644
 +                (res) => res.type === 'success' && res.ok
 +            ),
          connectivity: createConnectivityProxy(endpoint),
-         core: createPassCoreProxy(createCoreServiceBridge(messageFactory)),
+         core: createRustWorkerProxy(createCoreServiceBridge(messageFactory)),
          endpoint,
 @@ -260,6 +275,31 @@ export const ExtensionCore: FC<PropsWithChildren<ExtensionCoreProps>> = ({ child
      const coreProps = useInstance(() => getPassCoreProviderProps(endpoint, config, theme));
@@ -595,8 +595,8 @@ diff --git a/packages/pass/components/Core/PassCoreContext.ts b/packages/pass/co
 index a45ee4fc..0c38042b 100644
 --- a/packages/pass/components/Core/PassCoreContext.ts
 +++ b/packages/pass/components/Core/PassCoreContext.ts
-@@ -113,6 +113,12 @@ export type PassCoreContextValue = {
-     isFirstLaunch?: () => boolean;
+@@ -122,8 +122,14 @@ export type PassCoreContextValue = {
+     captureTotpFromPage?: () => Promise<TotpCaptureResult>;
      /** Only relevant for extension */
      popup?: PopupController;
 +    /** Multi-account fork: opens the auth flow that adds another account. Extension only. */
@@ -607,6 +607,8 @@ index a45ee4fc..0c38042b 100644
 +    signOutAccount?: (options?: { all?: boolean; userID?: string }) => Promise<boolean>;
      /** SSH agent service, only relevant for desktop */
      sshAgent?: MaybeNull<SshAgentService>;
+     /** MacOS desktop-only native autofill service */
+     nativeAutofill?: MaybeNull<NativeAutofillService>;
  };
 diff --git a/packages/pass/components/Core/SessionsProvider.tsx b/packages/pass/components/Core/SessionsProvider.tsx
 index 5160c5f3..b4fd8d13 100644

@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- Node.js 26 (`node -v` must start with `v26`). No `mise.toml` is needed; `NODE_BIN` can point at any node 26 binary.
+- Node.js 26.15.0 or later in the 26 line. Upstream 1.46.0 sets `engines.node` to `^26.15.0`. Scripts skip older 26.x builds. No `mise.toml` is needed; `NODE_BIN` can point at a matching node 26 binary.
 - pnpm 12.
 - git and network access to GitHub and the public npm registry.
 
@@ -13,8 +13,8 @@ If a tool is missing, the scripts print the exact fix instead of guessing.
 ```bash
 scripts/patcher.sh list
 scripts/patcher.sh view
-scripts/patcher.sh run proton-pass@1.45.0
-scripts/patcher.sh run proton-pass@1.45.0 --silent   # stages + summary only; full log in logs/
+scripts/patcher.sh run proton-pass@1.46.0
+scripts/patcher.sh run proton-pass@1.46.0 --silent   # stages + summary only; full log in logs/
 ```
 
 `view` prints the note stored with that version's patches. It does not clone, install, test, or build. `run` performs: catalog verification → shallow clone → install → patch → seam verification → vitest → production build → snapshot in `versions/<tag>/<target>/`.
@@ -24,7 +24,7 @@ scripts/patcher.sh run proton-pass@1.45.0 --silent   # stages + summary only; fu
 ```bash
 scripts/setup.sh --list                     # remote tags, supported markers
 scripts/setup.sh                             # newest supported tag
-scripts/setup.sh proton-pass@1.45.0          # explicit tag
+scripts/setup.sh proton-pass@1.46.0          # explicit tag
 scripts/install.sh                           # dependencies
 scripts/apply.sh [--check]                   # apply numbered patches (or dry run)
 scripts/seams.sh                             # anchor check

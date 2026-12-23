@@ -19,8 +19,8 @@ Print the GitHub Release body for a fork tag to stdout.
             Always fails when the fork tag cannot map to a pin.
 
 The upstream pin is derived from the fork tag:
-  fork-1.45.0      -> proton-pass@1.45.0
-  fork-1.45.0-r35  -> proton-pass@1.45.0
+  fork-1.46.0      -> proton-pass@1.46.0
+  fork-1.46.0-r1   -> proton-pass@1.46.0
 
 NOTES.md is read from patches/switcher/<pin>/NOTES.md when that frozen
 note exists, otherwise from patches/switcher/latest/NOTES.md when the

@@ -27,7 +27,7 @@ jobs:
       - name: Install Node.js 26
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: '26.14.0'
+          node-version: '26.15.0'
 
       - name: Enable pnpm 12.25.1 via corepack
         run: |
@@ -37,7 +37,7 @@ jobs:
       - name: Fetch the pinned upstream lockfile
         run: bash scripts/setup.sh
         env:
-          PROTON_REF: proton-pass@1.45.0
+          PROTON_REF: proton-pass@1.46.0
           PROTON_FORCE: '1'
 
       - name: Install osv-scanner 2.7.1

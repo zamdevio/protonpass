@@ -9,7 +9,7 @@
 3. **Chrome CRX.** Skipped: no useful auto-update outside the Web Store while keeping Proton's extension id.
 4. **Offline status signing.** Sign `fork-status.json` before high or critical flags are authoritative. See [`status.md`](./status.md).
 5. **Repository protection.** Protect `main` and `fork-*` tags, require signed commits, enable Dependabot security updates. User-side step (Q11).
-6. **Upstream bump.** Plan only until the owner asks. See [`1.46.0.md`](./1.46.0.md).
+6. **Upstream bump.** The 1.46.0 pin bump is ready. Owner confirmed Firefox and multi-account use. See [`1.46.0.md`](./1.46.0.md).
 
 ## Four high-impact upgrades
 

@@ -20,4 +20,4 @@
 - Signed Firefox distribution and update channel ([`firefox.md`](./firefox.md)).
 - Offline signing key for `fork-status.json`. Until that key exists, an unsigned file does not raise high or critical severity.
 - Protecting `main` and `fork-*` tags, and enabling Dependabot security updates, stays a user-side repository step.
-- Upstream bump to a newer Proton Pass tag ([`1.46.0.md`](./1.46.0.md)) waits for an explicit go-ahead.
+- Upstream bump to 1.46.0 is ready ([`1.46.0.md`](./1.46.0.md)). Owner confirmed Firefox and multi-account use. The release pipeline is in progress.

@@ -12,8 +12,8 @@ What this repository is and the guarantee it makes.
 
 > Sources: scan report (`protonpass-scan-report.md`, 2026-12-08), live Chrome test (2026-12-08), release history via `gh release list` (read-only).
 
-Repo: `zamdevio/protonpass` - upstream pinned at `proton-pass@1.45.0`
-(commit `dff435a6bfd387b7b70b5303427751a4dc291b74`).
+Repo: `zamdevio/protonpass` - upstream pinned at `proton-pass@1.46.0`
+(commit `f3dd084bcdceaae3e6d6101a2bd08d7e9168fdf5`).
 
 
 ## Goal

@@ -4,7 +4,7 @@
   <h1>Proton Pass · multi-account fork</h1>
 
   [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](./LICENSE)
-  [![Node.js 26](https://img.shields.io/badge/node-26-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
+  [![Node.js 26.15](https://img.shields.io/badge/node-26.15-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
   [![pnpm 12](https://img.shields.io/badge/pnpm-12-F69220?logo=pnpm&logoColor=white)](https://pnpm.io/)
   [![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
   [![Webpack](https://img.shields.io/badge/webpack-5-8DD6F9?logo=webpack&logoColor=black)](https://webpack.js.org/)
@@ -42,7 +42,7 @@ What the fork delivers today: [docs/capabilities.md](docs/capabilities.md).
 
 ## Install
 
-Requires **Node.js 26**, **pnpm 12**, **git**, and network access to GitHub and the public npm registry.
+Requires **Node.js 26.15.0**, **pnpm 12**, **git**, and network access to GitHub and the public npm registry.
 
 ```bash
 git clone https://github.com/zamdevio/protonpass.git
@@ -71,9 +71,9 @@ Print the note stored with the current pin, then build and snapshot the result:
 
 ```bash
 scripts/patcher.sh view
-scripts/patcher.sh view proton-pass@1.45.0
-scripts/patcher.sh run proton-pass@1.45.0
-# -> versions/proton-pass@1.45.0/<target>/ (flat build + build-info.json)
+scripts/patcher.sh view proton-pass@1.46.0
+scripts/patcher.sh run proton-pass@1.46.0
+# -> versions/proton-pass@1.46.0/<target>/ (flat build + build-info.json)
 # add --silent for stages + summary only; full output goes to logs/
 ```
 
@@ -123,7 +123,7 @@ Every release is built by `scripts/patcher.sh run` from the pinned upstream comm
 `config/fork.conf` declares the newest fully validated release:
 
 ```bash
-PROTON_MAX_REF=proton-pass@1.45.0
+PROTON_MAX_REF=proton-pass@1.46.0
 ```
 
 - `setup.sh` with no ref picks the newest tag that has a catalog entry.

@@ -14,7 +14,7 @@
 | 5a | [`distribution.md`](./distribution.md) | Install channels, same-id constraint, claims to think twice about | Open discussion. Zip drafts near term; stores blocked while Proton id is required |
 | 6 | [`identity.md`](./identity.md) | Extension id / name / packaging overlay | Keep Proton id for add-account handoff. Overlay blocked by that |
 | 7 | [`longtail.md`](./longtail.md) | Scanners, install trust, upstream bump rehearsal | Partial |
-| 8 | [`1.46.0.md`](./1.46.0.md) | Upstream bump plan | Planning only. Pin stays on the current validated tag until a green run |
+| 8 | [`1.46.0.md`](./1.46.0.md) | Upstream bump to 1.46.0 | Pin, catalog, builds, and owner smoke are done. Release pipeline in progress. |
 | — | [`pending.md`](./pending.md) | Carried-over items and the four upgrades | Trimmed tracker |
 | — | [`questions.md`](./questions.md) | Q1 to Q13 | All decided |
 | — | [`rollout.md`](./rollout.md) | Phase 0 to Phase 6 dependencies | Historical rollout map |

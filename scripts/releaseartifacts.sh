@@ -30,13 +30,13 @@ EOF
     esac
 done
 
-SNAPSHOT="$VERSIONS_DIR/proton-pass@1.45.0/$TARGET"
+SNAPSHOT="$VERSIONS_DIR/proton-pass@1.46.0/$TARGET"
 [[ -d "$SNAPSHOT" ]] || die "no snapshot at $SNAPSHOT; run scripts/patcher.sh first"
 
 if [[ $DRY -eq 1 ]]; then
     OUT="$(mktemp -d "${TMPDIR:-/tmp}/fork-release-artifacts.XXXXXX")"
 else
-    OUT="$VERSIONS_DIR/proton-pass@1.45.0/${TARGET}-release"
+    OUT="$VERSIONS_DIR/proton-pass@1.46.0/${TARGET}-release"
     rm -rf "$OUT"
     mkdir -p "$OUT"
 fi

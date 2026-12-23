@@ -22,7 +22,7 @@
 - Commits are authored `zamdevio <me@zamdev.io>` and SSH-signed. Release tags
   are annotated and SSH-signed (P-3).
 - Docs-only and CI-only changes do not get a release tag (P-2).
-- Node 26.14.0 is required (CI pins the same version).
+- Node 26.15.0 is required (CI pins the same version).
 
 ## Working rules for agents
 

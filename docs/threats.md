@@ -40,7 +40,7 @@ Out of scope:
 - **Content scripts vs. worker**: content scripts run in every http(s) frame and share the extension id. Upstream limits sensitive messages with `strictOriginCheck`; the fork's messages are on that list.
 - **GitHub vs. extension**: a release build trusts the contents of `fork-status.json`. The ordinary release list is read when update checks are on. Until the status file is signed, an unsigned file cannot raise a high or critical flag.
 - **Upstream Proton**: login, refresh, revoke and user lookup are upstream's APIs. This fork does not add endpoints or change their payloads.
-- **Build inputs**: upstream tag `proton-pass@1.45.0` plus the catalogued patches. The catalog pins the upstream commit and every patch hash. `pnpm install` runs with `--frozen-lockfile --ignore-scripts --trust-lockfile`, and `00-install-registry.patch` points the `@protontech` scope at public npm.
+- **Build inputs**: upstream tag `proton-pass@1.46.0` plus the catalogued patches. The catalog pins the upstream commit and every patch hash. `pnpm install` runs with `--frozen-lockfile --ignore-scripts --trust-lockfile`, and `00-install-registry.patch` points the `@protontech` scope at public npm.
 
 ## Threats and controls
 
@@ -91,7 +91,7 @@ Out of scope:
 - The browser profile and extension storage are protected by the operating system and browser.
 - The Proton backend authenticates and issues tokens correctly.
 - The user does not run a compromised or modified build of this extension.
-- The upstream tag `proton-pass@1.45.0` is the reviewed baseline.
+- The upstream tag `proton-pass@1.46.0` is the reviewed baseline.
 - GitHub (account, repository and `api.github.com`) is trusted by the release checks until the status file is signed.
 - The user chooses to set an unlock lock; the upstream default is None.
 - A script compromise on a Proton origin covered by `externally_connectable` is outside this fork's threat model, because upstream already trusts those origins.
@@ -127,7 +127,7 @@ Out of scope:
 | Account operations and lifecycle | `pnpm --filter proton-pass-extension exec vitest run src/app/worker/services/auth` |
 | Security-relevant code anchors | `scripts/seams.sh` |
 | Catalog hashes and pinned upstream commit | `scripts/patcher.sh verify` |
-| Reproducible build | `scripts/patcher.sh run proton-pass@1.45.0` plus the CI checksum comparison. `scripts/patcher.sh view proton-pass@1.45.0` prints the note stored with those patches |
+| Reproducible build | `scripts/patcher.sh run proton-pass@1.46.0` plus the CI checksum comparison. `scripts/patcher.sh view proton-pass@1.46.0` prints the note stored with those patches |
 | Registry never drops a queued write | `multiSessions.spec.ts` "queued writes"; worker-level `auth.switch.spec.ts` |
 | Switcher messages reject non-extension origins | `channel.fork.spec.ts`; `seams.list` anchor |
 | Release build has no token-copy action | `smoke.sh` rejects `Copy token` in a non-dev `dist/` |
@@ -146,9 +146,9 @@ Out of scope:
 
 ## Versioning and change control
 
-- Baseline: `proton-pass@1.45.0`, commit `dff435a6bfd387b7b70b5303427751a4dc291b74`.
+- Baseline: `proton-pass@1.46.0`, commit `f3dd084bcdceaae3e6d6101a2bd08d7e9168fdf5`.
 - Patches are numbered and applied with `git apply --3way`.
-- `patches/catalog/proton-pass@1.45.0.json` pins the upstream commit and every patch hash.
+- `patches/catalog/proton-pass@1.46.0.json` pins the upstream commit and every patch hash.
 - `config/fork.conf` sets the newest validated release.
 - Release tags use `fork-<upstream>` for a stable release and `fork-<upstream>-rN` while that upstream version is still in development. Proposed rules (see [releases.md](../maintainer/systems/releases.md)): `rN` changes only when extension output changes; the series restarts at `r1` on an upstream bump; tags are annotated and SSH-signed; `config/release.conf` is the single source of the baked tag.
 - `scripts/patcher.sh run <tag>` reproduces the build; CI runs it on every push and pull request. `scripts/patcher.sh view <tag>` prints the note stored with that version's patches.

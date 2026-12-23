@@ -1,0 +1,13 @@
+diff --git a/.npmrc b/.npmrc
+index eb64e8df..ee06d5a1 100644
+--- a/.npmrc
++++ b/.npmrc
+@@ -1,7 +1,7 @@
+ engine-strict=true
+ 
+ @proton:registry=https://pkg.protontech.ch/npm/foundation-npm/
+-@protontech:registry=https://pkg.protontech.ch/npm/web-npm-private-and-public/
++@protontech:registry=https://registry.npmjs.org/
+ @proton-meet:registry=https://pkg.protontech.ch/npm/meet-npm/
+ @proton-docs:registry=https://pkg.protontech.ch/npm/docs-npm/
+ @tpe:registry=https://gitlab.protontech.ch/api/v4/projects/4357/packages/npm/

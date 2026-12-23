@@ -6,7 +6,7 @@
 
 ## Scheme
 
-- Stable release: `fork-<upstream>` (for example `fork-1.45.0`).
+- Stable release: `fork-<upstream>` (for example `fork-1.46.0`).
 - Development release: `fork-<upstream>-rN`.
 - Local non-release builds: `fork-dev` from `config/release.conf` (not tagged).
 - `N` increments only when extension output changes. Docs and CI-only commits get no tag.
@@ -58,8 +58,8 @@ There is no second packaging essay. The release body is assembled; preview it wi
 
 Pin resolution:
 
-- `fork-1.45.0` or `fork-1.45.0-rN` → `proton-pass@1.45.0`
-- Prefer `patches/switcher/proton-pass@1.45.0/NOTES.md`
+- `fork-1.46.0` or `fork-1.46.0-rN` → `proton-pass@1.46.0`
+- Prefer `patches/switcher/proton-pass@1.46.0/NOTES.md`
 - Else `latest/NOTES.md` when that pin is `PROTON_MAX_REF`
 
 `--check` validates the note header and that `INSTALL.md` exists, without printing the body.

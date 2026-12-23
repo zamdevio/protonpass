@@ -20,8 +20,8 @@ YAML header, then plain markdown. No commit hashes. No “current HEAD”. No sp
 
 ```md
 ---
-tag: proton-pass@1.45.0
-title: Proton Pass 1.45.0 multi-account fork
+tag: proton-pass@1.46.0
+title: Proton Pass 1.46.0 multi-account fork
 ---
 
 Short user-readable summary of what the built extension does.
@@ -40,16 +40,16 @@ Rules:
 - Keep the patch list complete for that pin.
 - After editing `latest/NOTES.md`, copy it into the frozen `patches/switcher/<pin>/NOTES.md` when that pin is validated.
 
-Preview the pin note alone: `scripts/patcher.sh view proton-pass@1.45.0`
+Preview the pin note alone: `scripts/patcher.sh view proton-pass@1.46.0`
 
 ## CHANGELOG.md (per fork tag)
 
 One `## fork-…` section per tagged release. This is the delta, not a reprint of NOTES.
 
 ```md
-## fork-1.45.0 - YYYY-MM-DD
+## fork-1.46.0 - YYYY-MM-DD
 
-Upstream: 1.45.0 (<short upstream sha>) | Extension changed: yes | Tests: N files / M
+Upstream: 1.46.0 (<short upstream sha>) | Extension changed: yes | Tests: N files / M
 
 ### Security
 ### Added / Changed / Fixed

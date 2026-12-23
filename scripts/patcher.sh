@@ -32,11 +32,11 @@ Environment:
 Examples:
   scripts/patcher.sh list
   scripts/patcher.sh view
-  scripts/patcher.sh view proton-pass@1.45.0
-  scripts/patcher.sh verify proton-pass@1.45.0
-  scripts/patcher.sh run proton-pass@1.45.0
-  scripts/patcher.sh run proton-pass@1.45.0 --silent
-  scripts/patcher.sh run proton-pass@1.45.0 -t firefox
+  scripts/patcher.sh view proton-pass@1.46.0
+  scripts/patcher.sh verify proton-pass@1.46.0
+  scripts/patcher.sh run proton-pass@1.46.0
+  scripts/patcher.sh run proton-pass@1.46.0 --silent
+  scripts/patcher.sh run proton-pass@1.46.0 -t firefox
 EOF
 }
 

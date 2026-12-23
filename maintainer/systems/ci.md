@@ -58,7 +58,7 @@ Tell the owner when Proton ships a Pass release newer than the fork's validated 
 | `workflow_dispatch` | manual | Input `dry_run` (boolean, default false): computes everything, prints it to the job summary, writes nothing to GitHub. |
 | `push` to `main`, `paths: config/fork.conf` | after a pin bump | Closes the matching issue right after the bump instead of waiting for the next daily run. |
 
-The job has `concurrency: upstream-drift` (`cancel-in-progress: false`, so two runs never create duplicate issues), `timeout-minutes: 10`, and `permissions: contents: read, issues: write` only. Actions stay pinned to commit SHAs and checkout uses `persist-credentials: false`. Node 26 is still installed because `scripts/upstream.sh` sources `scripts/env.sh`, which requires Node 26 and pnpm or corepack.
+The job has `concurrency: upstream-drift` (`cancel-in-progress: false`, so two runs never create duplicate issues), `timeout-minutes: 10`, and `permissions: contents: read, issues: write` only. Actions stay pinned to commit SHAs and checkout uses `persist-credentials: false`. Node 26.15.0 is still installed because `scripts/upstream.sh` sources `scripts/env.sh`, which requires Node 26.15.0 or later in the 26 line, and pnpm or corepack.
 
 ### Notifications
 

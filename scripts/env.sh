@@ -27,7 +27,7 @@ if [[ -f "$CONF_FILE" ]]; then
     # shellcheck disable=SC1090
     source "$CONF_FILE"
 fi
-PROTON_MAX_REF="${PROTON_MAX_REF:-proton-pass@1.45.0}"
+PROTON_MAX_REF="${PROTON_MAX_REF:-proton-pass@1.46.0}"
 
 # Release identity (config/release.conf). Read from the file only: an inherited
 # FORK_RELEASE_TAG in the environment is ignored so a build cannot claim a tag
@@ -63,14 +63,24 @@ GIT_BIN="${GIT_BIN:-$(command -v git || true)}"
     "git not found. Install git or set GIT_BIN=/path/to/git"
 
 node_version_of() { "$1" -v 2>/dev/null || true; }
-is_node26() { [[ "$(node_version_of "$1")" =~ ^v26\. ]]; }
+# Upstream 1.46.0 engines.node is ^26.15.0.
+is_supported_node() {
+    local ver major minor patch
+    ver="$(node_version_of "$1")"
+    [[ "$ver" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+) ]] || return 1
+    major="${BASH_REMATCH[1]}"
+    minor="${BASH_REMATCH[2]}"
+    patch="${BASH_REMATCH[3]}"
+    (( major == 26 )) || return 1
+    (( minor > 15 || (minor == 15 && patch >= 0) )) || return 1
+}
 
 # 1. explicit override, 2. anything on PATH, 3. common version managers.
 NODE_BIN="${NODE_BIN:-}"
 if [[ -z "$NODE_BIN" ]]; then
     while IFS= read -r candidate; do
         [[ -n "$candidate" && -x "$candidate" ]] || continue
-        if is_node26 "$candidate"; then NODE_BIN="$candidate"; break; fi
+        if is_supported_node "$candidate"; then NODE_BIN="$candidate"; break; fi
     done < <(command -v node 2>/dev/null || true)
 fi
 if [[ -z "$NODE_BIN" ]]; then
@@ -89,16 +99,16 @@ if [[ -z "$NODE_BIN" ]]; then
         /usr/local/node26/bin/node \
         /usr/local/bin/node /usr/bin/node; do
         [[ -x "$candidate" ]] || continue
-        if is_node26 "$candidate"; then NODE_BIN="$candidate"; break; fi
+        if is_supported_node "$candidate"; then NODE_BIN="$candidate"; break; fi
     done
     shopt -u nullglob
 fi
 if [[ -z "$NODE_BIN" ]]; then
-    die "node 26 not found. Install Node.js 26, or set NODE_BIN=/path/to/node26"
+    die "node 26.15.0 or later in the 26 line not found. Install Node.js 26.15.0, or set NODE_BIN=/path/to/node26"
 fi
 [[ -x "$NODE_BIN" ]] || die "NODE_BIN is not executable: $NODE_BIN"
-is_node26 "$NODE_BIN" || die \
-    "node 26 required, got '$(node_version_of "$NODE_BIN")' at $NODE_BIN"
+is_supported_node "$NODE_BIN" || die \
+    "node 26.15.0 or later in the 26 line required, got '$(node_version_of "$NODE_BIN")' at $NODE_BIN"
 
 # pnpm: PATH first, then corepack (bundled with node 26).
 PNPM_BIN="${PNPM_BIN:-$(command -v pnpm || true)}"

@@ -40,8 +40,8 @@ So the work is wiring, not invention. The genuinely new component is per-account
 
 ## Current status
 
-- Baseline: `proton-pass@1.45.0`, commit `dff435a6bfd387b7b70b5303427751a4dc291b74`.
+- Baseline: `proton-pass@1.46.0`, commit `f3dd084bcdceaae3e6d6101a2bd08d7e9168fdf5`.
 - Install, build and both vitest subsets are green.
-- The numbered patches, including per-account clipboard settings, are catalogued and reproducible via `scripts/patcher.sh run proton-pass@1.45.0`. `scripts/patcher.sh view proton-pass@1.45.0` prints the note stored with those patches.
-- The full run is green: seams, unit tests and the production build for each target, snapshotted in `versions/proton-pass@1.45.0/<target>/`.
+- The numbered patches, including per-account clipboard settings, are catalogued and reproducible via `scripts/patcher.sh run proton-pass@1.46.0`. `scripts/patcher.sh view proton-pass@1.46.0` prints the note stored with those patches.
+- The full run is green: seams, unit tests and the production build for each target, snapshotted in `versions/proton-pass@1.46.0/<target>/`.
 - The popup shows `Add account` next to a `Switch account` dropdown; `settings.html` has a normal `Accounts` tab with the saved list, `Add account`, `Sign out` and `Sign out all`; see [seams.md](./seams.md). The threat model is in [threats.md](./threats.md).

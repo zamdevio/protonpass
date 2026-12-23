@@ -19,7 +19,7 @@ When the user asks to commit:
 
 1. Inspect `git status` / `git diff` (staged + unstaged).
 2. Exclude secrets and tokens, generated upstream source (`up/`), build output (`versions/`) and run logs (`logs/`).
-3. Run a sensible local gate: `bash -n` and `shellcheck` on the scripts, and `scripts/patcher.sh run proton-pass@1.45.0` when a patch or build input changed.
+3. Run a sensible local gate: `bash -n` and `shellcheck` on the scripts, and `scripts/patcher.sh run proton-pass@1.46.0` when a patch or build input changed.
 4. One logical change set per commit. Split the branch into focused commits (fixes, release config, patch 06, docs) with refreshed catalog hashes and `patches/switcher/seams.list`.
 5. Commit logically related files together: a patch, its `seams.list` anchor and its catalog hash move in the same commit. Combine renames with their link updates.
 

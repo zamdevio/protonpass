@@ -2,7 +2,7 @@
 # Shallow-clone Proton WebClients into up/ at a release tag (or HEAD).
 #   scripts/setup.sh --list              # list available proton-pass tags
 #   scripts/setup.sh                     # auto-pick newest tag within supported range
-#   scripts/setup.sh proton-pass@1.45.0  # explicit tag
+#   scripts/setup.sh proton-pass@1.46.0  # explicit tag
 #   PROTON_REF=HEAD scripts/setup.sh     # main HEAD (not recommended)
 #   PROTON_FORCE=1 scripts/setup.sh ...  # replace an existing up/
 
@@ -28,7 +28,7 @@ Usage: scripts/setup.sh [ref] [--list] [--force] [-y|--yes]
 Shallow-clone Proton WebClients into up/ at a proton-pass release tag.
 
 Arguments:
-  ref          Tag (proton-pass@1.45.0), commit SHA, or HEAD. Default: newest
+  ref          Tag (proton-pass@1.46.0), commit SHA, or HEAD. Default: newest
                supported tag with a catalog entry.
 
 Options:
@@ -43,7 +43,7 @@ Environment:
 Examples:
   scripts/setup.sh --list
   scripts/setup.sh
-  scripts/setup.sh proton-pass@1.45.0
+  scripts/setup.sh proton-pass@1.46.0
   PROTON_FORCE=1 scripts/setup.sh HEAD
 EOF
             exit 0

@@ -56,7 +56,7 @@ Input sources, in order of precedence (a higher source wins field by field):
 
 Other variables:
   API          API base URL (default https://pass-api.proton.me)
-  APPVERSION   x-pm-appversion header (default web-pass@1.45.0)
+  APPVERSION   x-pm-appversion header (default web-pass@1.46.0)
 
 Exit codes:
   0  the token is still valid (HTTP 200)
@@ -83,7 +83,7 @@ HELP
 }
 
 API="${API:-https://pass-api.proton.me}"
-APPVERSION="${APPVERSION:-web-pass@1.45.0}"
+APPVERSION="${APPVERSION:-web-pass@1.46.0}"
 REFRESH_CHECK=0
 
 usage_error() {

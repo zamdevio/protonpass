@@ -26,7 +26,7 @@ diff --git a/applications/pass-extension/src/app/worker/services/auth/auth.servi
 index ec440110..3e4c28c2 100644
 --- a/applications/pass-extension/src/app/worker/services/auth/auth.service.ts
 +++ b/applications/pass-extension/src/app/worker/services/auth/auth.service.ts
-@@ -1,11 +1,21 @@
+@@ -1,12 +1,22 @@
 +import { c } from 'ttag';
 +
  import { getIsSessionInvalid } from '@proton/pass/lib/api/utils';
@@ -37,6 +37,7 @@ index ec440110..3e4c28c2 100644
      getStateKey,
 +    requestFork,
  } from '@proton/pass/lib/auth/fork';
+ import { requestLiteFork } from '@proton/pass/lib/auth/lite';
  import { AppStatusFromLockMode, LockMode } from '@proton/pass/lib/auth/lock/types';
 +import {
 +    MULTI_SESSIONS_CORRUPT_KEY,
@@ -63,12 +64,14 @@ index ec440110..3e4c28c2 100644
  import { getToolbarPinState } from '@proton/pass/lib/extension/utils/pinned';
  import { fileStorage } from '@proton/pass/lib/file-storage/fs';
  import browser from '@proton/pass/lib/globals/browser';
-@@ -37,7 +49,7 @@ import {
+@@ -39,9 +51,9 @@ import {
  } from '@proton/pass/store/actions/creators/client';
  import { settingsEditIntent } from '@proton/pass/store/actions/creators/settings';
  import { notification } from '@proton/pass/store/notifications/in-app/actions';
+ import { selectFeatureFlag } from '@proton/pass/store/selectors/user';
 -import type { Api } from '@proton/pass/types/api/api';
 +import { type Api, type ApiAuth, AuthMode } from '@proton/pass/types/api/api';
+ import { PassFeature } from '@proton/pass/types/api/features';
  import type { NativeMessageErrorType } from '@proton/pass/types/desktop';
  import type { MaybeNull } from '@proton/pass/types/utils';
  import { NotificationKey } from '@proton/pass/types/worker/notification';
@@ -831,7 +834,7 @@ index ec440110..3e4c28c2 100644
                  if (!(error instanceof Error)) throw error;
                  throw getAccountForkResponsePayload(AccountForkResponse.ERROR, error);
              }
-@@ -520,18 +1121,28 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
+@@ -537,19 +1138,29 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
  
      authService.listen = withContext<() => void>((ctx) => {
          void alarms.hydrate();
@@ -850,6 +853,7 @@ index ec440110..3e4c28c2 100644
 +        WorkerMessageBroker.registerMessage(WorkerMessageType.AUTH_SESSIONS, handleAuthSessions);
          WorkerMessageBroker.registerMessage(WorkerMessageType.AUTH_CONFIRM_PASSWORD, handlePasswordConfirm);
          WorkerMessageBroker.registerMessage(WorkerMessageType.AUTH_INIT, handleInit);
+         WorkerMessageBroker.registerMessage(WorkerMessageType.AUTH_LITE_FORK, handleLiteFork);
          WorkerMessageBroker.registerMessage(WorkerMessageType.AUTH_OFFLINE_SWITCH, handleOfflineSwitch);
          WorkerMessageBroker.registerMessage(WorkerMessageType.AUTH_UNLOCK, handleUnlock);
  

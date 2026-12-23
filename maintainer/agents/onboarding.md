@@ -14,7 +14,7 @@
 ## Trace one build
 
 ```txt
-scripts/patcher.sh run proton-pass@1.45.0 [-t chrome|firefox]
+scripts/patcher.sh run proton-pass@1.46.0 [-t chrome|firefox]
   → catalog check (patches/catalog/<tag>.json: upstream SHA + patch hashes)
   → setup.sh   shallow clone of ProtonMail/WebClients into up/
   → install.sh registry patch 00, pnpm install, restore .npmrc

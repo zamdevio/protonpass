@@ -9,7 +9,7 @@ This page lists what this fork delivers once every phase in [`../maintainer/focu
 
 ## 1. Multiple accounts
 
-**Status:** Implemented locally. Add, switch, per-account sign-out and sign out all are in the current builds. Chrome and Firefox manual checks for the current pin are done. Not yet in a published stable release of this fork.
+**Status:** Implemented locally. Add, switch, per-account sign-out and sign out all are in the current builds. The owner loaded the 1.46.0 Chrome/Edge and Firefox builds; multi-account switching works, including resume of an already signed-in account. Not yet in a published stable release of this fork.
 
 Proton built multi-session support into the extension's source but never wired it to the interface: the account-switch service exists and is never instantiated, and the session-list context exists with its value hardcoded to empty. This fork wires it up as a built-in account switcher inside one extension.
 
@@ -47,7 +47,7 @@ Details: [`../maintainer/shipped/productpass.md`](../maintainer/shipped/productp
 
 ## 3. Behaviour changes
 
-**Status:** Implemented locally. Automated checks cover the retry, failed-row, manual Revoke and settings behaviour. Manual browser checks for the current pin are done.
+**Status:** Implemented locally. Automated checks cover the retry, failed-row, manual Revoke and settings behaviour. The owner confirmed multi-account use on the 1.46.0 Chrome/Edge and Firefox builds.
 
 Sign-out tells you what happened on Proton's servers, not only on this device.
 
@@ -88,7 +88,7 @@ Details: [`overview.md`](./overview.md#why-patch-now-instead-of-waiting-for-upst
 
 Anyone can rebuild the extension from the pinned upstream source and check that it matches.
 
-- **Reproducible builds.** `scripts/patcher.sh run proton-pass@1.45.0` clones the pinned upstream release tag (`dff435a`), checks its commit, applies the numbered patches, hash-checks the patched source, runs the tests and builds. `scripts/patcher.sh view proton-pass@1.45.0` prints the note stored with those patches and does not start a build. The catalog, `patches/catalog/proton-pass@1.45.0.json`, pins the upstream commit and every patch hash, and a patch edit without a catalog update is rejected. The reproducible-build patch pins the baked build date to the upstream commit time instead of the time of the build.
+- **Reproducible builds.** `scripts/patcher.sh run proton-pass@1.46.0` clones the pinned upstream release tag (`f3dd084`), checks its commit, applies the numbered patches, hash-checks the patched source, runs the tests and builds. `scripts/patcher.sh view proton-pass@1.46.0` prints the note stored with those patches and does not start a build. The catalog, `patches/catalog/proton-pass@1.46.0.json`, pins the upstream commit and every patch hash, and a patch edit without a catalog update is rejected. The reproducible-build patch pins the baked build date to the upstream commit time instead of the time of the build.
 - **Pinned CI.** The GitHub Actions workflows pin every action to a commit SHA with a version comment, run with top-level `permissions: contents: read` and `persist-credentials: false`. The verify workflow rebuilds the validated build from a clean checkout for Chrome and Firefox, and a second runner rebuild compares `checksums.sha256`.
 - **Revocation check.** `scripts/revocation.sh` asks Proton whether a saved access token is still valid. Exit codes: 0 valid, 1 rejected (revoked or expired), 2 usage error, 3 network error. It takes input as flags, from a file, from the `PP_*` environment variables, or pasted on stdin, and it never prints or saves tokens.
 

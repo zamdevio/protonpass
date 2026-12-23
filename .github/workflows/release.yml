@@ -37,7 +37,7 @@ jobs:
       - name: Install Node.js 26
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: '26.14.0'
+          node-version: '26.15.0'
 
       - name: Enable pnpm 12.25.1 via corepack
         run: |
@@ -60,14 +60,14 @@ jobs:
           fi
 
       - name: Build the extension
-        run: bash scripts/patcher.sh run proton-pass@1.45.0 --force --silent -t ${{ matrix.target }}
+        run: bash scripts/patcher.sh run proton-pass@1.46.0 --force --silent -t ${{ matrix.target }}
 
       - name: Pack the zip with INSTALL.md
         run: |
           set -euo pipefail
           target="${{ matrix.target }}"
           tag="${GITHUB_REF_NAME}"
-          snap="versions/proton-pass@1.45.0/${target}"
+          snap="versions/proton-pass@1.46.0/${target}"
           stage="dist-release/${target}"
           mkdir -p "$stage"
           cp -a "${snap}/." "${stage}/"
@@ -103,7 +103,7 @@ jobs:
       - name: Install Node.js 26
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: '26.14.0'
+          node-version: '26.15.0'
 
       - name: Download Chrome artifacts
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0

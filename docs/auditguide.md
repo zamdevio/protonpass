@@ -58,10 +58,10 @@ implications.
 ## 4. Reviewer checklist
 
 ```bash
-export PATH="/path/to/node26/bin:$PATH"
-scripts/patcher.sh view proton-pass@1.45.0         # note stored with this version's patches
-scripts/patcher.sh verify proton-pass@1.45.0       # patch hashes vs catalog
-(source scripts/env.sh && verify_source proton-pass@1.45.0)  # tree vs source hashes
+export PATH="/path/to/node-26.15/bin:$PATH"
+scripts/patcher.sh view proton-pass@1.46.0         # note stored with this version's patches
+scripts/patcher.sh verify proton-pass@1.46.0       # patch hashes vs catalog
+(source scripts/env.sh && verify_source proton-pass@1.46.0)  # tree vs source hashes
 scripts/seams.sh                                   # every seams.list anchor still present
 pnpm --filter @proton/pass exec vitest run lib/auth/multiSessions
 pnpm --filter proton-pass-extension exec vitest run src/app/worker/services/auth src/lib/forkReleases.spec.ts

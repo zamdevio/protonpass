@@ -776,7 +776,7 @@
      };
  
      const handleInit = withContext<MessageHandlerCallback<WorkerMessageType.AUTH_INIT>>(async (ctx, { options }) => {
-@@ -1134,6 +1406,9 @@
+@@ -1134,7 +1406,10 @@
          WorkerMessageBroker.registerMessage(WorkerMessageType.AUTH_ACCOUNT_SWITCH, handleAccountSwitch);
          WorkerMessageBroker.registerMessage(WorkerMessageType.AUTH_CHECK, handleAuthCheck);
          WorkerMessageBroker.registerMessage(WorkerMessageType.AUTH_SESSIONS, handleAuthSessions);
@@ -785,6 +785,7 @@
 +        WorkerMessageBroker.registerMessage(WorkerMessageType.AUTH_COPY_TOKEN, handleCopyToken);
          WorkerMessageBroker.registerMessage(WorkerMessageType.AUTH_CONFIRM_PASSWORD, handlePasswordConfirm);
          WorkerMessageBroker.registerMessage(WorkerMessageType.AUTH_INIT, handleInit);
+         WorkerMessageBroker.registerMessage(WorkerMessageType.AUTH_LITE_FORK, handleLiteFork);
          WorkerMessageBroker.registerMessage(WorkerMessageType.AUTH_OFFLINE_SWITCH, handleOfflineSwitch);
 @@ -1155,6 +1430,10 @@
          /** Auth alarms may be triggered while the service worker is idle,
@@ -1183,13 +1184,14 @@
          try {
 --- a/applications/pass-extension/src/types/messages.ts
 +++ b/applications/pass-extension/src/types/messages.ts
-@@ -109,6 +109,9 @@
+@@ -109,7 +109,10 @@
      AUTH_CONFIRM_PASSWORD = 'AUTH_CONFIRM_PASSWORD',
      AUTH_INIT = 'AUTH_INIT',
      AUTH_SESSIONS = 'AUTH_SESSIONS',
 +    AUTH_REVOKE_RETRY = 'AUTH_REVOKE_RETRY',
 +    AUTH_REVOKE_HISTORY = 'AUTH_REVOKE_HISTORY',
 +    AUTH_COPY_TOKEN = 'AUTH_COPY_TOKEN',
+     AUTH_LITE_FORK = 'AUTH_LITE_FORK',
      AUTH_OFFLINE_SWITCH = 'AUTH_OFFLINE_SWITCH',
      AUTH_PULL_FORK = 'AUTH_PULL_FORK',
      AUTH_UNLOCK = 'AUTH_UNLOCK',
@@ -1203,7 +1205,7 @@
  ] as const;
  
  /* messages for communication with account */
-@@ -238,6 +244,12 @@
+@@ -238,7 +244,13 @@
  type AuthConfirmPasswordMessage = WithPayload<WorkerMessageType.AUTH_CONFIRM_PASSWORD, { password: string }>;
  type AuthInitMessage = { type: WorkerMessageType.AUTH_INIT; options: AuthOptions };
  type AuthSessionsMessage = { type: WorkerMessageType.AUTH_SESSIONS };
@@ -1213,6 +1215,7 @@
 +    { action: 'clear' | 'seen' | 'track'; track?: boolean }
 +>;
 +type AuthCopyTokenMessage = WithPayload<WorkerMessageType.AUTH_COPY_TOKEN, { UID: string; pending?: boolean }>;
+ type AuthLiteForkMessage = { type: WorkerMessageType.AUTH_LITE_FORK };
  type AuthOfflineSwitchMessage = { type: WorkerMessageType.AUTH_OFFLINE_SWITCH };
  type OfflineSetupOpenMessage = WithPayload<WorkerMessageType.OFFLINE_SETUP_OPEN, PromptDescriptor>;
  type PromptDismissMessage = WithPayload<WorkerMessageType.PROMPT_DISMISS, { id: PromptId }>;
@@ -1226,7 +1229,7 @@
      | AuthUnlockMessage
      | AutofillActionMessage
      | AutofillCCQueryMessage
-@@ -469,7 +484,35 @@
+@@ -469,8 +484,36 @@
      [WorkerMessageType.AUTH_CHECK]: Result<{ locked: boolean }, {}>;
      [WorkerMessageType.AUTH_CONFIRM_PASSWORD]: Result;
      [WorkerMessageType.AUTH_INIT]: AppState;
@@ -1260,6 +1263,7 @@
 +    };
 +    [WorkerMessageType.AUTH_REVOKE_HISTORY]: { ok: boolean };
 +    [WorkerMessageType.AUTH_COPY_TOKEN]: { ok: boolean; text?: string };
+     [WorkerMessageType.AUTH_LITE_FORK]: Result<{ selector: string }>;
      [WorkerMessageType.AUTH_PULL_FORK]: Result<PullForkResponse>;
      [WorkerMessageType.AUTH_UNLOCK]: Result<{}, { errorType?: NativeMessageErrorType }>;
      [WorkerMessageType.AUTOFILL_CC_QUERY]: AutofillCCResult;

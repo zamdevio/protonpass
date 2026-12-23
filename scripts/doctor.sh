@@ -8,7 +8,7 @@ for arg in "$@"; do
             cat <<'EOF'
 Usage: scripts/doctor.sh
 
-Report git, Node 26, pnpm and optional check tools, with versions.
+Report git, Node 26.15.0+, pnpm and optional check tools, with versions.
 
 Options:
   -h, --help   Show this help.
@@ -34,14 +34,11 @@ else
     status=1
 fi
 
-NODE_BIN="${NODE_BIN:-}"
-if [[ -z "$NODE_BIN" ]] && command -v node >/dev/null 2>&1; then
-    NODE_BIN="$(command -v node)"
-fi
-if [[ -n "$NODE_BIN" && -x "$NODE_BIN" ]]; then
-    version="$("$NODE_BIN" -v 2>/dev/null || true)"
-    report node "$version ($NODE_BIN)"
-    [[ "$version" =~ ^v26\. ]] || status=1
+# Use the same Node discovery as the build scripts so a PATH Node 24
+# does not hide a matching mise/nvm install.
+# shellcheck disable=SC1091
+if source "$ROOT/scripts/env.sh"; then
+    report node "$(node_version_of "$NODE_BIN") ($NODE_BIN)"
 else
     report node missing
     status=1

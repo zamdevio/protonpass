@@ -716,13 +716,15 @@ diff --git a/packages/pass/package.json b/packages/pass/package.json
 index 045dba42..fbc83df2 100644
 --- a/packages/pass/package.json
 +++ b/packages/pass/package.json
-@@ -183,6 +183,7 @@
+@@ -184,8 +184,9 @@
          "./lib/api/images": "./lib/api/images.ts",
          "./lib/api/refresh": "./lib/api/refresh.ts",
          "./lib/api/utils": "./lib/api/utils.ts",
 +        "./lib/auth/accountLabel": "./lib/auth/accountLabel.ts",
          "./lib/auth/device-fork": "./lib/auth/device-fork.ts",
          "./lib/auth/fork": "./lib/auth/fork.ts",
+         "./lib/auth/fork-request": "./lib/auth/fork-request.ts",
+         "./lib/auth/lite": "./lib/auth/lite.ts",
          "./lib/auth/lock/biometrics/adapter": "./lib/auth/lock/biometrics/adapter.ts",
 @@ -193,6 +194,7 @@
          "./lib/auth/lock/password/adapter": "./lib/auth/lock/password/adapter.ts",

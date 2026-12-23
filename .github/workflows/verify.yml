@@ -26,7 +26,7 @@ jobs:
       - name: Install Node.js 26
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: '26.14.0'
+          node-version: '26.15.0'
 
       - name: Enable pnpm 12.25.1 via corepack
         run: |
@@ -36,24 +36,24 @@ jobs:
       - name: Reproduce the validated build from a clean checkout
         env:
           FORK_DOUBLE_BUILD: '1'
-        run: bash scripts/patcher.sh run proton-pass@1.45.0 --force --silent -t ${{ matrix.target }}
+        run: bash scripts/patcher.sh run proton-pass@1.46.0 --force --silent -t ${{ matrix.target }}
 
       - name: Show build attestation
         run: |
-          cat "versions/proton-pass@1.45.0/${{ matrix.target }}/build-info.json"
-          cat "versions/proton-pass@1.45.0/${{ matrix.target }}/checksums.sha256"
+          cat "versions/proton-pass@1.46.0/${{ matrix.target }}/build-info.json"
+          cat "versions/proton-pass@1.46.0/${{ matrix.target }}/checksums.sha256"
 
       - name: Upload reproduced extension
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: protonpass-fork-1.45.0-${{ matrix.target }}
-          path: versions/proton-pass@1.45.0/${{ matrix.target }}/
+          name: protonpass-fork-1.46.0-${{ matrix.target }}
+          path: versions/proton-pass@1.46.0/${{ matrix.target }}/
 
       - name: Upload checksums for the first runner
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: checksums-${{ matrix.target }}-a
-          path: versions/proton-pass@1.45.0/${{ matrix.target }}/checksums.sha256
+          path: versions/proton-pass@1.46.0/${{ matrix.target }}/checksums.sha256
 
   reproduce-peer:
     runs-on: ubuntu-latest
@@ -71,7 +71,7 @@ jobs:
       - name: Install Node.js 26
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: '26.14.0'
+          node-version: '26.15.0'
 
       - name: Enable pnpm 12.25.1 via corepack
         run: |
@@ -79,13 +79,13 @@ jobs:
           corepack prepare pnpm@12.25.1 --activate
 
       - name: Reproduce the validated build on a separate runner
-        run: bash scripts/patcher.sh run proton-pass@1.45.0 --force --silent -t ${{ matrix.target }}
+        run: bash scripts/patcher.sh run proton-pass@1.46.0 --force --silent -t ${{ matrix.target }}
 
       - name: Upload checksums for the peer runner
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: checksums-${{ matrix.target }}-b
-          path: versions/proton-pass@1.45.0/${{ matrix.target }}/checksums.sha256
+          path: versions/proton-pass@1.46.0/${{ matrix.target }}/checksums.sha256
 
   compare-runners:
     needs: [reproduce, reproduce-peer]

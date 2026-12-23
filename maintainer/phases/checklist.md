@@ -2,7 +2,7 @@
 
 > **Skim:** One-time checklist for the first proper release. Later releases use [`../systems/upstream.md`](../systems/upstream.md).
 
-**Status:** automated checks done. Manual browser checks done. Release commit, tag, and draft artifacts wait for an explicit release request.
+**Status:** automated checks done. Owner confirmed Chrome/Edge and Firefox, including multi-account use. Changelog is in. The release pipeline is in progress.
 **Related:** [`../focus.md`](../focus.md) · [`queue.md`](./queue.md) · [`../systems/releases.md`](../systems/releases.md) · [`../agents/rules.md`](../agents/rules.md)
 
 ## Rules
@@ -25,8 +25,8 @@
 
 ## Before the release commit
 
-- [ ] `config/release.conf` holds the release tag the owner asked for (`fork-<upstream>` or `fork-<upstream>-rN`)
-- [ ] `CHANGELOG.md` has a section for that tag
+- [x] `config/release.conf` holds the release tag the owner asked for (`fork-<upstream>` or `fork-<upstream>-rN`)
+- [x] `CHANGELOG.md` has a section for that tag
 - [ ] Tag-triggered workflow can attach Chrome and Firefox zips with `INSTALL.md`
 - [ ] Owner gives an explicit release request before any tag or publish
 

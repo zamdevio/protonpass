@@ -1,9 +1,9 @@
 ---
-tag: proton-pass@1.45.0
-title: Proton Pass 1.45.0 multi-account fork
+tag: proton-pass@1.46.0
+title: Proton Pass 1.46.0 multi-account fork
 ---
 
-This set adds the multi-account switcher on top of upstream Proton Pass 1.45.0. The upstream commit stays the pin recorded in the catalog. Patches in this directory are the source of truth. `up/` is a generated checkout.
+This set adds the multi-account switcher on top of upstream Proton Pass 1.46.0. The upstream commit stays the pin recorded in the catalog. Patches in this directory are the source of truth. `up/` is a generated checkout. Chrome opens the settings page in a tab.
 
 The built extension keeps one saved session per account. A lock screen shows that account's name and email, and unlock uses that account's own PIN or password. Other saved accounts stay hidden until Switch account. The chooser can switch, add an account, or sign out. Pending revocation rows stay on Settings → Accounts until Proton confirms the revoke or a manual revoke succeeds.
 

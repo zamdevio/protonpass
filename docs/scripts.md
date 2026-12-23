@@ -2,13 +2,13 @@
 
 > **Skim:** Every script in [`scripts/`](../scripts), what it does, when you would run it, and one example, then the reference: patcher CLI, catalog and compatibility gate, logs, helpers, release identity and environment overrides. This is the only scripts document. Where files live: [`tree.md`](./tree.md).
 
-Patches and scripts live **outside** `up/`, so a fresh clone of upstream never loses them. All scripts run from the repository root. The build scripts need Node 26 and pnpm (`upstream.sh` and `drift.sh` source `env.sh` too, so they find Node 26 as well). Every command-line script accepts `-h` or `--help`. A missing tool produces an explicit install hint.
+Patches and scripts live **outside** `up/`, so a fresh clone of upstream never loses them. All scripts run from the repository root. The build scripts need Node 26.15.0 or later in the 26 line, and pnpm (`upstream.sh` and `drift.sh` source `env.sh` too, so they find that Node as well). Every command-line script accepts `-h` or `--help`. A missing tool produces an explicit install hint.
 
 ## Build the fork
 
 | Script | What it does and when to run it | Example |
 |--------|--------------------------------|---------|
-| `patcher.sh` | The main entry point. `list` shows supported tags, `view` prints the note stored with a version's patches, `verify` checks catalog hashes, `run` clones, patches, tests, builds and saves the result in `versions/`. Use `view` to read the note. Use `run` to produce a build. | `scripts/patcher.sh view proton-pass@1.45.0` and `scripts/patcher.sh run proton-pass@1.45.0 --force --silent -t chrome` |
+| `patcher.sh` | The main entry point. `list` shows supported tags, `view` prints the note stored with a version's patches, `verify` checks catalog hashes, `run` clones, patches, tests, builds and saves the result in `versions/`. Use `view` to read the note. Use `run` to produce a build. | `scripts/patcher.sh view proton-pass@1.46.0` and `scripts/patcher.sh run proton-pass@1.46.0 --force --silent -t chrome` |
 | `smoke.sh` | Checks seams, runs the unit tests, builds, and checks the built manifest and release tag (verify, then vitest, then build, then manifest assertions). `patcher.sh run` calls it; run it alone after editing a patch. Flags: `--skip-tests`, `--skip-build`. | `scripts/smoke.sh --skip-build` |
 | `seams.sh` | Fails if any patch anchor listed in `patches/switcher/latest/seams.list` is missing from `up/`. Run it to see whether a Proton change broke a patch. | `scripts/seams.sh` |
 
@@ -75,7 +75,7 @@ What the check proves in the revocation design: [`../maintainer/systems/revocati
 | Command | Purpose |
 | --- | --- |
 | `list` | List tags with a catalog entry. Tags without one are unsupported. |
-| `view [tag]` | Print the note stored with that version's patches. No tag uses the pin in `config/fork.conf`. A short version such as `1.45.0` is accepted when that catalog entry exists. The command does not clone, install, test, or build. |
+| `view [tag]` | Print the note stored with that version's patches. No tag uses the pin in `config/fork.conf`. A short version such as `1.46.0` is accepted when that catalog entry exists. The command does not clone, install, test, or build. |
 | `verify [tag]` | Verify catalog hashes and the pinned upstream commit (default: the current `up/` tag). |
 | `run <tag> [--force] [-s] [-t target]` | Full pipeline, then a snapshot in `versions/<tag>/<target>/`. `-s` or `--silent` prints only stages, a summary and errors. `-t` or `--target` selects `chrome` (default), `firefox` or `safari`; the catalog lists which targets a tag supports. |
 
@@ -87,10 +87,10 @@ What the check proves in the revocation design: [`../maintainer/systems/revocati
 
 ```json
 {
-  "tag": "proton-pass@1.45.0",
-  "upstreamSha": "dff435a6bfd387b7b70b5303427751a4dc291b74",
-  "manifestVersion": "1.45.0",
-  "verifiedAt": "2026-12-08",
+  "tag": "proton-pass@1.46.0",
+  "upstreamSha": "f3dd084bcdceaae3e6d6101a2bd08d7e9168fdf5",
+  "manifestVersion": "1.46.0",
+  "verifiedAt": "2026-12-23",
   "patches": [
     { "file": "00-install-registry.patch", "sha256": "..." }
   ],
@@ -108,7 +108,7 @@ Tag-triggered builds use `.github/workflows/release.yml`. Each zip includes [`..
 
 | Script | What it does | Example |
 |--------|--------------|---------|
-| `releasenotes.sh` | Prints the GitHub Release body for a fork tag. `--check` validates NOTES and the footer without printing. | `scripts/releasenotes.sh fork-1.45.0` |
+| `releasenotes.sh` | Prints the GitHub Release body for a fork tag. `--check` validates NOTES and the footer without printing. | `scripts/releasenotes.sh fork-1.46.0` |
 
 ### Output and logs
 
@@ -141,7 +141,7 @@ Output uses the shared `[patcher]` prefix with colours when attached to a termin
 | Variable | Default |
 | --- | --- |
 | `UP_DIR` | `<root>/up` |
-| `NODE_BIN`, `PNPM_BIN`, `GIT_BIN` | resolved from `PATH`; Node 26 is required |
+| `NODE_BIN`, `PNPM_BIN`, `GIT_BIN` | resolved from `PATH` or a version manager; Node 26.15.0 or later in the 26 line is required |
 | `CLONE_URL` | `https://github.com/ProtonMail/WebClients.git` |
 | `PROTON_REF`, `PROTON_FORCE` | newest catalog tag, `0` |
 | `PROTON_ALLOW_UNTESTED` | `0` |

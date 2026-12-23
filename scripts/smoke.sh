@@ -37,7 +37,7 @@ done
 [[ -d "$UP_DIR/.git" ]] || die "up/ is not a git checkout; run scripts/setup.sh first"
 REF="$(head -1 "$UP_DIR/.fork-ref" 2>/dev/null || echo '')"
 EXPECTED_VERSION="${REF#proton-pass@}"
-[[ "$REF" == HEAD || "$EXPECTED_VERSION" =~ ^[0-9] ]] || EXPECTED_VERSION=1.45.0
+[[ "$REF" == HEAD || "$EXPECTED_VERSION" =~ ^[0-9] ]] || EXPECTED_VERSION=1.46.0
 assert_release_tag "$EXPECTED_VERSION"
 
 "$FORK_ROOT/scripts/seams.sh"

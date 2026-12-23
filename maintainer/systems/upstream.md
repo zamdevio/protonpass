@@ -9,7 +9,7 @@ Keep every version bump repeatable and complete. The fork patches are anchored t
 ## Status
 
 - **Lifecycle:** `stable`, permanent. It is never closed and has no end date; it grows whenever a patch is added or changed.
-- **Last reviewed (date / commit):** 2026-12-17, against upstream `proton-pass@1.45.0` (`dff435a`), patches `00` to `13`.
+- **Last reviewed (date / commit):** 2026-12-23, against upstream `proton-pass@1.46.0` (`f3dd084`), patches `00` to `13`.
 
 ## Scope
 
@@ -249,9 +249,9 @@ Contributor-only recovery; keep it out of `docs/*`. Full plan: [`../shipped/prod
 - A stale `up/` (wrong ref or upstream SHA) is detected by `verify_catalog`. Replace it with consent: `scripts/setup.sh <tag> -y` or `scripts/patcher.sh run <tag> -y` (or `--force`). Non-interactive runs need `-y` or `--force`.
 - Missing seams or anchors: `scripts/seams.sh` prints each missing file or anchor. Update the anchor in `patches/switcher/latest/seams.list` semantically, never by line number, then run `scripts/seams.sh` again.
 - Missing files or source drift: compare the printed path with the catalog `files` list, restore with `scripts/revert.sh`, then `scripts/apply.sh`. Do not hand-merge generated output.
-- `no test results detected`: confirm vitest ran and the log parser found counts, then re-run `scripts/smoke.sh`. If `up/` is incomplete, rebuild with `scripts/patcher.sh run proton-pass@1.45.0 --force`.
+- `no test results detected`: confirm vitest ran and the log parser found counts, then re-run `scripts/smoke.sh`. If `up/` is incomplete, rebuild with `scripts/patcher.sh run proton-pass@1.46.0 --force`.
 - Prefer a fresh clone over patching `up/` by hand: `scripts/revert.sh` restores tracked files to the pinned upstream state.
-- Environment problems: `scripts/doctor.sh` reports git, Node 26, pnpm and optional check tools.
+- Environment problems: `scripts/doctor.sh` reports git, Node 26.15.0+, pnpm and optional check tools.
 
 ### Verify and finish
 

@@ -15,7 +15,7 @@ Then open only the doc for the slice you are working on. Check [`maintainer/ship
 
 An unofficial, GPL-3.0, **patches-only** fork of the Proton Pass browser extension. It adds a built-in multi-account switcher by applying small numbered patches to a pinned upstream checkout. Nothing from upstream is stored here.
 
-- **Upstream:** `ProtonMail/WebClients`, tag `proton-pass@1.45.0`, commit `dff435a6bfd387b7b70b5303427751a4dc291b74` (`dff435a`).
+- **Upstream:** `ProtonMail/WebClients`, tag `proton-pass@1.46.0`, commit `f3dd084bcdceaae3e6d6101a2bd08d7e9168fdf5` (`f3dd084`).
 - **Guarantee:** the multi-account feature must not weaken upstream's session, fork, storage or manifest protections. Evidence: [`docs/security.md`](docs/security.md), [`docs/threats.md`](docs/threats.md).
 - **Targets:** Chrome (Chromium) is the tested target. Firefox builds and passes tests; its temporary-add-on smoke is done. Safari is on hold and unsupported.
 - **Not affiliated with Proton.** See [`NOTICE.md`](NOTICE.md); vulnerabilities go through [`SECURITY.md`](SECURITY.md).
@@ -49,7 +49,7 @@ Do not re-litigate closed items. Prefer a fresh chat over replaying a long threa
 | `patches/switcher/latest/12-account-ops.patch` | Skip onboarding during a switch or add; Copy token only in `fork-dev` |
 | `patches/switcher/latest/13-account-stability.patch` | Popup layout, settings unlock, sign-out dialogs |
 | `patches/switcher/latest/seams.list` | Semantic anchors grepped before every build |
-| `patches/catalog/proton-pass@1.45.0.json` | Pins the upstream SHA and every patch hash; a tag is supported only if its catalog exists |
+| `patches/catalog/proton-pass@1.46.0.json` | Pins the upstream SHA and every patch hash; a tag is supported only if its catalog exists |
 | `scripts/patcher.sh` | Canonical CLI: `list`, `view`, `verify`, `run` ([`docs/scripts.md`](docs/scripts.md)) |
 | `scripts/smoke.sh` | verify, vitest, production build, manifest assertions |
 | `scripts/env.sh` | Sourced shared environment (not a CLI) |
@@ -74,17 +74,17 @@ Do not re-litigate closed items. Prefer a fresh chat over replaying a long threa
 
 ## Build
 
-Node 26.14.0 and pnpm 12 are required. Patches in `patches/switcher/latest/` are the source of truth.
+Node 26.15.0 and pnpm 12 are required. Patches in `patches/switcher/latest/` are the source of truth.
 
 ```bash
-COREPACK_HOME=$HOME/.corepack scripts/patcher.sh run proton-pass@1.45.0              # Chrome
-COREPACK_HOME=$HOME/.corepack scripts/patcher.sh run proton-pass@1.45.0 -t firefox   # Firefox
+COREPACK_HOME=$HOME/.corepack scripts/patcher.sh run proton-pass@1.46.0              # Chrome
+COREPACK_HOME=$HOME/.corepack scripts/patcher.sh run proton-pass@1.46.0 -t firefox   # Firefox
 scripts/patcher.sh list
 scripts/patcher.sh view
-scripts/patcher.sh verify proton-pass@1.45.0
+scripts/patcher.sh verify proton-pass@1.46.0
 ```
 
-Output lands in `versions/proton-pass@1.45.0/<target>/`; the full log in `logs/run-<timestamp>.log`. Add `-s` for stages and a summary only. Firefox manual test: `about:debugging#/runtime/this-firefox`, "Load Temporary Add-on", `versions/proton-pass@1.45.0/firefox/manifest.json`.
+Output lands in `versions/proton-pass@1.46.0/<target>/`; the full log in `logs/run-<timestamp>.log`. Add `-s` for stages and a summary only. Firefox manual test: `about:debugging#/runtime/this-firefox`, "Load Temporary Add-on", `versions/proton-pass@1.46.0/firefox/manifest.json`.
 
 Cheap checks that need no build:
 
